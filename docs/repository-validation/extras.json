@@ -1,0 +1,849 @@
+{
+  "errors": [],
+  "renderedFrames": 30,
+  "snapshots": [
+    {
+      "drawCalls": 10,
+      "triangles": 2592,
+      "instances": 25,
+      "contextLost": false,
+      "webglVersion": 2,
+      "backend": "webgl2",
+      "engine": "ferro-reference",
+      "bloom": true,
+      "shadows": true,
+      "primitiveIndex": {
+        "shapes": 7,
+        "references": 2352,
+        "vertices": 618,
+        "restored": 0
+      },
+      "native": {
+        "device": [
+          2880,
+          1800
+        ],
+        "buffer": [
+          2880,
+          1800
+        ],
+        "scale": 1,
+        "capped": null,
+        "changes": 1
+      },
+      "budget": {
+        "target": 60,
+        "p50": 0,
+        "p95": 0,
+        "over": 0,
+        "sustained": false
+      },
+      "budgetLog": [],
+      "sceneReflections": {
+        "mode": "probe",
+        "ready": true,
+        "faces": 0,
+        "cycles": 1,
+        "screenPasses": 0,
+        "history": 0,
+        "revision": 0
+      },
+      "pbrLayers": 2,
+      "staticTotal": 25,
+      "worldRevision": 0,
+      "renderScale": 1,
+      "pixelRatio": 1,
+      "width": 2880,
+      "height": 1800,
+      "msaa": 0,
+      "composition": true,
+      "viewDistance": 82,
+      "cache": {
+        "viewFrames": 12,
+        "viewRebuilds": 0,
+        "torchRebuilds": 0,
+        "sunRebuilds": 0,
+        "marginDistance": 1,
+        "marginAngle": 4
+      },
+      "staticSuperset": 25,
+      "staticVisible": 25,
+      "staticCulled": 0,
+      "dynamicLights": 0,
+      "blackoutLights": 0,
+      "shadowMaps": 1,
+      "shadowMode": "sun-atlas",
+      "uploadBytes": 0,
+      "fxInstances": 0,
+      "crowdInstances": 0,
+      "pdrLotInstances": 0,
+      "sky": "lisiere-aube",
+      "backgroundWater": 0,
+      "backgroundDrawCalls": 0,
+      "lotsVisibles": 0,
+      "reflections": false,
+      "reflectionSteps": 0
+    },
+    {
+      "drawCalls": 10,
+      "triangles": 2592,
+      "instances": 25,
+      "contextLost": false,
+      "webglVersion": 2,
+      "backend": "webgl2",
+      "engine": "ferro-reference",
+      "bloom": true,
+      "shadows": true,
+      "primitiveIndex": {
+        "shapes": 7,
+        "references": 2352,
+        "vertices": 618,
+        "restored": 0
+      },
+      "native": {
+        "device": [
+          2880,
+          1800
+        ],
+        "buffer": [
+          2880,
+          1800
+        ],
+        "scale": 1,
+        "capped": null,
+        "changes": 1
+      },
+      "budget": {
+        "target": 60,
+        "p50": 0,
+        "p95": 0,
+        "over": 0,
+        "sustained": false
+      },
+      "budgetLog": [],
+      "sceneReflections": {
+        "mode": "screen",
+        "ready": true,
+        "faces": 0,
+        "cycles": 1,
+        "screenPasses": 1,
+        "history": 4,
+        "revision": 0
+      },
+      "pbrLayers": 2,
+      "staticTotal": 25,
+      "worldRevision": 0,
+      "renderScale": 1,
+      "pixelRatio": 1,
+      "width": 2880,
+      "height": 1800,
+      "msaa": 0,
+      "composition": true,
+      "viewDistance": 82,
+      "cache": {
+        "viewFrames": 24,
+        "viewRebuilds": 0,
+        "torchRebuilds": 0,
+        "sunRebuilds": 0,
+        "marginDistance": 1,
+        "marginAngle": 4
+      },
+      "staticSuperset": 25,
+      "staticVisible": 25,
+      "staticCulled": 0,
+      "dynamicLights": 0,
+      "blackoutLights": 0,
+      "shadowMaps": 1,
+      "shadowMode": "sun-atlas",
+      "uploadBytes": 0,
+      "fxInstances": 0,
+      "crowdInstances": 0,
+      "pdrLotInstances": 0,
+      "sky": "lisiere-aube",
+      "backgroundWater": 0,
+      "backgroundDrawCalls": 0,
+      "lotsVisibles": 0,
+      "reflections": false,
+      "reflectionSteps": 0
+    },
+    {
+      "drawCalls": 10,
+      "triangles": 2592,
+      "instances": 25,
+      "contextLost": false,
+      "webglVersion": 2,
+      "backend": "webgl2",
+      "engine": "ferro-reference",
+      "bloom": true,
+      "shadows": true,
+      "primitiveIndex": {
+        "shapes": 7,
+        "references": 2352,
+        "vertices": 618,
+        "restored": 0
+      },
+      "native": {
+        "device": [
+          2880,
+          1800
+        ],
+        "buffer": [
+          2880,
+          1800
+        ],
+        "scale": 1,
+        "capped": null,
+        "changes": 1
+      },
+      "budget": {
+        "target": 60,
+        "p50": 0,
+        "p95": 0,
+        "over": 0,
+        "sustained": false
+      },
+      "budgetLog": [],
+      "sceneReflections": {
+        "mode": "off",
+        "ready": false,
+        "faces": 0,
+        "cycles": 1,
+        "screenPasses": 0,
+        "history": 4,
+        "revision": 0
+      },
+      "pbrLayers": 2,
+      "staticTotal": 25,
+      "worldRevision": 0,
+      "renderScale": 1,
+      "pixelRatio": 1,
+      "width": 2880,
+      "height": 1800,
+      "msaa": 0,
+      "composition": true,
+      "viewDistance": 82,
+      "cache": {
+        "viewFrames": 30,
+        "viewRebuilds": 0,
+        "torchRebuilds": 0,
+        "sunRebuilds": 0,
+        "marginDistance": 1,
+        "marginAngle": 4
+      },
+      "staticSuperset": 25,
+      "staticVisible": 25,
+      "staticCulled": 0,
+      "dynamicLights": 0,
+      "blackoutLights": 0,
+      "shadowMaps": 1,
+      "shadowMode": "sun-atlas",
+      "uploadBytes": 0,
+      "fxInstances": 0,
+      "crowdInstances": 0,
+      "pdrLotInstances": 0,
+      "sky": "lisiere-aube",
+      "backgroundWater": 0,
+      "backgroundDrawCalls": 0,
+      "lotsVisibles": 0,
+      "reflections": false,
+      "reflectionSteps": 0
+    }
+  ],
+  "profile": {
+    "gpu": true,
+    "frames": 30,
+    "discarded": 0,
+    "overflow": 0,
+    "pending": 10,
+    "history": [
+      {
+        "frame": 1,
+        "cpu": {
+          "shadows": 2.899999976158142,
+          "reflection-probe": 8.5,
+          "world": 1.300000011920929,
+          "effects": 0.20000004768371582,
+          "post": 3.199999988079071
+        },
+        "gpu": {
+          "shadows": 0.5385,
+          "reflection-probe": 0.746625,
+          "world": 0.759874,
+          "effects": 0,
+          "post": 0.630041
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 2,
+        "cpu": {
+          "shadows": 2.800000011920929,
+          "reflection-probe": 4.5,
+          "world": 1,
+          "effects": 0,
+          "post": 2.600000023841858
+        },
+        "gpu": {
+          "shadows": 0.211375,
+          "reflection-probe": 0.117208,
+          "world": 0.745375,
+          "effects": 0,
+          "post": 0.545208
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 3,
+        "cpu": {
+          "shadows": 2,
+          "reflection-probe": 4.200000047683716,
+          "world": 1.199999988079071,
+          "effects": 0,
+          "post": 2.899999976158142
+        },
+        "gpu": {
+          "shadows": 0.498249,
+          "reflection-probe": 0.526083,
+          "world": 2.795958,
+          "effects": 0,
+          "post": 3.220041
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 4,
+        "cpu": {
+          "shadows": 2.199999988079071,
+          "reflection-probe": 4.100000023841858,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.5
+        },
+        "gpu": {
+          "shadows": 0.962124,
+          "reflection-probe": 0.056958,
+          "world": 2.4435,
+          "effects": 0,
+          "post": 1.987458
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 5,
+        "cpu": {
+          "shadows": 2.699999988079071,
+          "reflection-probe": 4,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.5
+        },
+        "gpu": {
+          "shadows": 0.955125,
+          "reflection-probe": 1.364875,
+          "world": 2.440125,
+          "effects": 0,
+          "post": 2.028083
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 6,
+        "cpu": {
+          "shadows": 2.399999976158142,
+          "reflection-probe": 4.100000023841858,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.200000047683716
+        },
+        "gpu": {
+          "shadows": 0.967125,
+          "reflection-probe": 1.641999,
+          "world": 2.473416,
+          "effects": 0,
+          "post": 2.037875
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 7,
+        "cpu": {
+          "shadows": 2,
+          "reflection-probe": 0.19999998807907104,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.300000011920929
+        },
+        "gpu": {
+          "shadows": 0.955583,
+          "reflection-probe": 0,
+          "world": 5.005375,
+          "effects": 0,
+          "post": 4.195375
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 8,
+        "cpu": {
+          "shadows": 1.7999999523162842,
+          "reflection-probe": 0.19999998807907104,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.300000011920929
+        },
+        "gpu": {
+          "shadows": 1.855708,
+          "reflection-probe": 0,
+          "world": 1.316958,
+          "effects": 0,
+          "post": 1.137125
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 9,
+        "cpu": {
+          "shadows": 1.899999976158142,
+          "reflection-probe": 0.19999998807907104,
+          "world": 0.800000011920929,
+          "effects": 0.09999996423721313,
+          "post": 2.700000047683716
+        },
+        "gpu": {
+          "shadows": 0.508416,
+          "reflection-probe": 0,
+          "world": 1.295999,
+          "effects": 0,
+          "post": 1.127041
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 10,
+        "cpu": {
+          "shadows": 1.699999988079071,
+          "reflection-probe": 0.20000004768371582,
+          "world": 1,
+          "effects": 0,
+          "post": 2.5
+        },
+        "gpu": {
+          "shadows": 0.498874,
+          "reflection-probe": 0,
+          "world": 2.257791,
+          "effects": 0,
+          "post": 1.248624
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 11,
+        "cpu": {
+          "shadows": 1.7000000476837158,
+          "reflection-probe": 0.10000002384185791,
+          "world": 0.9000000357627869,
+          "effects": 0.09999996423721313,
+          "post": 2.400000035762787
+        },
+        "gpu": {
+          "shadows": 0.505291,
+          "reflection-probe": 0,
+          "world": 1.306249,
+          "effects": 0,
+          "post": 1.854708
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 12,
+        "cpu": {
+          "shadows": 1.800000011920929,
+          "reflection-probe": 0.09999996423721313,
+          "world": 0.8999999761581421,
+          "effects": 0.19999998807907104,
+          "post": 2.300000011920929
+        },
+        "gpu": {
+          "shadows": 0.500374,
+          "reflection-probe": 0,
+          "world": 1.328875,
+          "effects": 0,
+          "post": 1.612666
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 13,
+        "cpu": {
+          "shadows": 1.699999988079071,
+          "reflection-probe": 0.09999996423721313,
+          "world": 1.300000011920929,
+          "effects": 0.09999996423721313,
+          "post": 2.300000011920929
+        },
+        "gpu": {
+          "shadows": 0.503999,
+          "reflection-probe": 0,
+          "world": 2.660541,
+          "effects": 0,
+          "post": 1.112875
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 14,
+        "cpu": {
+          "shadows": 1.800000011920929,
+          "reflection-probe": 0.10000002384185791,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.199999988079071
+        },
+        "gpu": {
+          "shadows": 0.646499,
+          "reflection-probe": 0,
+          "world": 1.321791,
+          "effects": 0,
+          "post": 1.121625
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 15,
+        "cpu": {
+          "shadows": 1.800000011920929,
+          "reflection-probe": 0.20000004768371582,
+          "world": 1,
+          "effects": 0,
+          "post": 2.199999988079071
+        },
+        "gpu": {
+          "shadows": 0.659874,
+          "reflection-probe": 0,
+          "world": 1.961791,
+          "effects": 0,
+          "post": 1.118958
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 16,
+        "cpu": {
+          "shadows": 1.7999999523162842,
+          "reflection-probe": 0.09999996423721313,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.399999976158142
+        },
+        "gpu": {
+          "shadows": 0.566541,
+          "reflection-probe": 0,
+          "world": 2.915208,
+          "effects": 0,
+          "post": 1.350166
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 17,
+        "cpu": {
+          "shadows": 1.9000000357627869,
+          "reflection-probe": 0.10000002384185791,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.199999988079071
+        },
+        "gpu": {
+          "shadows": 0.506541,
+          "reflection-probe": 0,
+          "world": 2.767333,
+          "effects": 0,
+          "post": 1.412291
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 18,
+        "cpu": {
+          "shadows": 1.800000011920929,
+          "reflection-probe": 0,
+          "world": 1.0999999642372131,
+          "effects": 0.10000002384185791,
+          "post": 2.300000011920929
+        },
+        "gpu": {
+          "shadows": 0.645125,
+          "reflection-probe": 0,
+          "world": 3.809166,
+          "effects": 0,
+          "post": 1.410166
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 19,
+        "cpu": {
+          "shadows": 1.800000011920929,
+          "reflection-probe": 0.09999996423721313,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.199999988079071
+        },
+        "gpu": {
+          "shadows": 0.658208,
+          "reflection-probe": 0,
+          "world": 4.964,
+          "effects": 0,
+          "post": 1.976583
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 20,
+        "cpu": {
+          "shadows": 1.699999988079071,
+          "reflection-probe": 0.10000002384185791,
+          "world": 0.9000000357627869,
+          "effects": 0,
+          "post": 2.199999988079071
+        },
+        "gpu": {
+          "shadows": 0.966541,
+          "reflection-probe": 0,
+          "world": 4.74375,
+          "effects": 0,
+          "post": 2.007958
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 21,
+        "cpu": {
+          "shadows": 1.7000000476837158,
+          "reflection-probe": 0.10000002384185791,
+          "world": 1,
+          "effects": 0.09999996423721313,
+          "post": 2.300000011920929
+        },
+        "gpu": {
+          "shadows": 0.943541,
+          "reflection-probe": 0,
+          "world": 4.333375,
+          "effects": 0,
+          "post": 1.986208
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 22,
+        "cpu": {
+          "shadows": 1.899999976158142,
+          "reflection-probe": 0.19999998807907104,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.5
+        },
+        "gpu": {
+          "shadows": 0.967125,
+          "reflection-probe": 0,
+          "world": 4.272666,
+          "effects": 0,
+          "post": 1.968666
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 23,
+        "cpu": {
+          "shadows": 1.9000000357627869,
+          "reflection-probe": 0.10000002384185791,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.399999976158142
+        },
+        "gpu": {
+          "shadows": 0.951124,
+          "reflection-probe": 0,
+          "world": 4.293375,
+          "effects": 0,
+          "post": 1.967624
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 24,
+        "cpu": {
+          "shadows": 1.800000011920929,
+          "reflection-probe": 0.09999996423721313,
+          "world": 1.0999999642372131,
+          "effects": 0.10000002384185791,
+          "post": 2.300000011920929
+        },
+        "gpu": {
+          "shadows": 0.964125,
+          "reflection-probe": 0,
+          "world": 4.216875,
+          "effects": 0,
+          "post": 1.969375
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 25,
+        "cpu": {
+          "shadows": 1.800000011920929,
+          "reflection-probe": 0,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.5
+        },
+        "gpu": {
+          "shadows": 0.94825,
+          "reflection-probe": 0,
+          "world": 4.256791,
+          "effects": 0,
+          "post": 3.756291
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 26,
+        "cpu": {
+          "shadows": 1.800000011920929,
+          "reflection-probe": 0.10000002384185791,
+          "world": 1,
+          "effects": 0.10000002384185791,
+          "post": 2.399999976158142
+        },
+        "gpu": {
+          "shadows": 0.499374,
+          "reflection-probe": 0,
+          "world": 1.826624,
+          "effects": 0,
+          "post": 1.352874
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 27,
+        "cpu": {
+          "shadows": 1.800000011920929,
+          "reflection-probe": 0.10000002384185791,
+          "world": 1,
+          "effects": 0,
+          "post": 2.399999976158142
+        },
+        "gpu": {
+          "shadows": 0.509083,
+          "reflection-probe": 0,
+          "world": 1.819416,
+          "effects": 0,
+          "post": 1.354791
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 28,
+        "cpu": {
+          "shadows": 1.9000000357627869,
+          "reflection-probe": 0.10000002384185791,
+          "world": 1,
+          "effects": 0.20000004768371582,
+          "post": 2.399999976158142
+        },
+        "gpu": {
+          "shadows": 0.496749,
+          "reflection-probe": 0,
+          "world": 1.895499,
+          "effects": 0,
+          "post": 1.364124
+        },
+        "queries": 5,
+        "completed": 5,
+        "valid": true
+      },
+      {
+        "frame": 29,
+        "cpu": {
+          "shadows": 1.7999999523162842,
+          "reflection-probe": 0,
+          "world": 0.9000000357627869,
+          "effects": 0,
+          "post": 2.399999976158142
+        },
+        "gpu": {},
+        "queries": 5,
+        "completed": 0,
+        "valid": true
+      },
+      {
+        "frame": 30,
+        "cpu": {
+          "shadows": 1.9000000357627869,
+          "reflection-probe": 0.09999996423721313,
+          "world": 1,
+          "effects": 0.09999996423721313,
+          "post": 2.5
+        },
+        "gpu": {},
+        "queries": 5,
+        "completed": 0,
+        "valid": true
+      }
+    ]
+  }
+}

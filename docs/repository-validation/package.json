@@ -1,0 +1,29 @@
+{
+  "standalonePackageInstallations": [
+    {
+      "host": "emprise",
+      "modules": 32,
+      "reference": "M4D135/FERRO:src/ferro",
+      "driftRejected": true
+    },
+    {
+      "host": "metal",
+      "modules": 32,
+      "reference": "M4D135/FERRO:src/ferro",
+      "driftRejected": true
+    },
+    {
+      "host": "bitume",
+      "modules": 32,
+      "reference": "M4D135/FERRO:src/ferro",
+      "driftRejected": true
+    },
+    {
+      "host": "point-de-rupture",
+      "modules": 32,
+      "reference": "M4D135/FERRO:src/ferro",
+      "driftRejected": true
+    }
+  ],
+  "editorAndFourRuntimeBundlesIdenticalToDeployedVersion": true
+}

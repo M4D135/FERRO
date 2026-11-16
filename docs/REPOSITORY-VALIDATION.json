@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-16T07:22:04.308646+00:00",
+  "version": "0.3.0",
+  "sourceImport": "docs/IMPORT.json",
+  "node": {
+    "tests": 77,
+    "pass": 76,
+    "fail": 0,
+    "todo": 1
+  },
+  "editorChecks": 31,
+  "standaloneWebGL2AndWebGPU": true,
+  "advancedWebGL2Profiles": true,
+  "packageInstallations": {
+    "standalonePackageInstallations": [
+      {
+        "host": "emprise",
+        "modules": 32,
+        "reference": "M4D135/FERRO:src/ferro",
+        "driftRejected": true
+      },
+      {
+        "host": "metal",
+        "modules": 32,
+        "reference": "M4D135/FERRO:src/ferro",
+        "driftRejected": true
+      },
+      {
+        "host": "bitume",
+        "modules": 32,
+        "reference": "M4D135/FERRO:src/ferro",
+        "driftRejected": true
+      },
+      {
+        "host": "point-de-rupture",
+        "modules": 32,
+        "reference": "M4D135/FERRO:src/ferro",
+        "driftRejected": true
+      }
+    ],
+    "editorAndFourRuntimeBundlesIdenticalToDeployedVersion": true
+  },
+  "archiveSha256": "fc23f3d36eeaa923f85938c3ae06e6c3912484d4e547ec6a4c8fb60af1006bfe",
+  "evidence": {
+    "node.log": "390f453a6df6174dc19e34a1058002ace7d76cb61a5622b8c1e1ddba8b0620da",
+    "runtime.json": "883ad8d231742fb1087a9b7c7d9ce9d5a2e33e07238cc81f8fed34635626d833",
+    "editor.json": "9a4fcbf448caeae0d14447d4c3765b804eb9258b83f013ae8f12857e93214770",
+    "extras.json": "fc72e3740dc66c2dccbdd5a1ff4791cc99a63736026ed50eb7684f872b12888b",
+    "package.json": "86c916c459b951b9ee14003fd5bd55c80c574bf377a717c18a6a2ef8f9604ecb",
+    "shader-extraction.json": "7c78b652afdf80a4cd3cf9106f80adb286b8a79b1e31372f88e69589622c8fe8"
+  },
+  "knownTodo": "Historic cube sliding after tipping; unchanged runtime."
+}
