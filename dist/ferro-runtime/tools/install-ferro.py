@@ -25,6 +25,11 @@ def install(game,dest):
  (dest/'tools').mkdir(exist_ok=True)
  check=dest/'tools/check-ferro-lock.py'
  if check.resolve()!=(ROOT/'tools/check-ferro-lock.py').resolve():shutil.copy2(ROOT/'tools/check-ferro-lock.py',check)
+ for name in ['LICENSE','NOTICE.md','vendor-lock.json']:
+  source=ROOT/'third_party/physx'/name
+  if source.exists():
+   target=dest/'third_party/physx'/name;target.parent.mkdir(parents=True,exist_ok=True)
+   if source.resolve()!=target.resolve():shutil.copy2(source,target)
  print(game+': '+spec['version']+' installed, '+str(len(entries))+' identical modules')
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('game',choices=MAPPING);p.add_argument('checkout',type=pathlib.Path);a=p.parse_args();install(a.game,a.checkout.resolve())

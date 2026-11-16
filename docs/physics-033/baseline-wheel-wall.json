@@ -1,0 +1,8 @@
+{
+  "case": "thin wall across wheel motion",
+  "steps": 240,
+  "overlapFrames": 8,
+  "beyondWallFrames": 85,
+  "maxX": 4.15,
+  "wallMinX": 1.5
+}

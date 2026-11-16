@@ -1,0 +1,27 @@
+{
+  "metal": {
+    "sha256": "24daea8259ac901d50784952092abce19b22054e06ae8f3aa1c1dd983cdcc2b4",
+    "bytes": 13558248,
+    "url": "https://ferro.estrasse.fr/qualification-physx-20261116-a/metal.html"
+  },
+  "emprise": {
+    "sha256": "28323216b9c29d524bb848dcd785c14e96ee6b6bcda9f24c3f94b4a4c6031cb7",
+    "bytes": 34987170,
+    "url": "https://ferro.estrasse.fr/qualification-physx-20261116-a/emprise.html"
+  },
+  "bitume": {
+    "sha256": "0350edccb42d012272fb1bfdb6659a6b81ecccc6b7527994d3e53e5673645050",
+    "bytes": 12684310,
+    "url": "https://ferro.estrasse.fr/qualification-physx-20261116-a/bitume.html"
+  },
+  "pdr": {
+    "sha256": "f5dc86c6c97cd996184d1ad268ab929c5d3ceae4eb774fd6558e9e4cfac8a77d",
+    "bytes": 13753117,
+    "url": "https://ferro.estrasse.fr/qualification-physx-20261116-a/pdr.html"
+  },
+  "ferro": {
+    "sha256": "1e8afbab05d61fb830f18831d97c5734579f25bbf05b953df9692e81b5f98d4c",
+    "bytes": 713443,
+    "url": "https://ferro.estrasse.fr/qualification-physx-20261116-a/ferro.html"
+  }
+}

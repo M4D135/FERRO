@@ -1,0 +1,22 @@
+[
+  {
+    "game": "metal",
+    "version": "0.3.3",
+    "identicalModules": 34
+  },
+  {
+    "game": "emprise",
+    "version": "0.3.3",
+    "identicalModules": 34
+  },
+  {
+    "game": "bitume",
+    "version": "0.3.3",
+    "identicalModules": 34
+  },
+  {
+    "game": "point-de-rupture",
+    "version": "0.3.3",
+    "identicalModules": 34
+  }
+]

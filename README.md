@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version initiale de ce dépôt : **0.3.0**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.3**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -13,7 +13,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.2.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.3.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py
@@ -33,7 +33,7 @@ python3 tools/install-ferro.py point-de-rupture /chemin/vers/point-de-rupture/Je
 python3 tools/check-ferro-lock.py /chemin/vers/le/jeu
 ```
 
-Les 32 modules de `src/ferro/` sont la référence. Chaque jeu sélectionne les modules nécessaires à son build et conserve ses règles, réglages et styles dans ses adaptateurs. `FERRO.lock.json` contrôle les empreintes des copies. Les corrections du moteur se font ici, puis se propagent après validation sur EMPRISE et les jeux concernés.
+Les 34 modules de `src/ferro/` sont la référence. Chaque jeu sélectionne les modules nécessaires à son build et conserve ses règles, réglages et styles dans ses adaptateurs. `FERRO.lock.json` contrôle les empreintes des copies. Les corrections du moteur se font ici, puis se propagent après validation sur EMPRISE et les jeux concernés.
 
 ## Origine et validation
 

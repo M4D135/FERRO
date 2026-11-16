@@ -1,0 +1,17 @@
+✔ real embedded WASM initializes once without network access (0.359209ms)
+✔ two real scenes simulate gravity, contact, impulse and static removal independently (12.965666ms)
+✔ CCD stops a 600-unit/s body at a 0.02-unit wall, unlike discrete motion (1.326417ms)
+✔ capsule geometry is vertical and masks can intentionally disable contact (1.097958ms)
+✔ real box sweep returns distance, normals, initial overlap and zero-motion behavior (0.468292ms)
+✔ fixed timestep, invalid arguments and disposed worlds have explicit behavior (0.310167ms)
+✔ kinematic bodies follow targets and ignore dynamic impulses (0.271042ms)
+✔ world resources can be repeatedly created and released (1.099208ms)
+✔ the common kinematic collision path actually executes PhysX sweeps (0.297375ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 149.943167

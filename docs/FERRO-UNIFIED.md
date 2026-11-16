@@ -1,8 +1,8 @@
-# FERRO 0.3.2 — moteur procédural de référence
+# FERRO 0.3.3 — moteur procédural de référence
 
 Décision de David, 16 novembre 2026 : moteur commun prioritaire, EMPRISE pilote, éditeur secondaire. Aucun plafond de taille des sources, du moteur ou des builds. La taille est mesurée ; elle ne décide pas des fonctionnalités.
 
-La source de référence est `src/ferro` du dépôt [M4D135/FERRO](https://github.com/M4D135/FERRO). Elle a été extraite du pilote EMPRISE sans changer les 32 modules qualifiés. Les 32 modules sont distribués à EMPRISE, METAL, BITUME et Point de rupture avec les mêmes octets. Chaque jeu possède `FERRO.lock.json` ; son build vérifie les SHA256 et refuse une copie divergente. Les réglages, règles et styles propres au jeu restent dans des adaptateurs.
+La source de référence est `src/ferro` du dépôt [M4D135/FERRO](https://github.com/M4D135/FERRO). Elle a été extraite du pilote EMPRISE sans changer les 32 modules qualifiés. Les 34 modules actuels sont distribués à EMPRISE, METAL, BITUME et Point de rupture avec les mêmes octets. Chaque jeu possède `FERRO.lock.json` ; son build vérifie les SHA256 et refuse une copie divergente. Les réglages, règles et styles propres au jeu restent dans des adaptateurs.
 
 ## Apports réunis
 
@@ -45,6 +45,28 @@ La version 0.3.1 ajoute l’option `preferWebGL2OnSafari`, opt-in pour le choix 
 
 Depuis 0.3.2, une source transitoire peut définir `selectionPower` comme puissance nominale de sélection. Sa puissance instantanée `power` reste celle du rendu, y compris zéro : un gyrophare ne remplace plus périodiquement un lampadaire voisin. Le budget de lampes et les shaders restent identiques. Sans cette propriété, la sélection historique est inchangée. Le helper est partagé par WebGL2 et WebGPU ; `tests/ferro/renderer-lights.test.mjs` couvre les phases, limites et compatibilité.
 
+## PhysX embarqué et collisions continues
+
+Depuis 0.3.3, `physx-runtime.js` embarque PhysX 5.12.0 en WebAssembly (bindings physx-js-webidl 2.9.1). Le JavaScript, le WASM et les licences sont intégrés au build : aucune requête réseau ni installation n'est nécessaire au démarrage. Il s'agit d'une bibliothèque de calcul ; les objets, matériaux et sons restent entièrement procéduraux. `third_party/physx/vendor-lock.json` verrouille les sources amont et leurs SHA256. `tools/build-physx-runtime.py` vérifie ces empreintes avant génération.
+
+```js
+await FERRO.initPhysics(); // attendre avant de lancer le jeu
+const physics = FERRO.createRigidWorld({fixedStep: 1 / 60});
+physics.setStatics([{center: [0, -0.5, 0], half: [10, 0.5, 10]}]);
+const body = physics.addBox([0, 3, 0], [0.5, 0.5, 0.5], {mass: 2, ccd: true});
+physics.step(1 / 60);
+const pose = physics.readPose(body); // x, y, z, quaternion x, y, z, w
+physics.dispose(); // libère scène, corps, formes et dispatcher
+```
+
+Le module `FPhysX` fournit boîtes, sphères, capsules verticales, corps statiques/dynamiques/cinématiques, impulsions, vitesses, filtres de groupes, pas fixe, CCD et requêtes de balayage. Les positions et demi-dimensions sont des tableaux de trois nombres. Les capsules reçoivent un rayon et une hauteur totale. Les cibles cinématiques utilisent le même tableau de pose à sept nombres. `setStatics` accepte aussi les AABB `minX/maxX/minY/maxY/minZ/maxZ`. Une impulsion ou vitesse n'agit que sur un corps dynamique.
+
+`FPhysicsGeometry.clampBox(from, to, half, boxes, options, out)` arrête une boîte avant le premier obstacle. Il conserve un éventuel axe de rail (`axis: 0, 1 ou 2`), répare les chevauchements initiaux et renvoie position, normale et fraction parcourue. Après initialisation, ses candidats de collision sont balayés par le vrai PhysX ; une borne analytique conserve la marge de séparation. METAL utilise ce chemin pour ses pièges et le vol du léger. Rendu et collision partagent la position corrigée du piège.
+
+Les quatre jeux embarquent et initialisent ce même SDK. Les simulations historiques `FPhysics` et les sauvegardes restent compatibles : cette livraison ne remplace pas automatiquement tous les corps existants par des corps PhysX. Le nouveau solveur est accessible par `createRigidWorld`; une migration complète d'un jeu doit qualifier ses sauvegardes et règles. PhysX fonctionne ici sur CPU, sans CUDA, et ne garantit pas des replays identiques bit à bit entre machines.
+
+`FMotion.update` accepte `signals.flying` pour supprimer démarche, respiration et rebond d'atterrissage tout en gardant recul des armes et réactions aux impacts.
+
 ## API et profils
 
 `FERRO.capabilities()` indique les modules chargés. `FERRO.require(name)` échoue explicitement si le module demandé n'est pas chargé. `FERRO.createRenderer`, `createPhysics`, `createAudio` et `compileRecipe` constituent les points d'entrée usuels. Les anciens noms `FRender`, `FPhysics`, etc. restent utilisables pour les jeux existants.
@@ -64,10 +86,12 @@ La sélection automatique choisit WebGL2 lorsqu'un profil exige ces fonctions av
 
 ## Atelier
 
-L'atelier 0.1 utilise le moteur 0.3.2 : objets, transformations, matériaux, répétitions, annuler/rétablir, visite libre, recettes JSON et export JavaScript déterministe. Il est publié sur `https://ferro.estrasse.fr/`, avec le paquet du moteur. Le moteur constitue la référence commune des quatre jeux.
+L'atelier 0.1 utilise le moteur 0.3.3 : objets, transformations, matériaux, répétitions, annuler/rétablir, visite libre, recettes JSON et export JavaScript déterministe. Il est publié sur `https://ferro.estrasse.fr/`, avec le paquet du moteur. Le moteur constitue la référence commune des quatre jeux.
 
-## Qualification et limite connue
+## Qualification et limites connues
 
 Les preuves initiales sont conservées dans `docs/ferro-reference/`. Les contrôles de 0.3.1 sont dans `docs/performance-031/` ; ceux du correctif d’éclairage 0.3.2 dans `docs/lighting-032/`, avec ses limites et ses captures. Les essais natifs ont été faits sur le Mac ; ils ne représentent pas une mesure universelle de performances ni une validation de tous les appareils.
 
 Un test physique historique reste marqué TODO : un cube incliné glisse après son basculement au-delà du seuil de déplacement attendu. Il est conservé et signalé ; ce comportement du solveur n'est pas présenté comme corrigé. Les tests de fonctionnement et de compatibilité exigés pour la propagation doivent passer sans échec hors de ce TODO explicite.
+
+La qualification 0.3.3 inclut le vrai WASM sans `fetch` ni `XMLHttpRequest`, deux scènes indépendantes, impulsions et gravité, un projectile à 600 unités/s face à un mur de 0,02 unité, capsules verticales, filtres, cibles cinématiques et libération répétée des scènes. Les tests de METAL couvrent les rails des pièges, anciennes sauvegardes, 18 passages de campagne, vol/hover, absence de pas, commandes clavier/manette/tactiles et reprise en plein vol. Les preuves de livraison sont dans `docs/physics-033/`.
