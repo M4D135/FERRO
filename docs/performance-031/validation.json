@@ -3,11 +3,12 @@
   "date": "2026-11-16",
   "changes": [
     "Opt-in preferWebGL2OnSafari for automatic backend only; explicit WebGPU remains available.",
-    "Explicit revisioned meshes do not allocate source snapshots; strict mutation detection and fast delta handoff preserved."
+    "Explicit revisioned meshes do not allocate source snapshots; strict mutation detection and fast delta handoff preserved.",
+    "setWorld releases the old spatial index, last-frame mesh lists and effect packing references immediately; GPU device and compiled pipelines remain reusable across scenes."
   ],
   "node": {
-    "tests": 94,
-    "pass": 93,
+    "tests": 97,
+    "pass": 96,
     "fail": 0,
     "todo": 1,
     "historicalTodo": "Physics cube sliding after tipping, unchanged."
