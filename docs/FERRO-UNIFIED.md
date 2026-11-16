@@ -1,4 +1,4 @@
-# FERRO 0.3.0 — moteur procédural de référence
+# FERRO 0.3.1 — moteur procédural de référence
 
 Décision de David, 16 novembre 2026 : moteur commun prioritaire, EMPRISE pilote, éditeur secondaire. Aucun plafond de taille des sources, du moteur ou des builds. La taille est mesurée ; elle ne décide pas des fonctionnalités.
 
@@ -58,7 +58,7 @@ La sélection automatique choisit WebGL2 lorsqu'un profil exige ces fonctions av
 
 ## Atelier
 
-L'atelier 0.1 utilise le moteur 0.3.0 : objets, transformations, matériaux, répétitions, annuler/rétablir, visite libre, recettes JSON et export JavaScript déterministe. Il est publié sur `https://ferro.estrasse.fr/`, avec le paquet du moteur. Le moteur constitue la référence commune des quatre jeux.
+L'atelier 0.1 utilise le moteur 0.3.1 : objets, transformations, matériaux, répétitions, annuler/rétablir, visite libre, recettes JSON et export JavaScript déterministe. Il est publié sur `https://ferro.estrasse.fr/`, avec le paquet du moteur. Le moteur constitue la référence commune des quatre jeux.
 
 ## Qualification et limite connue
 

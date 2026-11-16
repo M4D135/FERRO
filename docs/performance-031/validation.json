@@ -1,0 +1,24 @@
+{
+  "version": "0.3.1",
+  "date": "2026-11-16",
+  "changes": [
+    "Opt-in preferWebGL2OnSafari for automatic backend only; explicit WebGPU remains available.",
+    "Explicit revisioned meshes do not allocate source snapshots; strict mutation detection and fast delta handoff preserved."
+  ],
+  "node": {
+    "tests": 94,
+    "pass": 93,
+    "fail": 0,
+    "todo": 1,
+    "historicalTodo": "Physics cube sliding after tipping, unchanged."
+  },
+  "memoryMicrobenchmark": {
+    "runtime": "Node --expose-gc",
+    "meshes": 50000,
+    "strictRetainedBytes": 54831192,
+    "revisionedRetainedBytes": 34820456,
+    "freedBytes": 20010736,
+    "limitation": "Spatial index allocation only; not Safari total page memory."
+  },
+  "hostValidation": "EMPRISE 0.6.5; browser reports belong to the host repository."
+}
