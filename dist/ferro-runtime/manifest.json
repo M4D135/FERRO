@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -184,8 +184,8 @@
       "id": "render",
       "path": "src/ferro/renderer.js",
       "packagePath": "modules/renderer.js",
-      "bytes": 208601,
-      "sha256": "19c1e7011d9a87e88ffff7be5f4665d16ab7f33846f2a92a56baa7af6a864f29"
+      "bytes": 209041,
+      "sha256": "074ad6d98542c7f1fff95625d0d49a748ba65f6f89cdae35ab694708bf157748"
     },
     {
       "id": "webgpu-shaders",
@@ -395,31 +395,31 @@
       "path": "src/ferro/engine.js",
       "packagePath": "modules/engine.js",
       "bytes": 1871,
-      "sha256": "2c84ba77346f86e2d1d80ce609b583331de1666449ad67076300afba7c0de2ad"
+      "sha256": "60cd8cafa388da240aa37ee438888fe1886074801bf16596f3a434f31d59c5d0"
     },
     {
       "id": "ferro-runtime.js",
       "packagePath": "ferro-runtime.js",
-      "bytes": 1078894,
-      "sha256": "f6ef539e836335841013cfbde10625d0bbc47a75c787c331bf08aee8fa0dd1e1"
+      "bytes": 1079334,
+      "sha256": "157b4ea72e2e4d5d2d3e1012a5069899b7716c3a66d35e551791345ccaa1a2db"
     },
     {
       "id": "ferro-music.js",
       "packagePath": "ferro-music.js",
       "bytes": 72065,
-      "sha256": "5d6035927e25a4ea0699e3286fe700b5bdb59ddb16a4fa6301d7fb74b5d978b3"
+      "sha256": "00b282e8e963617377ee86ff9ddeec39fbe80ada3877c7636c5cecefeb8d4a6d"
     },
     {
       "id": "ferro-simulation.js",
       "packagePath": "ferro-simulation.js",
       "bytes": 65456,
-      "sha256": "e0f63198e1536833a19c1295e37684d04a2d01e4ddc8e2f86ffeb2422763c86c"
+      "sha256": "ada2a661fb580ec1947f115c68bbe2f168f989121c8e90f454e0bafd06ef8187"
     },
     {
       "id": "ferro-render-extras.js",
       "packagePath": "ferro-render-extras.js",
       "bytes": 40653,
-      "sha256": "8948bc9f70627686ff1deb60b962e87ffd8bc0d3b6d9f38a7d20213219763d3f"
+      "sha256": "cf7ee3ba2f25ec6f51ee8e3c538ed3cdb156a3cfad812b18a7f7e960df2180fb"
     },
     {
       "id": "check-ferro-lock.py",

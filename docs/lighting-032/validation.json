@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-16",
+  "version": "0.3.2",
+  "changes": [
+    "Optional selectionPower stabilizes transient-light ranking while preserving instantaneous radiance.",
+    "No shader, geometry, light budget or quality change. Default ranking semantics preserved."
+  ],
+  "node": {
+    "tests": 101,
+    "passed": 100,
+    "failed": 0,
+    "todo": 1,
+    "knownTodo": "Historical tilted cube slides after tipping."
+  },
+  "pilot": {
+    "game": "EMPRISE",
+    "version": "0.6.5",
+    "build": "0d3f9c1d2b",
+    "browserLaunch": "PASS production title, 5s attract, resumed live play, touch movement/fire, persistence, automatic Safari-UA WebGL2 selection",
+    "physicalIPhoneValidated": false
+  },
+  "archive": {
+    "bytes": 726817,
+    "sha256": "8ae2058a0c62f39909c5a05d3e7154e7ab7dc8208e589a4ec90c5cb2898b122d"
+  },
+  "browser": {
+    "backend": "WebGL2",
+    "beaconPhases": 11,
+    "pixelsMeasured": 672,
+    "changedPixelsBefore": 672,
+    "changedPixelsAfter": 0,
+    "maxChannelChangeBefore": 13,
+    "maxChannelChangeAfter": 0,
+    "errors": [],
+    "limitation": "Isolated Chromium receiver outside beacon range. Physical Safari/iPhone and WebGPU pixels not measured by this fixture."
+  }
+}

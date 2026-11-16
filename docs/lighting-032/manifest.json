@@ -1,0 +1,13 @@
+{
+  "referenceCommitForPreviousSelection": "781230ad4032ffa41ad5f477a7a3ce8338669a95",
+  "fixtureSha256": "65a64016e4e9f4a36fa012c6e2749b30c41b177c2c7514804815cfc4dc85c6f3",
+  "files": {
+    "light-render.json": "e87234ebc3c9d4b01ed96dcc8d86a633b2056973c69399a39dc4f5e026a46eae",
+    "lights-before-0.png": "f1eaa03291cbe25795aa015856919f22c0dc3d08289e4ff41edbccad2e1750c7",
+    "lights-before-45.png": "ec2ef922859fa16165f6c2775a00c43481db8ec2472c0c64f9a7c0b7aa0c5ce8",
+    "lights-after-0.png": "6339b7814bdc68d7d6cc91514ce6ac83a953f62503e08f49f0ff4f2d2f5a4d36",
+    "lights-after-45.png": "ec2ef922859fa16165f6c2775a00c43481db8ec2472c0c64f9a7c0b7aa0c5ce8",
+    "fixture.js": "65a64016e4e9f4a36fa012c6e2749b30c41b177c2c7514804815cfc4dc85c6f3",
+    "previous-selection.js": "878d061c53644722068885465028f2986a98fcd8fae3d4388f4d6bb7bb905850"
+  }
+}
