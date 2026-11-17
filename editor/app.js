@@ -2,7 +2,7 @@
 (async function(){'use strict';
 const $=id=>document.getElementById(id),F=globalThis.FRecipes,clone=x=>JSON.parse(JSON.stringify(x));
 const SHAPES={box:'Cube',bevel:'Cube biseauté',cylinder:'Cylindre',sphere:'Sphère',wedge:'Rampe',ring:'Anneau',octa:'Octaèdre'};
-const KINDS={0:'Acier brossé',1:'Métal oxydé',2:'Tôle',3:'Béton',4:'Lumière cyan',5:'Lumière orange',6:'Lumière rouge',7:'Caoutchouc',8:'Terre',9:'Roche',10:'Bois',13:'Enduit urbain',14:'Asphalte',15:'Surface urbaine',19:'Laque',20:'Surface mate'};
+const KINDS={0:'Acier brossé',1:'Métal oxydé',2:'Tôle',3:'Béton',4:'Lumière cyan',5:'Lumière orange',6:'Lumière rouge',7:'Caoutchouc',8:'Terre',9:'Roche',10:'Bois',13:'Enduit urbain',14:'Asphalte',15:'Surface urbaine',19:'Laque',20:'Surface mate',21:'Asphalte patiné',22:'Béton patiné',23:'Roche stratifiée',24:'Peinture usée',25:'Sol organique',26:'Écorce fibreuse',27:'Feuillage botanique'};
 const STORAGE='ferro.editor.recipe.v1',environment={skyTop:[.24,.38,.43],skyBottom:[.69,.75,.70],fog:[.46,.55,.54],fogDensity:.001,sunDirection:[-.45,.78,.35],sunColor:[1,.91,.75],ambient:[.29,.34,.33],wind:0,outdoorZones:[{x:0,z:0,w:20000,d:20000}]};
 let recipe,history,compiler,compiled,renderer,canvas=$('viewport'),selected=null,tool='select',revision=0,compileMs=0,dirtyView=true,drag=null,visit=false,keys=new Set(),last=0,frameCount=0,frameTime=0,frames=0,failed=false,outline=[];
 let orbit={target:[0,1.4,0],distance:23,yaw:.63,pitch:-.44},free={pos:[0,2,9],yaw:0,pitch:0},camera;

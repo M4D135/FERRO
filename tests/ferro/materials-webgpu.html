@@ -37,7 +37,8 @@ addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
     skyTop:[.22,.37,.52],skyBottom:[.66,.73,.75],fog:[.5,.58,.6],fogDensity:.0001,wind:0,
     outdoorZones:[{x:0,z:0,w:10000,d:10000}]};
   const camera={pos:[0,4.5,6],yaw:0,pitch:-.58,fov:56,far:100,allStatic:true};
-  const colors={21:[.18,.18,.19],22:[.58,.59,.56],23:[.38,.37,.32],24:[.75,.22,.08]};
+  const colors={21:[.18,.18,.19],22:[.58,.59,.56],23:[.38,.37,.32],24:[.75,.22,.08],
+    25:[.26,.34,.14],26:[.28,.17,.09],27:[.24,.39,.12]};
   renderer.resize('high');
   // Test-only COPY_SRC: avoids relying on Canvas2D/WebGPU compositor sharing.
   renderer.gpu.context.configure({device:renderer.gpu.device,format:renderer.gpu.canvasFormat,

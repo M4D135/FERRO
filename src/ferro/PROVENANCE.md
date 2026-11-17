@@ -2,6 +2,10 @@
 
 Version candidate : `FERRO.json`. Les modules partagés sont maintenus ici et distribués par `tools/build-ferro-runtime.py`. Le rendu EMPRISE possède WebGL2 et WebGPU ; la physique et les autres modules ont été réunis selon [le rapport d’unification](../../docs/FERRO-UNIFIED.md).
 
+17 novembre 2026 — FERRO 0.3.5 : recettes originales de sol organique, écorce et feuillage, filtrage des détails, transmission solaire colorée et vent ancré aux racines. Les techniques générales ont été retenues après examen de la référence visuelle Cat Garden ; aucun de ses fichiers n'est incorporé. Les shaders WebGPU sont régénérés depuis les sources GLSL FERRO. Qualification : `docs/botanical-035/`.
+
+17 novembre 2026 — Qualification finale 0.3.5 : les passes d'ombre WebGL2 et WebGPU reçoivent désormais le vent de la météo de l'image courante, identique à la passe couleur, au lieu du vent fixe de l'environnement. La régression est reproduite puis couverte sur les blocs uniformes des quatre passes (soleil, lampe, torche, couleur), avec pluie/rafales puis retour au sec.
+
 Le texte ci-dessous est la provenance historique de la copie PDR, conservée comme archive ; ses chemins et comptes de lignes décrivent cette copie avant la fusion RADE.
 
 ---

@@ -10,7 +10,7 @@ const environment={outdoorZones:[]};
 
 test('optional surfaces retain their original family and indoor/outdoor policy',()=>{
   assert(Object.isFrozen(R.materials));
-  for(const [id,original] of [[21,14],[22,3],[23,9],[24,16]]){
+  for(const [id,original] of [[21,14],[22,3],[23,9],[24,16],[25,8],[26,10],[27,11]]){
     assert.equal(S.materialFamily(id),original);
     for(const outdoor of [undefined,false,true]){
       const mesh={p:[0,0,0],mat:id,outdoor};
@@ -29,9 +29,9 @@ test('mixed surface recipes remain instanced in one primitive batch and preserve
   const original=JSON.stringify(meshes);
   for(const batch of [S.pack(meshes,environment),S.instancePacker()(meshes,environment)]){
     assert.equal(batch.groups.length,1,'A material choice must not split the primitive batch');
-    assert.equal(batch.groups[0].count,4);
-    assert.equal(batch.values.length,64);
-    for(let i=0;i<4;i++){
+    assert.equal(batch.groups[0].count,meshes.length);
+    assert.equal(batch.values.length,meshes.length*16);
+    for(let i=0;i<meshes.length;i++){
       assert.equal(batch.values[i*16+3],meshes[i].mat);
       assert.equal(batch.values[i*16+11],2);
       for(let k=0;k<3;k++)assert(Math.abs(batch.values[i*16+12+k]-meshes[i].color[k])<1e-6);

@@ -29,7 +29,7 @@ def main():
     args = parser.parse_args()
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    report = {'passed': False, 'scope': 'All generated WGSL modules, main renderer pipelines and eight surface renders. No game FPS or hardware GPU qualification.',
+    report = {'passed': False, 'scope': 'All generated WGSL modules, main renderer pipelines and fourteen surface renders. No game FPS or hardware GPU qualification.',
               'sourceSha256': {name: hashlib.sha256((ROOT / 'src/ferro' / name).read_bytes()).hexdigest()
                                for name in ['renderer.js', 'webgpu-renderer.js', 'webgpu-shaders.js']},
               'modules': [], 'cases': [], 'errors': []}
@@ -75,7 +75,7 @@ def main():
             assert not report['errors'], report['errors']
             assert len(report['modules']) == 18, report['modules']
             report['rendererInitialized'] = True
-            for material in [21, 22, 23, 24]:
+            for material in [21, 22, 23, 24, 25, 26, 27]:
                 hashes = []
                 for wet in [0, 1]:
                     result = evaluate(f'gpuTest.sample({material},{wet})')

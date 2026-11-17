@@ -1,4 +1,4 @@
-# FERRO 0.3.4 — moteur procédural de référence
+# FERRO 0.3.5 — moteur procédural de référence
 
 Décision de David, 16 novembre 2026 : moteur commun prioritaire, EMPRISE pilote, éditeur secondaire. Aucun plafond de taille des sources, du moteur ou des builds. La taille est mesurée ; elle ne décide pas des fonctionnalités.
 
@@ -86,7 +86,7 @@ La sélection automatique choisit WebGL2 lorsqu'un profil exige ces fonctions av
 
 ## Atelier
 
-L'atelier 0.1 utilise le moteur 0.3.4 : objets, transformations, matériaux, répétitions, annuler/rétablir, visite libre, recettes JSON et export JavaScript déterministe. Sa cible de publication est `https://ferro.estrasse.fr/`, avec le paquet du moteur ; le déploiement du site est distinct de la livraison des sources. Le moteur constitue la référence commune des quatre jeux.
+L'atelier 0.1 utilise le moteur 0.3.5 : objets, transformations, matériaux, répétitions, annuler/rétablir, visite libre, recettes JSON et export JavaScript déterministe. Sa cible de publication est `https://ferro.estrasse.fr/`, avec le paquet du moteur ; le déploiement du site est distinct de la livraison des sources. Le moteur constitue la référence commune des quatre jeux.
 
 ## Qualification et limites connues
 
@@ -103,3 +103,19 @@ Quatre recettes opt-in ajoutent asphalte réparé, béton patiné, roche stratif
 Les lots peuvent fournir `lodReferenceFov` et `lodReferenceHeight` avec leur distance `bascule` : le seuil de détail dépend alors du champ et de la hauteur de chaque caméra. Sans ces champs, le comportement historique est conservé. Les silhouettes doivent rester communes aux deux niveaux : cette API ne réalise pas de fondu géométrique.
 
 Sources, procédure de validation, captures et limites : [procedural-034/README.md](procedural-034/README.md). Les recettes et les deux formes de végétation de BITUME sont des implémentations originales ; aucun fichier de cat-garden n’est incorporé.
+
+## Surfaces naturelles 0.3.5
+
+| API `FRender.materials` | ID | Famille historique | Usage |
+|---|---|---|---|
+| `organicSoil` | 25 | 8 | Sol végétal : humus, couverture verte, mottes et inclusions minérales filtrées |
+| `fibrousBark` | 26 | 10 | Tronc : fibres dans le repère de l'objet, creux et variation au pied |
+| `botanicalFoliage` | 27 | 11 | Feuilles : pigments, nervures filtrées, transmission solaire, vent ancré |
+
+La teinte de chaque instance définit la palette du biome. Les recettes naturelles restent diélectriques sous la pluie : le sol et l'écorce gardent une forte rugosité, les feuilles deviennent satinées. Une surface `outdoor: false` ne reçoit pas l'humidité extérieure ni la transmission solaire. Les nervures et inclusions s'intègrent progressivement vers leur moyenne en devenant plus petites qu'un pixel.
+
+Les instances utilisent le même format de 16 valeurs et le même lot par primitive. Le vent de l'ID 27 est inclus dans le vertex shader commun aux passes couleur/profondeur, puis compilé vers WebGPU. Son déplacement vaut zéro au pied et lorsque le vent est nul ; il combine flexion lente et vibration réduite des pointes. Le repli Canvas conserve la famille/couleur des nouveaux IDs, sans prétendre reproduire leurs shaders.
+
+La météo est résolue avant toute passe de profondeur. Le soleil, les lampes, la torche et la couleur reçoivent le même vent de l'image courante, y compris sous la pluie ou lorsque plusieurs vues se succèdent. Les backends WebGL2 et WebGPU partagent ce contrat ; les tests de soumission des uniformes ne remplacent pas une vérification visuelle sur pilote.
+
+Les IDs 21 à 27 sont acceptés par `FRecipes` et proposés par l'atelier. Ce lot réimplémente des techniques générales de rendu de végétation ; aucun source, modèle, texture ou son de Cat Garden n'est incorporé. Détails et qualification : [botanical-035/README.md](botanical-035/README.md).

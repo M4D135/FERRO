@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -149,10 +149,10 @@
     "point-de-rupture"
   ],
   "migrationStatus": {
-    "emprise": "0.3.4 qualified locally with WebGL2 SwiftShader; host repository not published by this delivery",
-    "metal": "0.3.3 previously qualified; 0.3.4 not propagated",
-    "bitume": "0.3.4 qualified with locked modules, Node suites and WebGL2 SwiftShader",
-    "point-de-rupture": "0.3.3 previously qualified; 0.3.4 not propagated"
+    "emprise": "0.3.5 source locks and build passed; standalone package checks repeated after lazy target allocation; runtime visual validation pending",
+    "metal": "0.3.3 previously qualified; 0.3.5 not propagated",
+    "bitume": "0.3.5 installed: 34 identical modules, reproducible BITUME 0.2.27 build and 45/45 game Node suites passed; browser rendering and hardware performance remain unqualified",
+    "point-de-rupture": "0.3.3 previously qualified; 0.3.5 not propagated"
   },
   "origins": {
     "emprise": "672bb463466584f997ea572e40d48b149009bffe",
@@ -174,8 +174,5 @@
     "limitBytes": null,
     "decision": "David, 2026-11-16: no size ceiling; fully procedural content"
   },
-  "validatedHosts": [
-    "emprise",
-    "bitume"
-  ]
+  "validatedHosts": []
 }

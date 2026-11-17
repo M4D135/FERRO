@@ -17,7 +17,8 @@ try{
     outdoorZones:[{x:0,z:0,w:10000,d:10000}]};
   const camera={pos:[0,4.5,6],yaw:0,pitch:-.58,fov:56,far:100,allStatic:true};
   const colors={3:[.58,.59,.56],9:[.38,.37,.32],14:[.18,.18,.19],16:[.75,.22,.08],
-    21:[.18,.18,.19],22:[.58,.59,.56],23:[.38,.37,.32],24:[.75,.22,.08]};
+    21:[.18,.18,.19],22:[.58,.59,.56],23:[.38,.37,.32],24:[.75,.22,.08],
+    25:[.26,.34,.14],26:[.28,.17,.09],27:[.24,.39,.12]};
   renderer.resize('high');
   function sample(material,wet=0,outdoor=true){
     renderer.setWorld([{shape:'box',p:[0,-.1,0],s:[16,.2,16],mat:material,color:colors[material]||[.5,.5,.5],outdoor}],[],environment);

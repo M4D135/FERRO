@@ -103,10 +103,10 @@ def main():
 
             report['environment'] = load(fixture)
             old_current = {}
-            for material in [14, 3, 9, 16]:
+            for material in [8, 10, 11, 14, 3, 9, 16, 21, 22, 23, 24]:
                 for wet in [0, 1]:
                     old_current[(material, wet)] = sample(material, wet, True)
-            for material in [21, 22, 23, 24]:
+            for material in [21, 22, 23, 24, 25, 26, 27]:
                 dry = sample(material, 0, True, f'surface-{material}-dry.png')
                 wet = sample(material, 1, True, f'surface-{material}-wet.png')
                 shelter_dry = sample(material, 0, False)
@@ -143,10 +143,10 @@ def main():
 
     try:
         from PIL import Image, ImageDraw, ImageFont
-        labels = ['Asphalte', 'Béton', 'Roche', 'Métal peint']
-        images = [Image.open(out / f'surface-{m}-{state}.png').convert('RGB') for m in [21, 22, 23, 24] for state in ['dry', 'wet']]
+        labels = ['Asphalte', 'Béton', 'Roche', 'Métal peint', 'Sol organique', 'Écorce', 'Feuillage']
+        images = [Image.open(out / f'surface-{m}-{state}.png').convert('RGB') for m in [21, 22, 23, 24, 25, 26, 27] for state in ['dry', 'wet']]
         width, height = images[0].size
-        sheet = Image.new('RGB', (width * 2, (height + 36) * 4), '#182024')
+        sheet = Image.new('RGB', (width * 2, (height + 36) * len(labels)), '#182024')
         draw = ImageDraw.Draw(sheet)
         try:
             font = ImageFont.truetype('DejaVuSans.ttf', 20)

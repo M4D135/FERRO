@@ -1,0 +1,225 @@
+{
+  "version": "0.3.5",
+  "baseline": "457a967",
+  "sources": {
+    "renderer.js": "02e3032fb5d3c7d3b0ace99915240242e6add47e13fb859432ecd73ae2abd427",
+    "webgpu-renderer.js": "a5b6837a4815f88890997a955fba700ffa76d79c6d55eca3709af1ecba5748b7",
+    "webgpu-shaders.js": "eac1ec400e9df0ee8a7ca4e9e97de7ddde8eefe666d07b8db55f4b4825f93c4e",
+    "recipes.js": "a59e5737e9730594881cb71a60340c64f013bd1c5797618c74efe3b6afc823cd",
+    "engine.js": "d971632aeaff5b3419296a7e743927954cbdd446479f756abad6b0fa8c5f8e0d"
+  },
+  "node": "v24.22.1",
+  "nodeTests": {
+    "tests": 131,
+    "pass": 130,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 1,
+    "command": "node --test tests/ferro/*.test.mjs tests/recipes.test.cjs",
+    "log": "docs/botanical-035/node-final.txt"
+  },
+  "shaderCompilation": {
+    "compiler": "Naga 30.0.1",
+    "programs": [
+      "world",
+      "depth",
+      "sky",
+      "fx",
+      "post",
+      "ssr",
+      "crowd",
+      "crowdShadow",
+      "crowdPoint"
+    ],
+    "programCount": 9,
+    "validatedStages": 18,
+    "passed": true,
+    "scope": "GLSL parsing/type checking and WGSL post-conversion validation, offline; not a browser render"
+  },
+  "lock": {
+    "modules": 34,
+    "verified": true
+  },
+  "build": {
+    "archive": "dist/FERRO-0.3.5.zip",
+    "bytes": 6192739,
+    "sha256": "ad7bda7c017dba81129c221dbcf367d2491915b4a33e7cf157cb1d89e74c5e84"
+  },
+  "runtimeVisualQualification": {
+    "completed": false,
+    "reason": "Browser startup is blocked in this environment before page load (socket Operation not permitted), confirmed by parent task. No new browser attempt duplicated here.",
+    "pixelCompatibility": "not measured for 0.3.5",
+    "hardwarePerformance": "not measured"
+  },
+  "hostQualification": {
+    "emprise": {
+      "sourceModules": 34,
+      "lockPassed": true,
+      "buildPassed": true,
+      "htmlBytes": 35042569,
+      "htmlSha256": "4a36913b9b8acca3ef20e52527760a0149795145f902d490e3365b6f40b14932",
+      "nodeTests": {
+        "tests": 68,
+        "pass": 67,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 1,
+        "command": "node --test tests/ferro/*.test.mjs",
+        "log": "docs/botanical-035/emprise-final.txt",
+        "standalonePackageTests": 7
+      },
+      "rendererSha256": "02e3032fb5d3c7d3b0ace99915240242e6add47e13fb859432ecd73ae2abd427",
+      "webgpuRendererSha256": "a5b6837a4815f88890997a955fba700ffa76d79c6d55eca3709af1ecba5748b7",
+      "runtimeVisualPassed": null,
+      "scope": "Reinstalled final wind-consistent modules in an isolated copy. Rebuilt its standalone runtime and game HTML, then passed its complete tests/ferro/*.test.mjs set. Earlier broader host checks are retained in priorQualification; no new visual qualification."
+    },
+    "bitume": {
+      "sourceModules": 34,
+      "lockPassed": true,
+      "buildPassed": true,
+      "version": "0.2.27",
+      "rendererSha256": "02e3032fb5d3c7d3b0ace99915240242e6add47e13fb859432ecd73ae2abd427",
+      "webgpuRendererSha256": "a5b6837a4815f88890997a955fba700ffa76d79c6d55eca3709af1ecba5748b7",
+      "runtimeVisualPassed": null,
+      "snapshotIsFinal": true,
+      "gameWideSuites": {
+        "total": 45,
+        "passed": 45,
+        "failed": 0,
+        "reproducible": true,
+        "report": "M4D135/bitume:docs/rapports/cat-garden-20261117/reprise-final/qualification-jeu.json"
+      },
+      "scope": "Root integration reported successful final-module installation and build. Full game report is owned by BITUME.",
+      "htmlBytes": 12973130,
+      "htmlSha256": "d601154634711947a584a1a12eb2f5979008107cab025b27d577959e6bac2269"
+    }
+  },
+  "copiedExternalAssets": [],
+  "copiedExternalSourceFiles": [],
+  "gpuResourceAllocation": {
+    "backend": "WebGL2",
+    "tests": 6,
+    "passed": true,
+    "method": "Production FRender.create/resize/draw/dispose through instrumented WebGL resource calls; no browser or driver shader compilation.",
+    "allocation": "MSAA and SSR targets are absent until a draw requests their effects.",
+    "release": "On quality/dimension changes or after 120 consecutive unused draws; interleaved views reuse their targets.",
+    "failure": "Incomplete targets are deleted and allocation failure is cached until the next size/quality rebuild.",
+    "contextRestoration": "Old handles are discarded and optional allocation resumes on demand.",
+    "shaderChange": false,
+    "shadowAtlas": "Existing quality and shadowMapScale sizing retained.",
+    "hostRequalification": "Final wind-consistent modules installed in EMPRISE and BITUME (34/34 each). Both builds passed; EMPRISE 67 tests and BITUME sequential suite reported separately. Browser qualification remains pending."
+  },
+  "priorQualification": {
+    "sources": {
+      "renderer.js": "a3087187622322c3563ecb1e00184f22934ef7a1a863cb62ee5ddf79b8b59fa0",
+      "webgpu-shaders.js": "eac1ec400e9df0ee8a7ca4e9e97de7ddde8eefe666d07b8db55f4b4825f93c4e",
+      "recipes.js": "a59e5737e9730594881cb71a60340c64f013bd1c5797618c74efe3b6afc823cd",
+      "engine.js": "d971632aeaff5b3419296a7e743927954cbdd446479f756abad6b0fa8c5f8e0d"
+    },
+    "nodeTests": {
+      "tests": 129,
+      "pass": 128,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 1
+    },
+    "build": {
+      "archive": "dist/FERRO-0.3.5.zip",
+      "bytes": 6192504,
+      "sha256": "cf407f3f37d05c88dd1a89fbbd8e07595c4ba353959d0f8989fdb20ac1f22a85"
+    },
+    "hostQualification": {
+      "emprise": {
+        "sourceModules": 34,
+        "lockPassed": true,
+        "buildPassed": true,
+        "htmlBytes": 35042486,
+        "nodeTests": {
+          "passed": 76,
+          "todo": 1,
+          "failed": 0,
+          "method": "69 successful tests plus seven standalone package tests after rebuilding the installed distribution; old stale distribution failure preserved in the working audit"
+        },
+        "runtimeVisualPassed": null,
+        "rendererSha256": "a3087187622322c3563ecb1e00184f22934ef7a1a863cb62ee5ddf79b8b59fa0",
+        "scope": "Source lock and build repeated with final renderer; seven standalone package checks passed after rebuilding the installed distribution.",
+        "initialQualification": {
+          "htmlBytes": 35040582,
+          "rendererSha256": "bf4fd2982c68c18526cd8e1a13d57af2f7516628e5edcb478d7ecc216551e135",
+          "nodeTests": {
+            "passed": 76,
+            "todo": 1,
+            "failed": 0,
+            "method": "69 successful tests plus seven standalone package tests after rebuilding the installed distribution; old stale distribution failure preserved in the working audit"
+          },
+          "scope": "Before the final lazy MSAA/SSR allocation amendment; reinstall and package checks pending for the amended renderer."
+        },
+        "finalPackageTests": {
+          "passed": 7,
+          "failed": 0
+        },
+        "htmlSha256": "376d7286e3b8c619b8346c76b77d135045def186dd9aa6004def38b179a8d5bd"
+      },
+      "bitume": {
+        "sourceModules": 34,
+        "lockPassed": true,
+        "runtimeVisualPassed": null,
+        "buildPassed": true,
+        "version": "0.2.27",
+        "htmlBytes": 12972185,
+        "htmlSha256": "ac4a4b1e48dac0584c2469ab678dae9ccb4af26fa4bc95c776351f9bc233b7cc",
+        "rendererSha256": "a3087187622322c3563ecb1e00184f22934ef7a1a863cb62ee5ddf79b8b59fa0",
+        "targetedGraphicsTests": {
+          "passed": 32,
+          "failed": 0
+        },
+        "gameWideSuites": {
+          "total": 45,
+          "passedAfterTargetedCorrections": 44,
+          "remainingFailure": "decor.test.mjs: build duration threshold 150 ms",
+          "finalPublicationQualification": "in progress in BITUME repository"
+        },
+        "snapshotIsFinal": false
+      }
+    }
+  },
+  "buildOrderCheck": {
+    "initialFailure": "distributed modules match the canonical source and the package manifest",
+    "cause": "The first post-fix test run was executed before rebuilding the distribution.",
+    "resolution": "Regenerated lock and distribution, then reran the full engine suite: 130 pass, 0 fail, 1 historical TODO.",
+    "initialLog": "docs/botanical-035/node-before-rebuild.txt"
+  },
+  "windCoherence": {
+    "backends": [
+      "WebGL2",
+      "WebGPU"
+    ],
+    "tests": 2,
+    "passed": true,
+    "passes": [
+      "lamp",
+      "sun",
+      "torch",
+      "world"
+    ],
+    "cases": [
+      "rain and gusts: base wind 0.2 resolves to 0.76",
+      "next-frame calm: 0.2",
+      "legacy vector weather: 0.2"
+    ],
+    "regressionReproducedBeforeFix": true,
+    "method": "Production create/draw calls at instrumented API boundaries. GL uniform writes and WebGPU bound uniform-buffer contents are inspected; GPU pipelines and shader execution are not simulated or qualified.",
+    "testFiles": [
+      "tests/ferro/renderer-targets.test.mjs",
+      "tests/ferro/renderer-weather-webgpu.test.mjs"
+    ],
+    "sourceChanges": [
+      "renderer.js",
+      "webgpu-renderer.js"
+    ],
+    "shaderSourcesChanged": false
+  }
+}
