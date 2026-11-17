@@ -1,0 +1,55 @@
+{
+  "checkedAtUTC": "2026-11-17T17:20:58.652628+00:00",
+  "nodeVersion": "v24.22.1",
+  "command": "node --test --test-concurrency=1 --test-reporter=tap tests/ferro/*.test.mjs tests/recipes.test.cjs",
+  "concurrency": 1,
+  "exitCode": 0,
+  "counts": {
+    "tests": 122,
+    "suites": 0,
+    "pass": 121,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 1
+  },
+  "testRunnerDurationMs": 11480.678619,
+  "testFiles": [
+    "tests/ferro/backends.test.mjs",
+    "tests/ferro/fphysics-geometry.test.mjs",
+    "tests/ferro/fphysics-joints.test.mjs",
+    "tests/ferro/fphysics-queries.test.mjs",
+    "tests/ferro/fphysics.test.mjs",
+    "tests/ferro/kinematic-box.test.mjs",
+    "tests/ferro/physx.test.mjs",
+    "tests/ferro/renderer-lights.test.mjs",
+    "tests/ferro/renderer-memory.test.mjs",
+    "tests/ferro/renderer-surfaces.test.mjs",
+    "tests/ferro/renderer-world-release.test.mjs",
+    "tests/ferro/unified.test.mjs",
+    "tests/recipes.test.cjs"
+  ],
+  "logSha256": "d72118d7ca67d578b32ca5e5beb32669136d1ef4b1797427b42402163fd72745",
+  "knownTodo": {
+    "test": "P08 Pentes / (d) déplacement depuis le premier contact < 0,1 m",
+    "file": "tests/ferro/fphysics.test.mjs",
+    "baselineRef": "7ced617209c510810e284de6e93744674625ef74",
+    "testFileUnchangedFromBaseline": true,
+    "observedCentreDisplacementM": 1.5584957685663867,
+    "observedEdgeDisplacementM": 1.3885176850582925,
+    "requiredMaximumM": 0.1,
+    "reason": "Le cube glisse après son basculement dans le solveur du prototype ; TODO déjà déclaré avant cette modification."
+  },
+  "diffCheck": {
+    "command": "git diff --check",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "qualifiedSourceHashes": {
+    "lockVersion": "0.3.4",
+    "allMatch": true,
+    "report": "qualified-hashes.json"
+  },
+  "scope": "Node correctness tests and source integrity. No browser or performance benchmark in this run."
+}

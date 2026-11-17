@@ -1,0 +1,36 @@
+{
+  "lockVersion": "0.3.4",
+  "allMatch": true,
+  "checks": [
+    {
+      "path": "src/ferro/renderer.js",
+      "currentSha256": "41f1b1b4620ab91e4618ac743066bbed4a560b5664940875b499dec305f03556",
+      "lockSha256": "41f1b1b4620ab91e4618ac743066bbed4a560b5664940875b499dec305f03556",
+      "reports": {
+        "webgpuQualification": "41f1b1b4620ab91e4618ac743066bbed4a560b5664940875b499dec305f03556",
+        "webglQualification": "41f1b1b4620ab91e4618ac743066bbed4a560b5664940875b499dec305f03556",
+        "shaderGenerationInput": "41f1b1b4620ab91e4618ac743066bbed4a560b5664940875b499dec305f03556"
+      },
+      "matches": true
+    },
+    {
+      "path": "src/ferro/webgpu-renderer.js",
+      "currentSha256": "41c8cdde4c18d6a96cac10b0167a5b036ed58fdb667416bbfb0db2f8f874cb84",
+      "lockSha256": "41c8cdde4c18d6a96cac10b0167a5b036ed58fdb667416bbfb0db2f8f874cb84",
+      "reports": {
+        "webgpuQualification": "41c8cdde4c18d6a96cac10b0167a5b036ed58fdb667416bbfb0db2f8f874cb84"
+      },
+      "matches": true
+    },
+    {
+      "path": "src/ferro/webgpu-shaders.js",
+      "currentSha256": "9fd6fe94bcae97245493eb327063c5d30e3bbd73cb842ad12a2ec9e54e985cf6",
+      "lockSha256": "9fd6fe94bcae97245493eb327063c5d30e3bbd73cb842ad12a2ec9e54e985cf6",
+      "reports": {
+        "webgpuQualification": "9fd6fe94bcae97245493eb327063c5d30e3bbd73cb842ad12a2ec9e54e985cf6",
+        "shaderGenerationOutput": "9fd6fe94bcae97245493eb327063c5d30e3bbd73cb842ad12a2ec9e54e985cf6"
+      },
+      "matches": true
+    }
+  ]
+}

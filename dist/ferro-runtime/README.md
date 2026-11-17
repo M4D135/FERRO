@@ -1,8 +1,8 @@
-# FERRO 0.3.3 — moteur procédural de référence
+# FERRO 0.3.4 — moteur procédural de référence
 
 Décision de David, 16 novembre 2026 : moteur commun prioritaire, EMPRISE pilote, éditeur secondaire. Aucun plafond de taille des sources, du moteur ou des builds. La taille est mesurée ; elle ne décide pas des fonctionnalités.
 
-La source de référence est `src/ferro` du dépôt [M4D135/FERRO](https://github.com/M4D135/FERRO). Elle a été extraite du pilote EMPRISE sans changer les 32 modules qualifiés. Les 34 modules actuels sont distribués à EMPRISE, METAL, BITUME et Point de rupture avec les mêmes octets. Chaque jeu possède `FERRO.lock.json` ; son build vérifie les SHA256 et refuse une copie divergente. Les réglages, règles et styles propres au jeu restent dans des adaptateurs.
+La source de référence est `src/ferro` du dépôt [M4D135/FERRO](https://github.com/M4D135/FERRO). Elle a été extraite du pilote EMPRISE sans changer les 32 modules qualifiés. Les 34 modules sont distribuables à EMPRISE, METAL, BITUME et Point de rupture avec les mêmes octets ; chaque hôte garde la version de son verrou jusqu'à sa prochaine qualification. Chaque jeu possède `FERRO.lock.json` ; son build vérifie les SHA256 et refuse une copie divergente. Les réglages, règles et styles propres au jeu restent dans des adaptateurs.
 
 ## Apports réunis
 
@@ -86,7 +86,7 @@ La sélection automatique choisit WebGL2 lorsqu'un profil exige ces fonctions av
 
 ## Atelier
 
-L'atelier 0.1 utilise le moteur 0.3.3 : objets, transformations, matériaux, répétitions, annuler/rétablir, visite libre, recettes JSON et export JavaScript déterministe. Il est publié sur `https://ferro.estrasse.fr/`, avec le paquet du moteur. Le moteur constitue la référence commune des quatre jeux.
+L'atelier 0.1 utilise le moteur 0.3.4 : objets, transformations, matériaux, répétitions, annuler/rétablir, visite libre, recettes JSON et export JavaScript déterministe. Sa cible de publication est `https://ferro.estrasse.fr/`, avec le paquet du moteur ; le déploiement du site est distinct de la livraison des sources. Le moteur constitue la référence commune des quatre jeux.
 
 ## Qualification et limites connues
 
@@ -95,3 +95,11 @@ Les preuves initiales sont conservées dans `docs/ferro-reference/`. Les contrô
 Un test physique historique reste marqué TODO : un cube incliné glisse après son basculement au-delà du seuil de déplacement attendu. Il est conservé et signalé ; ce comportement du solveur n'est pas présenté comme corrigé. Les tests de fonctionnement et de compatibilité exigés pour la propagation doivent passer sans échec hors de ce TODO explicite.
 
 La qualification 0.3.3 inclut le vrai WASM sans `fetch` ni `XMLHttpRequest`, deux scènes indépendantes, impulsions et gravité, un projectile à 600 unités/s face à un mur de 0,02 unité, capsules verticales, filtres, cibles cinématiques et libération répétée des scènes. Les tests de METAL couvrent les rails des pièges, anciennes sauvegardes, 18 passages de campagne, vol/hover, absence de pas, commandes clavier/manette/tactiles et reprise en plein vol. Les preuves de livraison sont dans `docs/physics-033/`.
+
+## Surfaces et détail projeté 0.3.4
+
+Quatre recettes opt-in ajoutent asphalte réparé, béton patiné, roche stratifiée et peinture usée (`FRender.materials`, IDs 21 à 24). Les anciens IDs conservent leur chemin de rendu. Le masque humide règle ensemble la couleur, la rugosité et le relief de surface ; les zones abritées restent sèches. Les détails fins sont filtrés selon leur empreinte écran.
+
+Les lots peuvent fournir `lodReferenceFov` et `lodReferenceHeight` avec leur distance `bascule` : le seuil de détail dépend alors du champ et de la hauteur de chaque caméra. Sans ces champs, le comportement historique est conservé. Les silhouettes doivent rester communes aux deux niveaux : cette API ne réalise pas de fondu géométrique.
+
+Sources, procédure de validation, captures et limites : [procedural-034/README.md](procedural-034/README.md). Les recettes et les deux formes de végétation de BITUME sont des implémentations originales ; aucun fichier de cat-garden n’est incorporé.

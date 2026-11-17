@@ -1,0 +1,323 @@
+{
+  "passed": true,
+  "scope": "All generated WGSL modules, main renderer pipelines and eight surface renders. No game FPS or hardware GPU qualification.",
+  "sourceSha256": {
+    "renderer.js": "41f1b1b4620ab91e4618ac743066bbed4a560b5664940875b499dec305f03556",
+    "webgpu-renderer.js": "41c8cdde4c18d6a96cac10b0167a5b036ed58fdb667416bbfb0db2f8f874cb84",
+    "webgpu-shaders.js": "9fd6fe94bcae97245493eb327063c5d30e3bbd73cb842ad12a2ec9e54e985cf6"
+  },
+  "modules": [
+    {
+      "name": "world",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "b7f974a71db94ebf13829d76afa9612ca153c3ebac32584974338eff45963539"
+    },
+    {
+      "name": "world",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "b7f974a71db94ebf13829d76afa9612ca153c3ebac32584974338eff45963539"
+    },
+    {
+      "name": "depth",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "d0243931cb714860882a7bf243033240142a13c62a1657297b380b0cf8f9b0ad"
+    },
+    {
+      "name": "depth",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "d0243931cb714860882a7bf243033240142a13c62a1657297b380b0cf8f9b0ad"
+    },
+    {
+      "name": "sky",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "2463c336a79d0b1ed730842ac6619e3ae7ff8a17d9e3b0ef4f747ff6c7b12a34"
+    },
+    {
+      "name": "sky",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "2463c336a79d0b1ed730842ac6619e3ae7ff8a17d9e3b0ef4f747ff6c7b12a34"
+    },
+    {
+      "name": "fx",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "f7d0974d9907039e6ffec105fa2e6619f6aac02ba66959abee8a588f3ddbd738"
+    },
+    {
+      "name": "fx",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "f7d0974d9907039e6ffec105fa2e6619f6aac02ba66959abee8a588f3ddbd738"
+    },
+    {
+      "name": "post",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "2c0e89a92146e55f9d52fe6de26a8da20228467f2b4815391a2e9b91836597b2"
+    },
+    {
+      "name": "post",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "2c0e89a92146e55f9d52fe6de26a8da20228467f2b4815391a2e9b91836597b2"
+    },
+    {
+      "name": "ssr",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "27e51e71795d033c7b7e0c9d8406afa2101aa8132cd220ea3420b6bb4d2e4e89"
+    },
+    {
+      "name": "ssr",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "27e51e71795d033c7b7e0c9d8406afa2101aa8132cd220ea3420b6bb4d2e4e89"
+    },
+    {
+      "name": "crowd",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "5291b9cb1e6fb9168f348c87577ad8fd42b698a4d2146668670134b999823311"
+    },
+    {
+      "name": "crowd",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "5291b9cb1e6fb9168f348c87577ad8fd42b698a4d2146668670134b999823311"
+    },
+    {
+      "name": "crowdShadow",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "0c0fbf628f58290b72210ed452845eed9ea5ce804796748582780a6cf06a3340"
+    },
+    {
+      "name": "crowdShadow",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "0c0fbf628f58290b72210ed452845eed9ea5ce804796748582780a6cf06a3340"
+    },
+    {
+      "name": "crowdPoint",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "7ab14d57c03ef9d18edb6610c1aed33bf8c6eda7c49a8f321c6c0a586578f9b9"
+    },
+    {
+      "name": "crowdPoint",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "7ab14d57c03ef9d18edb6610c1aed33bf8c6eda7c49a8f321c6c0a586578f9b9"
+    }
+  ],
+  "cases": [
+    {
+      "material": 21,
+      "wet": 0,
+      "mean": 109.83891323245196,
+      "std": 1.665921545310222,
+      "hash": "8903d002",
+      "stats": {
+        "backend": "webgpu",
+        "pipelineCount": 15,
+        "drawCalls": 8,
+        "triangles": 24,
+        "instances": 1,
+        "msaa": 4,
+        "shadows": true,
+        "bloom": true,
+        "reflections": true
+      },
+      "readback": "GPUTexture copy, outside the game loop",
+      "errors": [],
+      "capture": "surface-21-dry.png"
+    },
+    {
+      "material": 21,
+      "wet": 1,
+      "mean": 95.57656070558834,
+      "std": 2.108694067820507,
+      "hash": "bc1301c6",
+      "stats": {
+        "backend": "webgpu",
+        "pipelineCount": 15,
+        "drawCalls": 8,
+        "triangles": 24,
+        "instances": 1,
+        "msaa": 4,
+        "shadows": true,
+        "bloom": true,
+        "reflections": true
+      },
+      "readback": "GPUTexture copy, outside the game loop",
+      "errors": [],
+      "capture": "surface-21-wet.png"
+    },
+    {
+      "material": 22,
+      "wet": 0,
+      "mean": 184.88177825928437,
+      "std": 2.272326431887506,
+      "hash": "54518e3d",
+      "stats": {
+        "backend": "webgpu",
+        "pipelineCount": 15,
+        "drawCalls": 8,
+        "triangles": 24,
+        "instances": 1,
+        "msaa": 4,
+        "shadows": true,
+        "bloom": true,
+        "reflections": true
+      },
+      "readback": "GPUTexture copy, outside the game loop",
+      "errors": [],
+      "capture": "surface-22-dry.png"
+    },
+    {
+      "material": 22,
+      "wet": 1,
+      "mean": 164.72851702881334,
+      "std": 2.0239884544063287,
+      "hash": "a74a2028",
+      "stats": {
+        "backend": "webgpu",
+        "pipelineCount": 15,
+        "drawCalls": 8,
+        "triangles": 24,
+        "instances": 1,
+        "msaa": 4,
+        "shadows": true,
+        "bloom": true,
+        "reflections": true
+      },
+      "readback": "GPUTexture copy, outside the game loop",
+      "errors": [],
+      "capture": "surface-22-wet.png"
+    },
+    {
+      "material": 23,
+      "wet": 0,
+      "mean": 148.80158736573347,
+      "std": 0.6236332964922578,
+      "hash": "1fe47798",
+      "stats": {
+        "backend": "webgpu",
+        "pipelineCount": 15,
+        "drawCalls": 8,
+        "triangles": 24,
+        "instances": 1,
+        "msaa": 4,
+        "shadows": true,
+        "bloom": true,
+        "reflections": true
+      },
+      "readback": "GPUTexture copy, outside the game loop",
+      "errors": [],
+      "capture": "surface-23-dry.png"
+    },
+    {
+      "material": 23,
+      "wet": 1,
+      "mean": 136.6433351074312,
+      "std": 0.7766591267802159,
+      "hash": "27ed02a2",
+      "stats": {
+        "backend": "webgpu",
+        "pipelineCount": 15,
+        "drawCalls": 8,
+        "triangles": 24,
+        "instances": 1,
+        "msaa": 4,
+        "shadows": true,
+        "bloom": true,
+        "reflections": true
+      },
+      "readback": "GPUTexture copy, outside the game loop",
+      "errors": [],
+      "capture": "surface-23-wet.png"
+    },
+    {
+      "material": 24,
+      "wet": 0,
+      "mean": 156.14337443846955,
+      "std": 1.3255799692519996,
+      "hash": "a7fa4825",
+      "stats": {
+        "backend": "webgpu",
+        "pipelineCount": 15,
+        "drawCalls": 8,
+        "triangles": 24,
+        "instances": 1,
+        "msaa": 4,
+        "shadows": true,
+        "bloom": true,
+        "reflections": true
+      },
+      "readback": "GPUTexture copy, outside the game loop",
+      "errors": [],
+      "capture": "surface-24-dry.png"
+    },
+    {
+      "material": 24,
+      "wet": 1,
+      "mean": 138.43540711669942,
+      "std": 2.182410858720722,
+      "hash": "e5cdf9da",
+      "stats": {
+        "backend": "webgpu",
+        "pipelineCount": 15,
+        "drawCalls": 8,
+        "triangles": 24,
+        "instances": 1,
+        "msaa": 4,
+        "shadows": true,
+        "bloom": true,
+        "reflections": true
+      },
+      "readback": "GPUTexture copy, outside the game loop",
+      "errors": [],
+      "capture": "surface-24-wet.png"
+    }
+  ],
+  "errors": [],
+  "browserFlags": [
+    "--remote-debugging-pipe",
+    "--no-first-run",
+    "--disable-background-networking",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage",
+    "--window-size=640,400",
+    "--allow-file-access-from-files",
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu-sandbox",
+    "--enable-unsafe-webgpu",
+    "--enable-unsafe-swiftshader",
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--use-vulkan=swiftshader",
+    "--enable-features=Vulkan",
+    "--disable-vulkan-surface"
+  ],
+  "supported": true,
+  "environment": {
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.8103.78 Safari/537.36",
+    "adapter": {
+      "vendor": "google",
+      "architecture": "swiftshader",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": true
+    }
+  },
+  "rendererInitialized": true
+}

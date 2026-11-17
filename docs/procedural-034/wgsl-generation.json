@@ -1,0 +1,104 @@
+{
+  "generated": "2026-11-17",
+  "baselineRef": "7ced617209c510810e284de6e93744674625ef74",
+  "generator": "python3 tools/webgpu-shaders.py",
+  "selection": "all",
+  "compiler": {
+    "rustc": "1.100.0 (0ef1bc386 2026-11-09)",
+    "cargo": "1.100.0 (3acc79c0c 2026-11-05)",
+    "llvm": "23.1.5",
+    "naga": "30.0.1",
+    "cargoLocked": true,
+    "installerUrl": "https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init",
+    "installerSha256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55",
+    "profile": "minimal",
+    "modifyPath": false
+  },
+  "sourceSha256": {
+    "src/ferro/renderer.js": "41f1b1b4620ab91e4618ac743066bbed4a560b5664940875b499dec305f03556",
+    "src/ferro/crowd.js": "ee00aa7b358a71a1e8c93ab2779d0edc3d80828f4c4ad32d41900177221ceac9",
+    "tools/shader-profiles/emprise-gait.glsl": "d134a735f05a3018d7eef1914efeaa2080e431405a6016bc032e0e61d1ca3d27",
+    "tools/webgpu-shaders.py": "b78f03e9a1466b20bc1d3b53fe27d526b108f3d2cdbfe4f2c67d0e06216cef19",
+    "tools/webgpu-compiler/Cargo.lock": "d0741b2e9ec7ce664ec6286a25088c1dd0835e8a9f4053a0e009672c41dacd4c"
+  },
+  "outputSha256": "9fd6fe94bcae97245493eb327063c5d30e3bbd73cb842ad12a2ec9e54e985cf6",
+  "programs": [
+    {
+      "name": "world",
+      "sourceSha256": "b7f974a71db94ebf13829d76afa9612ca153c3ebac32584974338eff45963539",
+      "uniformBytes": 1648,
+      "vertexBytes": 14614,
+      "fragmentBytes": 148020,
+      "identicalToBaseline": false
+    },
+    {
+      "name": "depth",
+      "sourceSha256": "d0243931cb714860882a7bf243033240142a13c62a1657297b380b0cf8f9b0ad",
+      "uniformBytes": 128,
+      "vertexBytes": 12213,
+      "fragmentBytes": 496,
+      "identicalToBaseline": true
+    },
+    {
+      "name": "sky",
+      "sourceSha256": "2463c336a79d0b1ed730842ac6619e3ae7ff8a17d9e3b0ef4f747ff6c7b12a34",
+      "uniformBytes": 192,
+      "vertexBytes": 1152,
+      "fragmentBytes": 6676,
+      "identicalToBaseline": true
+    },
+    {
+      "name": "fx",
+      "sourceSha256": "f7d0974d9907039e6ffec105fa2e6619f6aac02ba66959abee8a588f3ddbd738",
+      "uniformBytes": 240,
+      "vertexBytes": 13370,
+      "fragmentBytes": 8117,
+      "identicalToBaseline": true
+    },
+    {
+      "name": "post",
+      "sourceSha256": "2c0e89a92146e55f9d52fe6de26a8da20228467f2b4815391a2e9b91836597b2",
+      "uniformBytes": 64,
+      "vertexBytes": 1505,
+      "fragmentBytes": 5963,
+      "identicalToBaseline": true
+    },
+    {
+      "name": "ssr",
+      "sourceSha256": "27e51e71795d033c7b7e0c9d8406afa2101aa8132cd220ea3420b6bb4d2e4e89",
+      "uniformBytes": 32,
+      "vertexBytes": 1382,
+      "fragmentBytes": 9283,
+      "identicalToBaseline": true
+    },
+    {
+      "name": "crowd",
+      "sourceSha256": "5291b9cb1e6fb9168f348c87577ad8fd42b698a4d2146668670134b999823311",
+      "uniformBytes": 1408,
+      "vertexBytes": 59849,
+      "fragmentBytes": 23508,
+      "identicalToBaseline": true
+    },
+    {
+      "name": "crowdShadow",
+      "sourceSha256": "0c0fbf628f58290b72210ed452845eed9ea5ce804796748582780a6cf06a3340",
+      "uniformBytes": 192,
+      "vertexBytes": 45781,
+      "fragmentBytes": 1135,
+      "identicalToBaseline": true
+    },
+    {
+      "name": "crowdPoint",
+      "sourceSha256": "7ab14d57c03ef9d18edb6610c1aed33bf8c6eda7c49a8f321c6c0a586578f9b9",
+      "uniformBytes": 1472,
+      "vertexBytes": 14340,
+      "fragmentBytes": 23949,
+      "identicalToBaseline": true
+    }
+  ],
+  "validation": {
+    "nagaGlSL": true,
+    "nagaWGSL": true,
+    "jsSyntax": true
+  }
+}

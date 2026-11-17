@@ -1,0 +1,404 @@
+{
+  "rendererSha256": "41f1b1b4620ab91e4618ac743066bbed4a560b5664940875b499dec305f03556",
+  "baseline": {
+    "ref": "7ced617209c510810e284de6e93744674625ef74",
+    "rendererSha256": "074ad6d98542c7f1fff95625d0d49a748ba65f6f89cdae35ab694708bf157748"
+  },
+  "cases": [
+    {
+      "material": 21,
+      "wet": 0,
+      "outdoor": true,
+      "mean": 109.83895607913074,
+      "std": 1.6656678164772047,
+      "min": 106.78739999999999,
+      "max": 114.0722,
+      "hash": "4badc012",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ],
+      "capture": "surface-21-dry.png"
+    },
+    {
+      "material": 21,
+      "wet": 1,
+      "outdoor": true,
+      "mean": 95.57645063478347,
+      "std": 2.10899617478387,
+      "min": 91.85960000000001,
+      "max": 108.7192,
+      "hash": "1ca6abfd",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ],
+      "capture": "surface-21-wet.png"
+    },
+    {
+      "material": 21,
+      "wet": 0,
+      "outdoor": false,
+      "mean": 52.01661131591064,
+      "std": 0.7828363353192976,
+      "min": 50.08539999999999,
+      "max": 54.0132,
+      "hash": "9a80dbad",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ]
+    },
+    {
+      "material": 21,
+      "wet": 1,
+      "outdoor": false,
+      "mean": 52.01661131591064,
+      "std": 0.7828363353192976,
+      "min": 50.08539999999999,
+      "max": 54.0132,
+      "hash": "9a80dbad",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ]
+    },
+    {
+      "material": 22,
+      "wet": 0,
+      "outdoor": true,
+      "mean": 170.31057784424365,
+      "std": 1.3605723814861916,
+      "min": 167.4986,
+      "max": 172.286,
+      "hash": "25261fa8",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ],
+      "capture": "surface-22-dry.png"
+    },
+    {
+      "material": 22,
+      "wet": 1,
+      "outdoor": true,
+      "mean": 159.13981041260465,
+      "std": 1.4005975386997784,
+      "min": 156.286,
+      "max": 163.28599999999997,
+      "hash": "6cccbede",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ],
+      "capture": "surface-22-wet.png"
+    },
+    {
+      "material": 22,
+      "wet": 0,
+      "outdoor": false,
+      "mean": 88.11654742429084,
+      "std": 1.2174017217580957,
+      "min": 84.30319999999999,
+      "max": 90.30319999999999,
+      "hash": "c09c6ea",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ]
+    },
+    {
+      "material": 22,
+      "wet": 1,
+      "outdoor": false,
+      "mean": 88.11654742429084,
+      "std": 1.2174017217580957,
+      "min": 84.30319999999999,
+      "max": 90.30319999999999,
+      "hash": "c09c6ea",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ]
+    },
+    {
+      "material": 23,
+      "wet": 0,
+      "outdoor": true,
+      "mean": 147.8008445556804,
+      "std": 0.6238073061367336,
+      "min": 146.564,
+      "max": 150.63500000000002,
+      "hash": "a09b7546",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ],
+      "capture": "surface-23-dry.png"
+    },
+    {
+      "material": 23,
+      "wet": 1,
+      "outdoor": true,
+      "mean": 136.64419548340862,
+      "std": 0.7777742314409845,
+      "min": 135.564,
+      "max": 141.85279999999997,
+      "hash": "ec008b44",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ],
+      "capture": "surface-23-wet.png"
+    },
+    {
+      "material": 23,
+      "wet": 0,
+      "outdoor": false,
+      "mean": 74.39972575682657,
+      "std": 0.7098570631530038,
+      "min": 72.5118,
+      "max": 75.4396,
+      "hash": "7ea92c18",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ]
+    },
+    {
+      "material": 23,
+      "wet": 1,
+      "outdoor": false,
+      "mean": 74.39972575682657,
+      "std": 0.7098570631530038,
+      "min": 72.5118,
+      "max": 75.4396,
+      "hash": "7ea92c18",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ]
+    },
+    {
+      "material": 24,
+      "wet": 0,
+      "outdoor": true,
+      "mean": 137.09610054932458,
+      "std": 1.0638625805399837,
+      "min": 135.6646,
+      "max": 140.107,
+      "hash": "914f8c57",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ],
+      "capture": "surface-24-dry.png"
+    },
+    {
+      "material": 24,
+      "wet": 1,
+      "outdoor": true,
+      "mean": 127.76611451417094,
+      "std": 1.7779272509379576,
+      "min": 125.74080000000001,
+      "max": 137.26860000000002,
+      "hash": "4206cdae",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ],
+      "capture": "surface-24-wet.png"
+    },
+    {
+      "material": 24,
+      "wet": 0,
+      "outdoor": false,
+      "mean": 69.88632315673524,
+      "std": 0.4753995970449155,
+      "min": 69.3042,
+      "max": 71.3042,
+      "hash": "fb9b931c",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ]
+    },
+    {
+      "material": 24,
+      "wet": 1,
+      "outdoor": false,
+      "mean": 69.88632315673524,
+      "std": 0.4753995970449155,
+      "min": 69.3042,
+      "max": 71.3042,
+      "hash": "fb9b931c",
+      "glError": 0,
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 12,
+        "instances": 1
+      },
+      "resolution": [
+        640,
+        400
+      ]
+    }
+  ],
+  "compatibility": [
+    {
+      "material": 14,
+      "wet": 0,
+      "identical": true,
+      "baselineHash": "52e20f4b",
+      "currentHash": "52e20f4b"
+    },
+    {
+      "material": 14,
+      "wet": 1,
+      "identical": true,
+      "baselineHash": "e9145634",
+      "currentHash": "e9145634"
+    },
+    {
+      "material": 3,
+      "wet": 0,
+      "identical": true,
+      "baselineHash": "35612426",
+      "currentHash": "35612426"
+    },
+    {
+      "material": 3,
+      "wet": 1,
+      "identical": true,
+      "baselineHash": "35612426",
+      "currentHash": "35612426"
+    },
+    {
+      "material": 9,
+      "wet": 0,
+      "identical": true,
+      "baselineHash": "8fc2d72d",
+      "currentHash": "8fc2d72d"
+    },
+    {
+      "material": 9,
+      "wet": 1,
+      "identical": true,
+      "baselineHash": "8fc2d72d",
+      "currentHash": "8fc2d72d"
+    },
+    {
+      "material": 16,
+      "wet": 0,
+      "identical": true,
+      "baselineHash": "3532b28e",
+      "currentHash": "3532b28e"
+    },
+    {
+      "material": 16,
+      "wet": 1,
+      "identical": true,
+      "baselineHash": "3532b28e",
+      "currentHash": "3532b28e"
+    }
+  ],
+  "errors": [],
+  "scope": "WebGL2 shader, procedural surfaces, shelter and legacy image checks. No FPS qualification.",
+  "environment": {
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.8103.78 Safari/537.36",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "webglVersion": 2
+  },
+  "passed": true,
+  "contactSheet": "surface-contact-sheet.png"
+}

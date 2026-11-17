@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -149,10 +149,10 @@
     "point-de-rupture"
   ],
   "migrationStatus": {
-    "emprise": "qualified reference modules",
-    "metal": "qualified reference modules",
-    "bitume": "qualified reference modules",
-    "point-de-rupture": "qualified reference modules"
+    "emprise": "0.3.4 qualified locally with WebGL2 SwiftShader; host repository not published by this delivery",
+    "metal": "0.3.3 previously qualified; 0.3.4 not propagated",
+    "bitume": "0.3.4 qualified with locked modules, Node suites and WebGL2 SwiftShader",
+    "point-de-rupture": "0.3.3 previously qualified; 0.3.4 not propagated"
   },
   "origins": {
     "emprise": "672bb463466584f997ea572e40d48b149009bffe",
@@ -176,8 +176,6 @@
   },
   "validatedHosts": [
     "emprise",
-    "metal",
-    "bitume",
-    "point-de-rupture"
+    "bitume"
   ]
 }

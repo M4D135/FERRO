@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>FERRO — qualification des surfaces procédurales</title>
+<style>html,body{margin:0;background:#20282c}canvas{display:block;width:640px;height:400px}</style>
+<canvas id="scene"></canvas>
+<script src="../../src/ferro/renderer.js"></script>
+<script>
+'use strict';
+globalThis.errors=[];
+addEventListener('error',e=>errors.push(e.message));
+addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+try{
+  const canvas=document.getElementById('scene');
+  const renderer=FRender.create(canvas,{msaa:0,reflections:false,sea:false,vignette:1});
+  const environment={sunDirection:[-.38,.82,.43],sunColor:[.8,.77,.71],ambient:[.28,.32,.34],
+    skyTop:[.22,.37,.52],skyBottom:[.66,.73,.75],fog:[.5,.58,.6],fogDensity:.0001,wind:0,
+    outdoorZones:[{x:0,z:0,w:10000,d:10000}]};
+  const camera={pos:[0,4.5,6],yaw:0,pitch:-.58,fov:56,far:100,allStatic:true};
+  const colors={3:[.58,.59,.56],9:[.38,.37,.32],14:[.18,.18,.19],16:[.75,.22,.08],
+    21:[.18,.18,.19],22:[.58,.59,.56],23:[.38,.37,.32],24:[.75,.22,.08]};
+  renderer.resize('high');
+  function sample(material,wet=0,outdoor=true){
+    renderer.setWorld([{shape:'box',p:[0,-.1,0],s:[16,.2,16],mat:material,color:colors[material]||[.5,.5,.5],outdoor}],[],environment);
+    renderer.draw(camera,[],{time:0,shadows:false,torch:false,sunOnly:true,bloom:false,reflections:false,photo:0,adaptive:false,weather:[wet,0,0,0]});
+    const gl=renderer.gl,side=128,pixels=new Uint8Array(side*side*4);
+    gl.readPixels(Math.floor(canvas.width/2)-side/2,Math.floor(canvas.height/2)-side/2,side,side,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    let sum=0,square=0,min=255,max=0,hash=2166136261;
+    for(let i=0;i<pixels.length;i+=4){
+      const l=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];sum+=l;square+=l*l;min=Math.min(min,l);max=Math.max(max,l);
+      for(let k=0;k<3;k++)hash=Math.imul(hash^pixels[i+k],16777619)>>>0;
+    }
+    const count=pixels.length/4,mean=sum/count;
+    return {material,wet,outdoor,mean,std:Math.sqrt(Math.max(0,square/count-mean*mean)),min,max,hash:hash.toString(16),
+      glError:gl.getError(),stats:{drawCalls:renderer.stats.drawCalls,triangles:renderer.stats.triangles,instances:renderer.stats.instances},
+      resolution:[canvas.width,canvas.height],png:canvas.toDataURL('image/png')};
+  }
+  const info=renderer.gl.getExtension('WEBGL_debug_renderer_info');
+  globalThis.surfaceTest={sample,renderer,camera,environment:{browser:navigator.userAgent,
+    renderer:info?renderer.gl.getParameter(info.UNMASKED_RENDERER_WEBGL):renderer.gl.getParameter(renderer.gl.RENDERER),
+    webglVersion:renderer.stats.webglVersion},ready:true};
+}catch(e){errors.push(e.stack||String(e));}
+</script>
