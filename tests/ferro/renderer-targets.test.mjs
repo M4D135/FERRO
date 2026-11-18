@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {groundCoverFixture} from './ground-cover-fixture.mjs';
 
 const source=readFileSync(new URL('../../src/ferro/renderer.js',import.meta.url),'utf8');
 function fixture(options={}){
@@ -34,7 +35,7 @@ function fixture(options={}){
     renderbufferStorageMultisample(target,samples,format,width,height){assert.ok(boundRenderbuffer);boundRenderbuffer.storage={width,height,format,samples};},
     bindFramebuffer:(target,h)=>{boundFramebuffer=h;if(target!==gl.DRAW_FRAMEBUFFER)boundRead=h;if(target!==gl.READ_FRAMEBUFFER)boundDraw=h;},
     blitFramebuffer:(...args)=>blits.push({read:boundRead,draw:boundDraw,args}),
-    drawElementsInstanced:()=>draws.push({kind:'world',target:boundDraw}),
+    drawElementsInstanced:(mode,count,type,offset,instances)=>draws.push({kind:'world',target:boundDraw,count,offset,instances}),
     drawArrays:()=>draws.push({kind:'fullscreen',target:boundDraw}),
     framebufferTexture2D(target,attachment,texTarget,h){assert.ok(boundFramebuffer);boundFramebuffer[attachment]=h;},
     framebufferRenderbuffer(target,attachment,rbTarget,h){assert.ok(boundFramebuffer);boundFramebuffer[attachment]=h;},
@@ -65,6 +66,7 @@ function fixture(options={}){
   unit=gl.TEXTURE0;
   const context=vm.createContext({window:{devicePixelRatio:1}});
   vm.runInContext(source,context);
+  options.register?.(context.FRender);
   const renderer=context.FRender.create(canvas,{msaa:4,reflections:true,shadowMapScale:2,...options.creation});
   renderer.setWorld([{shape:'box',p:[0,0,-8],s:[1,1,1],mat:3}],[],null);
   const camera={pos:[0,1,0],yaw:0,pitch:0,fov:60,far:100};
@@ -77,6 +79,23 @@ function fixture(options={}){
     lose(){listeners.get('webglcontextlost')({preventDefault(){}});live.clear();},
     restore(){listeners.get('webglcontextrestored')();}};
 }
+
+test('GL submits indexed live-rank runs once per view and reuses buffers through colour, sun and restoration',()=>{
+  let shapes;const f=fixture({register:r=>{shapes=groundCoverFixture(r);}});
+  f.canvas.clientWidth=1920;f.canvas.clientHeight=1080;f.renderer.resize(1);f.renderer.setWorld([],[],{});
+  const near=Array.from({length:8},()=>shapes.mesh(40)),far=near.map(o=>({...o,shape:'qa-cover-far'}));
+  f.renderer.setLots([{centre:[0,.18,-40],rayon:2,bascule:60,lodReferenceFov:60,lodReferenceHeight:1080,groundCover:true,objets:near,loin:far}]);
+  const camera={pos:[0,.18,0],yaw:0,pitch:0,fov:60,far:200,sun:{center:[0,0,-40],extent:60,depth:140}},fx={time:2,adaptive:false,shadows:true,sunOnly:true,torch:false,bloom:false,msaa:false,reflections:false,groundCover:{density:[10,30,.125],distance:[65,110]}};
+  f.draws.length=f.instanceUploads.length=0;f.renderer.draw(camera,[],fx);
+  const calls=f.draws.filter(d=>d.kind==='world');assert.equal(calls.length,2);assert(calls.every(d=>d.count===18&&d.instances===8));
+  assert.equal(f.renderer.stats.triangles,96);assert.equal(f.renderer.stats.lotInstanceTests,8,'colour and sun share the same run preparation');
+  assert.equal(f.instanceUploads.length,0);const offsets=calls.map(d=>d.offset),buffers=f.resources('Buffer').slice();
+  for(let i=0;i<5;i++)f.renderer.draw(camera,[],{...fx,time:3+i});
+  assert.deepEqual(f.resources('Buffer'),buffers);assert.equal(f.instanceUploads.length,0);
+  f.lose();f.restore();f.draws.length=0;f.renderer.draw(camera,[],fx);
+  assert.deepEqual(f.draws.filter(d=>d.kind==='world').map(d=>d.offset),offsets,'restored index buffers include every subset');
+  f.renderer.dispose();assert.equal(f.live.size,0);
+});
 
 test('GL uses the colour camera for every vegetation pass and clears opt-in controls on the next view',()=>{
   const f=fixture();f.renderer.setWorld([{shape:'box',p:[0,0,-8],s:[1,.4,1],mat:27,windResponsive:true,groundCover:true}],[],{night:.7});

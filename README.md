@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.8**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.9**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -13,7 +13,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.8.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.9.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py
@@ -44,6 +44,14 @@ Les preuves de qualification de la version déployée restent dans [docs/ferro-r
 Un TODO physique historique subsiste : le glissement d'un cube après basculement. Les fonctions avancées de ciel, reflets locaux et surface native utilisent WebGL2 ; leur parité WebGPU n'est pas annoncée.
 
 Voir [l'architecture et les API](docs/FERRO-UNIFIED.md) et [la génération des shaders](tools/webgpu-compiler/README.md).
+
+## Soumission des prairies 0.3.9
+
+Les lots `groundCover` dont les maillages respectent la grille 32 × 32 et les rangs de densité utilisent des sous-ensembles d’indices préparés une seule fois. Le moteur omet les rangs dont le fondu a déjà atteint zéro et les groupes d’instances entièrement éteints par la portée. Le choix proche/loin, les sommets, les normales, le vent, les shaders et le fondu restent identiques.
+
+Les petites commandes réutilisables regroupent quatre instances et sont préparées une fois par vue pour les passes couleur et ombre. Aucun parcours par brin, aucun nouvel envoi de buffer d’instances par image. Les autres lots, les formes modifiées par `updateShape` et les contrats incompatibles gardent le chemin habituel. WebGL2 et WebGPU partagent la sélection ; Canvas conserve son rendu simplifié.
+
+`stats.groundCoverIndex` décrit les indices préparés et `stats.lotInstanceTests` les centres vérifiés pendant la vue. Les preuves de réduction des triangles, l’identité des pixels/depth sur EGL et les coûts mémoire/CPU sont consignés dans [docs/ground-cover-039/](docs/ground-cover-039/). Ces mesures de soumission et de CPU instrumenté ne sont pas des FPS matériels.
 
 ## Prairies vivantes et nuit 0.3.8
 

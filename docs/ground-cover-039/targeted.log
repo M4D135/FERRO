@@ -1,0 +1,33 @@
+✔ ground-cover subsets keep exact original triangle order, attributes and ordinary indices (4.76396ms)
+✔ unmatched rows, unsupported forms and non-opt-in lots retain the original path (1.424026ms)
+✔ selection drops only fully extinguished ranks, stays conservative at transition boundaries, and reuses runs (80.232946ms)
+✔ contiguous instances coalesce and changed custom geometry immediately disables the optimisation (1.852993ms)
+✔ GL submits indexed live-rank runs once per view and reuses buffers through colour, sun and restoration (37.099575ms)
+✔ GL uses the colour camera for every vegetation pass and clears opt-in controls on the next view (15.917721ms)
+✔ ground-cover lot LOD and distance changes reuse static instance buffers (12.465197ms)
+✔ MSAA and SSR capabilities reserve no optional targets before use, including Medium draws (10.723132ms)
+✔ High allocates on first use and quality changes release targets without recreating the context (12.133227ms)
+✔ alternating views reuse optional targets, sustained inactivity releases them and reactivation works (18.387443ms)
+✔ without an explicit MSAA request, no bloom and Low preserve the legacy allocation policy (55.55674ms)
+✔ explicit MSAA without bloom resolves the rendered scene to the screen, including Low (55.151567ms)
+✔ MSAA resolves to the scene target before bloom or composition and still respects creation limits (40.000619ms)
+✔ shadow resolution changes at draw time without resetting colour targets, geometry or context (9.575893ms)
+✔ shadows can override Low, are off immediately, and release their cached atlas after prolonged inactivity (9.827532ms)
+✔ shadow scale obeys creation capability and texture limits; failed allocations are not repeated (24.217801ms)
+✔ shadow texture limits are cached across frames and refreshed when the context is restored (13.636392ms)
+✔ unsupported MSAA and incomplete SSR targets are cleaned up and not retried every frame (32.062544ms)
+✔ context restoration discards old target handles and resumes lazy allocation (21.700637ms)
+✔ current weather drives identical wind in sun, lamp, torch and colour passes (9.840241ms)
+✔ local wind uploads identical bounded sources to GL colour and all depth passes without instance uploads (25.597455ms)
+✔ WebGPU submits the same live-rank subsets to colour and sun without instance uploads (56.238251ms)
+✔ WebGPU submits the current weather to all depth and colour uniform blocks (30.698328ms)
+✔ WebGPU shares vegetation coverage camera across colour/shadows and resets it for another view (13.673648ms)
+✔ WebGPU writes identical local wind to every generated depth and colour block, with stable multi-view time (17.930564ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 615.933905

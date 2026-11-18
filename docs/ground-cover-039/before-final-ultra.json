@@ -1,0 +1,449 @@
+{
+  "date": "2026-11-18T10:09:39.126Z",
+  "node": "v24.22.3",
+  "platform": "linux",
+  "arch": "x64",
+  "sourceRef": "WORKTREE",
+  "hashes": {
+    "renderer": "3446da8881aa8f9203a8194747b097f87742aed125b435d8cda2e4d553e24adb",
+    "src/graphismes.js": "e33e5987d0b1c1c59b6abc734102cfb13bccb99d0f4ba8b9ea5e644d7ee0c251",
+    "src/carene.js": "8d0a044069ccb0eb2dec76c5f203ff1b4335a70f34b6d0aa971861cd2262eda7",
+    "src/circuit.js": "24aad5f7b4c13a21c122d800cd3661dd3a71e1e32b94d2b12b9eb3abe8103061",
+    "src/vegetation.js": "5297864ea5752e10482d9944f3bc97e959df73570995521437d283456ffc7673",
+    "src/decor.js": "b724e455bf0089cbf1522c8274eb9869006846abd4e07ffb97f70247b5c14612",
+    "src/botanique.js": "06a3a79f6f609a70a44912c75b16ef9d452df5d389772d528c5098605a298049"
+  },
+  "fixtureSha256": "9de9a936bba474e15b4031c632921235b7858cf98fcf370785a3c980459dfb4f",
+  "conditions": {
+    "theme": "foret",
+    "seed": 11,
+    "length": 4200,
+    "generalQuality": "high",
+    "density": "ultra",
+    "viewport": [
+      960,
+      540
+    ],
+    "fov": 60,
+    "warmupFrames": 8,
+    "measuredFrames": 24,
+    "fx": {
+      "time": 5,
+      "shadows": true,
+      "sunOnly": true,
+      "torch": false,
+      "shadowMapScale": 2,
+      "msaa": true,
+      "bloom": true,
+      "reflections": false,
+      "adaptive": false,
+      "weather": {
+        "pluie": 0.72,
+        "nuage": 0.731,
+        "eclair": 0,
+        "mouille": 0.75,
+        "ventX": 2,
+        "ventZ": 0.3
+      },
+      "groundCover": {
+        "density": [
+          20,
+          52,
+          0.125
+        ],
+        "distance": [
+          95,
+          150
+        ]
+      },
+      "windStrength": 1
+    }
+  },
+  "vegetation": {
+    "herbes": 102096,
+    "fougeres": 162,
+    "fleurs": 237,
+    "taillis": 100,
+    "lots": 5143,
+    "qualite": "ultra",
+    "brins": 163010460,
+    "tuiles": 101628,
+    "brinsTapis": 163006248,
+    "objetsHerbe": 102096,
+    "brinsAccotements": 50847088,
+    "brinsTerrain": 112159160,
+    "aireAccotements": 133852.82857195675,
+    "aireTerrain": 8092896.785678673,
+    "aireNue": 0.06705460511147976,
+    "aireRiche": 8226749.61425062,
+    "brinsRiches": 163006248
+  },
+  "memory": {
+    "before": {
+      "rss": 39120896,
+      "heapTotal": 12374016,
+      "heapUsed": 8417136,
+      "external": 4160799,
+      "arrayBuffers": 146615
+    },
+    "after": {
+      "rss": 631521280,
+      "heapTotal": 515424256,
+      "heapUsed": 427182792,
+      "external": 60627018,
+      "arrayBuffers": 56581322
+    },
+    "maxRssKiB": 625008
+  },
+  "cases": [
+    {
+      "scope": "grass-only",
+      "camera": "cockpit",
+      "cameraParameters": {
+        "label": "cockpit",
+        "s": 1200,
+        "side": 0,
+        "pos": [
+          -49.574374544336564,
+          -3.090126982749634,
+          -745.0130929438379
+        ],
+        "yaw": 1.3837350801214836,
+        "pitch": 0,
+        "roll": 0,
+        "fov": 60,
+        "near": 0.045,
+        "far": 6000,
+        "sun": {
+          "center": [
+            25.099805729257056,
+            -3.300674715615751,
+            -759.1469813142348
+          ],
+          "extent": 100,
+          "depth": 286.22371678423065
+        }
+      },
+      "submitted": {
+        "colorCalls": 137,
+        "shadowCalls": 301,
+        "postCalls": 4,
+        "colorTriangles": 7285174,
+        "shadowTriangles": 14770410,
+        "postTriangles": 4
+      },
+      "rendererStats": {
+        "drawCalls": 442,
+        "triangles": 22055584,
+        "instances": 1745,
+        "lots": 5143,
+        "lotsVisibles": 47,
+        "msaa": 4,
+        "shadowMaps": 1,
+        "shadowMapSize": 2048,
+        "shadowTileSize": 1024,
+        "uploadBytes": 0
+      },
+      "setLotsMs": 246.76628600000004,
+      "instanceBufferBytes": 13068288,
+      "requestedLiveBufferBytes": 23883036,
+      "cpuDrawMs": {
+        "median": 6.392727999999806,
+        "p95": 9.363092000000051,
+        "max": 10.425609999999779,
+        "samples": 24
+      }
+    },
+    {
+      "scope": "grass-only",
+      "camera": "poursuite",
+      "cameraParameters": {
+        "label": "poursuite",
+        "s": 2200,
+        "side": 0,
+        "pos": [
+          447.76329194985755,
+          5.373520179143572,
+          -66.6207951390594
+        ],
+        "yaw": 2.2482412046428655,
+        "pitch": -0.12,
+        "roll": 0,
+        "fov": 60,
+        "near": 0.045,
+        "far": 6000,
+        "sun": {
+          "center": [
+            453.99670652377006,
+            3.3971133232992843,
+            -61.60636169651223
+          ],
+          "extent": 100,
+          "depth": 286.22371678423065
+        }
+      },
+      "submitted": {
+        "colorCalls": 92,
+        "shadowCalls": 236,
+        "postCalls": 4,
+        "colorTriangles": 6424720,
+        "shadowTriangles": 12291886,
+        "postTriangles": 4
+      },
+      "rendererStats": {
+        "drawCalls": 332,
+        "triangles": 18716606,
+        "instances": 1563,
+        "lots": 5143,
+        "lotsVisibles": 39,
+        "msaa": 4,
+        "shadowMaps": 1,
+        "shadowMapSize": 2048,
+        "shadowTileSize": 1024,
+        "uploadBytes": 0
+      },
+      "setLotsMs": 246.76628600000004,
+      "instanceBufferBytes": 13068288,
+      "requestedLiveBufferBytes": 23883036,
+      "cpuDrawMs": {
+        "median": 6.781614999999874,
+        "p95": 11.656815000000279,
+        "max": 17.01308599999993,
+        "samples": 24
+      }
+    },
+    {
+      "scope": "grass-only",
+      "camera": "bord-sol",
+      "cameraParameters": {
+        "label": "bord-sol",
+        "s": 3400,
+        "side": 7.5,
+        "pos": [
+          -249.2520171173564,
+          -0.8116824336193619,
+          590.7252778483534
+        ],
+        "yaw": -0.9877194219144387,
+        "pitch": -0.02,
+        "roll": 0,
+        "fov": 60,
+        "near": 0.045,
+        "far": 6000,
+        "sun": {
+          "center": [
+            -253.3814800266858,
+            -0.5669382041824318,
+            596.9860714147052
+          ],
+          "extent": 100,
+          "depth": 286.22371678423065
+        }
+      },
+      "submitted": {
+        "colorCalls": 89,
+        "shadowCalls": 202,
+        "postCalls": 4,
+        "colorTriangles": 7635994,
+        "shadowTriangles": 15212364,
+        "postTriangles": 4
+      },
+      "rendererStats": {
+        "drawCalls": 295,
+        "triangles": 22848358,
+        "instances": 1164,
+        "lots": 5143,
+        "lotsVisibles": 44,
+        "msaa": 4,
+        "shadowMaps": 1,
+        "shadowMapSize": 2048,
+        "shadowTileSize": 1024,
+        "uploadBytes": 0
+      },
+      "setLotsMs": 246.76628600000004,
+      "instanceBufferBytes": 13068288,
+      "requestedLiveBufferBytes": 23883036,
+      "cpuDrawMs": {
+        "median": 5.135812999999871,
+        "p95": 6.110182999999779,
+        "max": 16.64928400000008,
+        "samples": 24
+      }
+    },
+    {
+      "scope": "full-decor",
+      "camera": "cockpit",
+      "cameraParameters": {
+        "label": "cockpit",
+        "s": 1200,
+        "side": 0,
+        "pos": [
+          -49.574374544336564,
+          -3.090126982749634,
+          -745.0130929438379
+        ],
+        "yaw": 1.3837350801214836,
+        "pitch": 0,
+        "roll": 0,
+        "fov": 60,
+        "near": 0.045,
+        "far": 6000,
+        "sun": {
+          "center": [
+            25.099805729257056,
+            -3.300674715615751,
+            -759.1469813142348
+          ],
+          "extent": 100,
+          "depth": 286.22371678423065
+        }
+      },
+      "submitted": {
+        "colorCalls": 196,
+        "shadowCalls": 330,
+        "postCalls": 4,
+        "colorTriangles": 10010040,
+        "shadowTriangles": 18620236,
+        "postTriangles": 4
+      },
+      "rendererStats": {
+        "drawCalls": 530,
+        "triangles": 28630276,
+        "instances": 5166,
+        "lots": 5175,
+        "lotsVisibles": 54,
+        "msaa": 4,
+        "shadowMaps": 1,
+        "shadowMapSize": 2048,
+        "shadowTileSize": 1024,
+        "uploadBytes": 0
+      },
+      "setLotsMs": 210.64460800000052,
+      "instanceBufferBytes": 14139456,
+      "requestedLiveBufferBytes": 28628720,
+      "cpuDrawMs": {
+        "median": 5.714584000000286,
+        "p95": 8.322576000000481,
+        "max": 11.983416000000034,
+        "samples": 24
+      }
+    },
+    {
+      "scope": "full-decor",
+      "camera": "poursuite",
+      "cameraParameters": {
+        "label": "poursuite",
+        "s": 2200,
+        "side": 0,
+        "pos": [
+          447.76329194985755,
+          5.373520179143572,
+          -66.6207951390594
+        ],
+        "yaw": 2.2482412046428655,
+        "pitch": -0.12,
+        "roll": 0,
+        "fov": 60,
+        "near": 0.045,
+        "far": 6000,
+        "sun": {
+          "center": [
+            453.99670652377006,
+            3.3971133232992843,
+            -61.60636169651223
+          ],
+          "extent": 100,
+          "depth": 286.22371678423065
+        }
+      },
+      "submitted": {
+        "colorCalls": 131,
+        "shadowCalls": 262,
+        "postCalls": 4,
+        "colorTriangles": 6631474,
+        "shadowTriangles": 12622015,
+        "postTriangles": 4
+      },
+      "rendererStats": {
+        "drawCalls": 397,
+        "triangles": 19253489,
+        "instances": 2326,
+        "lots": 5175,
+        "lotsVisibles": 44,
+        "msaa": 4,
+        "shadowMaps": 1,
+        "shadowMapSize": 2048,
+        "shadowTileSize": 1024,
+        "uploadBytes": 0
+      },
+      "setLotsMs": 210.64460800000052,
+      "instanceBufferBytes": 14139456,
+      "requestedLiveBufferBytes": 28628720,
+      "cpuDrawMs": {
+        "median": 5.524138000000676,
+        "p95": 6.908924000000297,
+        "max": 9.183098999999856,
+        "samples": 24
+      }
+    },
+    {
+      "scope": "full-decor",
+      "camera": "bord-sol",
+      "cameraParameters": {
+        "label": "bord-sol",
+        "s": 3400,
+        "side": 7.5,
+        "pos": [
+          -249.2520171173564,
+          -0.8116824336193619,
+          590.7252778483534
+        ],
+        "yaw": -0.9877194219144387,
+        "pitch": -0.02,
+        "roll": 0,
+        "fov": 60,
+        "near": 0.045,
+        "far": 6000,
+        "sun": {
+          "center": [
+            -253.3814800266858,
+            -0.5669382041824318,
+            596.9860714147052
+          ],
+          "extent": 100,
+          "depth": 286.22371678423065
+        }
+      },
+      "submitted": {
+        "colorCalls": 185,
+        "shadowCalls": 228,
+        "postCalls": 4,
+        "colorTriangles": 9062522,
+        "shadowTriangles": 15517910,
+        "postTriangles": 4
+      },
+      "rendererStats": {
+        "drawCalls": 417,
+        "triangles": 24580432,
+        "instances": 4732,
+        "lots": 5175,
+        "lotsVisibles": 59,
+        "msaa": 4,
+        "shadowMaps": 1,
+        "shadowMapSize": 2048,
+        "shadowTileSize": 1024,
+        "uploadBytes": 0
+      },
+      "setLotsMs": 210.64460800000052,
+      "instanceBufferBytes": 14139456,
+      "requestedLiveBufferBytes": 28628720,
+      "cpuDrawMs": {
+        "median": 6.1129259999997885,
+        "p95": 9.197747000000163,
+        "max": 9.819542999999612,
+        "samples": 24
+      }
+    }
+  ],
+  "scope": "Production setLots/draw and real generated geometry; WebGL calls recorded by an inert API. No shader compilation, rasterization, pixels, driver memory measurement or GPU/FPS claims. All CPU times include instrumentation overhead and normal Node/JIT noise. Full-decor omits cars and weather overlays. Grass-only preserves original lot bounding spheres."
+}

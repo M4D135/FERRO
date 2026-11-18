@@ -4,16 +4,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {groundCoverFixture} from './ground-cover-fixture.mjs';
 
-async function fixture(){
-  const winds=[],skyNights=[],noop=()=>{};
+async function fixture(options={}){
+  const winds=[],skyNights=[],draws=[],instanceUploads=[],noop=()=>{};
   let context;
   const handle=descriptor=>({...descriptor,destroy:noop});
   const texture=descriptor=>({...handle(descriptor),createView:()=>({})});
-  const pass=()=>({
-    setPipeline:noop,setViewport:noop,setVertexBuffer:noop,setIndexBuffer:noop,
-    draw:noop,drawIndexed:noop,end:noop,
+  const pass=()=>{let label='',instances=null,indices=null;return {
+    setPipeline:noop,setViewport:noop,
+    setVertexBuffer(slot,buffer,offset,size){if(slot===1)instances={buffer,offset,size};},setIndexBuffer(buffer){indices=buffer;},
+    draw:noop,drawIndexed(count,n,offset){draws.push({label,count,n,offset,instances,indices});},end:noop,
     setBindGroup(index,group){
+      label=group.label;
       if(group.label==='sky:main'){
         const field=context.FRenderWebGPUShaders.programs.sky.uniforms.fields.find(f=>f.name==='uSkyNight');
         skyNights.push(new Float32Array(group.entries.find(e=>e.binding===0).resource.buffer.data)[field.offset/4]);return;
@@ -31,7 +34,7 @@ async function fixture(){
         positions:Array.from(values.subarray(position,position+16)),motions:Array.from(values.subarray(motion,motion+16)),
         strength:values[offset('uWindStrength')],coverEye:Array.from(values.subarray(eye,eye+3)),density:Array.from(values.subarray(density,density+4)),range:Array.from(values.subarray(range,range+2))});
     }
-  });
+  };};
   const device={
     lost:new Promise(()=>{}),addEventListener:noop,destroy:noop,pushErrorScope:noop,popErrorScope:async()=>null,
     createBuffer:d=>({...handle(d),data:new ArrayBuffer(d.size)}),createTexture:texture,
@@ -43,6 +46,7 @@ async function fixture(){
       writeBuffer(buffer,offset,input){
         const data=ArrayBuffer.isView(input)?new Uint8Array(input.buffer,input.byteOffset,input.byteLength):new Uint8Array(input);
         new Uint8Array(buffer.data).set(data,offset);
+        if(buffer.label==='FERRO instances')instanceUploads.push(data.byteLength);
       }
     }
   };
@@ -56,12 +60,26 @@ async function fixture(){
     GPUShaderStage:{VERTEX:1,FRAGMENT:2}});
   for(const file of ['renderer.js','webgpu-shaders.js','webgpu-renderer.js'])
     vm.runInContext(readFileSync(new URL('../../src/ferro/'+file,import.meta.url),'utf8'),context);
+  options.register?.(context.FRender);
   const renderer=await context.FRenderWebGPU.create(canvas,{msaa:0,reflections:false});
   renderer.resize('high');
   renderer.setWorld([{shape:'box',p:[0,0,-8],s:[1,2,1],mat:27}],
     [{p:[0,4,-5],color:[1,1,1],power:8,range:20}],{wind:.2});
-  return {renderer,winds,skyNights};
+  return {renderer,winds,skyNights,draws,instanceUploads,canvas};
 }
+
+test('WebGPU submits the same live-rank subsets to colour and sun without instance uploads',async()=>{
+  let shapes;const f=await fixture({register:r=>{shapes=groundCoverFixture(r);}});
+  f.canvas.clientWidth=1920;f.canvas.clientHeight=1080;f.renderer.resize(1);f.renderer.setWorld([],[],{});
+  const near=Array.from({length:8},()=>shapes.mesh(40)),far=near.map(o=>({...o,shape:'qa-cover-far'}));
+  f.renderer.setLots([{centre:[0,.18,-40],rayon:2,bascule:60,lodReferenceFov:60,lodReferenceHeight:1080,groundCover:true,objets:near,loin:far}]);
+  const camera={pos:[0,.18,0],yaw:0,pitch:0,fov:60,far:200,sun:{center:[0,0,-40],extent:60,depth:140}},fx={time:2,adaptive:false,shadows:true,sunOnly:true,torch:false,bloom:false,groundCover:{density:[10,30,.125],distance:[65,110]}};
+  f.draws.length=f.instanceUploads.length=0;f.renderer.draw(camera,[],fx);
+  assert.equal(f.draws.length,2);assert.deepEqual(f.draws.map(d=>d.label),['depth:sun','world:main']);
+  for(const d of f.draws){assert.equal(d.count,18);assert.equal(d.n,8);assert.equal(d.instances.size,512);assert((d.offset+d.count)*4<=d.indices.data.byteLength);}
+  assert.equal(f.draws[0].offset,f.draws[1].offset);assert.equal(f.renderer.stats.triangles,96);assert.equal(f.renderer.stats.lotInstanceTests,8);
+  assert.equal(f.instanceUploads.length,0);f.renderer.draw(camera,[],{...fx,time:3});assert.equal(f.instanceUploads.length,0);f.renderer.dispose();
+});
 
 test('WebGPU submits the current weather to all depth and colour uniform blocks',async()=>{
   const {renderer,winds}=await fixture();

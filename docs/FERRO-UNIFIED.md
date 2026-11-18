@@ -1,4 +1,4 @@
-# FERRO 0.3.5 — moteur procédural de référence
+# FERRO 0.3.9 — moteur procédural de référence
 
 Décision de David, 16 novembre 2026 : moteur commun prioritaire, EMPRISE pilote, éditeur secondaire. Aucun plafond de taille des sources, du moteur ou des builds. La taille est mesurée ; elle ne décide pas des fonctionnalités.
 
@@ -119,3 +119,11 @@ Les instances utilisent le même format de 16 valeurs et le même lot par primit
 La météo est résolue avant toute passe de profondeur. Le soleil, les lampes, la torche et la couleur reçoivent le même vent de l'image courante, y compris sous la pluie ou lorsque plusieurs vues se succèdent. Les backends WebGL2 et WebGPU partagent ce contrat ; les tests de soumission des uniformes ne remplacent pas une vérification visuelle sur pilote.
 
 Les IDs 21 à 27 sont acceptés par `FRecipes` et proposés par l'atelier. Ce lot réimplémente des techniques générales de rendu de végétation ; aucun source, modèle, texture ou son de Cat Garden n'est incorporé. Détails et qualification : [botanical-035/README.md](botanical-035/README.md).
+
+## Prairies et soumission 0.3.9
+
+Une instance `windResponsive: true` anime ses végétaux courts autour de racines locales `y = −0.5`. `fx.windStrength` règle le vent naturel ; `fx.windSources` décrit les émetteurs locaux. `groundCover: true` sur les instances et le lot active le contrat de densité : chaque brin reste entièrement dans une cellule locale de la grille 32 × 32, et le maillage lointain conserve les rangs `(cell.x * 13 + cell.y * 7) % 8` inférieurs au nombre retenu. `groundShear` fournit le cisaillement en mètres. `fx.groundCover = { density: [début, fin, fraction], distance: [début, fin] }` pilote des fondus de couverture, adaptés au FOV et à la hauteur de la vue, identiques en couleur et en ombre.
+
+La version 0.3.9 prépare des sous-indices statiques et omet les rangs entièrement invisibles avant le vertex shader. Elle conserve exactement les niveaux proche/loin et la géométrie visible. Les commandes réutilisées sont partagées entre les passes d’une vue, sans allocation par brin ni nouvelle copie d’instances à chaque image. Une forme mutable ou un contrat non reconnu utilise le chemin antérieur. Le shader WebGL2 et sa génération WGSL restent identiques à 0.3.8. Canvas reste inchangé.
+
+Le nombre de triangles soumis et la mémoire d’indices sont observables dans `stats`; une réduction de ces compteurs n’est pas une mesure de fréquence d’images sur le matériel du joueur. Les requêtes GPU existantes restent facultatives et asynchrones.

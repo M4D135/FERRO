@@ -1,0 +1,858 @@
+{
+  "passed": true,
+  "environment": {
+    "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "version": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+    "egl": "1.5"
+  },
+  "views": 84,
+  "passesCompared": 168,
+  "rgbaAndDepthBitIdentical": true,
+  "colourShadowDepthAndSamplesIdentical": true,
+  "shadersBitIdenticalToBaseline": true,
+  "trianglesOmittedAcrossProbes": 13848,
+  "conditions": "12 instanced procedural blades sets, natural+car wind, shear/rotation, density/range/LOD boundaries, original shader and real indexed instanced draws",
+  "scope": "Surfaceless Mesa llvmpipe correctness probe; no browser, WebGPU execution or hardware FPS measurement.",
+  "cases": [
+    {
+      "distance": 0,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 16215,
+      "rgbaSha256": "333ac663d4ac3d82891a47767df59df334ddd897c4f56b098e18c9562cba8439",
+      "depthSha256": "5fd62daf6d3e8ca709a1f0c61fe90677591b0475490a27620007bd1937bbac16"
+    },
+    {
+      "distance": 9.98,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 16215,
+      "rgbaSha256": "333ac663d4ac3d82891a47767df59df334ddd897c4f56b098e18c9562cba8439",
+      "depthSha256": "5fd62daf6d3e8ca709a1f0c61fe90677591b0475490a27620007bd1937bbac16"
+    },
+    {
+      "distance": 10,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 16215,
+      "rgbaSha256": "333ac663d4ac3d82891a47767df59df334ddd897c4f56b098e18c9562cba8439",
+      "depthSha256": "5fd62daf6d3e8ca709a1f0c61fe90677591b0475490a27620007bd1937bbac16"
+    },
+    {
+      "distance": 10.02,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 16215,
+      "rgbaSha256": "333ac663d4ac3d82891a47767df59df334ddd897c4f56b098e18c9562cba8439",
+      "depthSha256": "5fd62daf6d3e8ca709a1f0c61fe90677591b0475490a27620007bd1937bbac16"
+    },
+    {
+      "distance": 15,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 14144,
+      "rgbaSha256": "138829c3ffcf7f08b7ca68a67f3a7e66d99f1d68b652484af6205f2c3c53c9cc",
+      "depthSha256": "dc45071feafb12652c292c0f62fb1a1787906bcda7e47e07525c85dc13b8a3bd"
+    },
+    {
+      "distance": 18,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 11653,
+      "rgbaSha256": "9cbb1af0895009269dabc02fe90e2af47428f67cc66ed19c6a94be2d9b1ea188",
+      "depthSha256": "7c20f8f7f29217e58ede8943d22011ba7d785052170ea15feec28234d8304451"
+    },
+    {
+      "distance": 20,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 9780,
+      "rgbaSha256": "779a73b659a6ff4d7bedcc8d754cb3e1cc8fad78e50fa1d4bdc8400772208202",
+      "depthSha256": "5c2d92b7068917f7bb271c14720e77007f406575a1e71dc889901e1f13413106"
+    },
+    {
+      "distance": 22,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 7948,
+      "rgbaSha256": "d48461b660fbf0c560c321ed86fba63e028c82a5bbc43feb52807e640178a6df",
+      "depthSha256": "3628bb07ad9a921129d8e18b2e98e503533793cef2fc211f615ee92324f159fd"
+    },
+    {
+      "distance": 24,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 6046,
+      "rgbaSha256": "bbd62587be4fd4ad479f741aa7245f2bdaf4a999ee3f4727ea7c7de616c2fcce",
+      "depthSha256": "bfabc0d41e354c54447478a47208ff6d345a3cdda18bf257dafc7f12ffc17a57"
+    },
+    {
+      "distance": 26,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 4017,
+      "rgbaSha256": "4773c7f0ec91a27428c6bc3c1790ceda817faba6bc8b1cc8bf58f66760a0993e",
+      "depthSha256": "783617114ece1b03fb4207a7c50b757d7d11bb591e92dc5ce3edaf4692b2c981"
+    },
+    {
+      "distance": 28,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 3096,
+      "rgbaSha256": "ee06c75bc05a48dd6e825f7fc8189819b1be160f01018b6d8029bb67caa5c62c",
+      "depthSha256": "45dce9fb10abd8da8e3dbee03a26771595cc81c591719c6431a547b1c4bab262"
+    },
+    {
+      "distance": 29.98,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 144,
+      "samples": 3017,
+      "rgbaSha256": "377b465d630ce785d1ed7cd6fd34a5d4541eff0a907074bf1ba964313a37e19c",
+      "depthSha256": "81def4410f3c3b494a8a5eec5cab070ab7d985084cebd6b511422aec3cd47e95"
+    },
+    {
+      "distance": 30,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 144,
+      "samples": 3017,
+      "rgbaSha256": "377b465d630ce785d1ed7cd6fd34a5d4541eff0a907074bf1ba964313a37e19c",
+      "depthSha256": "81def4410f3c3b494a8a5eec5cab070ab7d985084cebd6b511422aec3cd47e95"
+    },
+    {
+      "distance": 30.02,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 3017,
+      "rgbaSha256": "377b465d630ce785d1ed7cd6fd34a5d4541eff0a907074bf1ba964313a37e19c",
+      "depthSha256": "81def4410f3c3b494a8a5eec5cab070ab7d985084cebd6b511422aec3cd47e95"
+    },
+    {
+      "distance": 40,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 3017,
+      "rgbaSha256": "377b465d630ce785d1ed7cd6fd34a5d4541eff0a907074bf1ba964313a37e19c",
+      "depthSha256": "81def4410f3c3b494a8a5eec5cab070ab7d985084cebd6b511422aec3cd47e95"
+    },
+    {
+      "distance": 59.98,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 3017,
+      "rgbaSha256": "377b465d630ce785d1ed7cd6fd34a5d4541eff0a907074bf1ba964313a37e19c",
+      "depthSha256": "81def4410f3c3b494a8a5eec5cab070ab7d985084cebd6b511422aec3cd47e95"
+    },
+    {
+      "distance": 60,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 3017,
+      "rgbaSha256": "377b465d630ce785d1ed7cd6fd34a5d4541eff0a907074bf1ba964313a37e19c",
+      "depthSha256": "81def4410f3c3b494a8a5eec5cab070ab7d985084cebd6b511422aec3cd47e95"
+    },
+    {
+      "distance": 60.02,
+      "time": 0,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 3017,
+      "rgbaSha256": "377b465d630ce785d1ed7cd6fd34a5d4541eff0a907074bf1ba964313a37e19c",
+      "depthSha256": "81def4410f3c3b494a8a5eec5cab070ab7d985084cebd6b511422aec3cd47e95"
+    },
+    {
+      "distance": 62,
+      "time": 0,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 2987,
+      "rgbaSha256": "48f08e6f5b6e2dbc843ee2e97f0c5d4c427262b256f5d2849888908c948d887f",
+      "depthSha256": "a08fb8719c3a2540e3831de80d6114df26c941a67ff78f3f1e2921e9dfe8cb00"
+    },
+    {
+      "distance": 64.98,
+      "time": 0,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 2987,
+      "rgbaSha256": "48f08e6f5b6e2dbc843ee2e97f0c5d4c427262b256f5d2849888908c948d887f",
+      "depthSha256": "a08fb8719c3a2540e3831de80d6114df26c941a67ff78f3f1e2921e9dfe8cb00"
+    },
+    {
+      "distance": 65,
+      "time": 0,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 2987,
+      "rgbaSha256": "48f08e6f5b6e2dbc843ee2e97f0c5d4c427262b256f5d2849888908c948d887f",
+      "depthSha256": "a08fb8719c3a2540e3831de80d6114df26c941a67ff78f3f1e2921e9dfe8cb00"
+    },
+    {
+      "distance": 65.02,
+      "time": 0,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 2987,
+      "rgbaSha256": "48f08e6f5b6e2dbc843ee2e97f0c5d4c427262b256f5d2849888908c948d887f",
+      "depthSha256": "a08fb8719c3a2540e3831de80d6114df26c941a67ff78f3f1e2921e9dfe8cb00"
+    },
+    {
+      "distance": 80,
+      "time": 0,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 2168,
+      "rgbaSha256": "3d756d9faae07f811d9444c5dff9d672bcd4fe5e138e681aab87447bf390c2b6",
+      "depthSha256": "30d5f0c2a6bf2ff7a1610eda422745184aaaacd980bad2d00a2b279473b08503"
+    },
+    {
+      "distance": 100,
+      "time": 0,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 297,
+      "rgbaSha256": "f2a2197cd868d2d0d1bc881fd8a0a774f89ffc8a5d748bcebe56333f86f1e335",
+      "depthSha256": "7792a59ec86b7bbdf5c06399a9cee29f5eaaba103da96ae8a0308d23417542d0"
+    },
+    {
+      "distance": 109.98,
+      "time": 0,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 8,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    },
+    {
+      "distance": 110,
+      "time": 0,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 8,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    },
+    {
+      "distance": 110.02,
+      "time": 0,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 0,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    },
+    {
+      "distance": 112,
+      "time": 0,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 0,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    },
+    {
+      "distance": 0,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 15656,
+      "rgbaSha256": "8a48bf15d77ec5733d5923a57c64fccd049ed3644ee8619c3b38438a96851a9e",
+      "depthSha256": "b8a2f0c7fcfff3d1061524de56c3385fe146789d523bc32701cc1fe41a14db35"
+    },
+    {
+      "distance": 9.98,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 15656,
+      "rgbaSha256": "8a48bf15d77ec5733d5923a57c64fccd049ed3644ee8619c3b38438a96851a9e",
+      "depthSha256": "b8a2f0c7fcfff3d1061524de56c3385fe146789d523bc32701cc1fe41a14db35"
+    },
+    {
+      "distance": 10,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 15656,
+      "rgbaSha256": "8a48bf15d77ec5733d5923a57c64fccd049ed3644ee8619c3b38438a96851a9e",
+      "depthSha256": "b8a2f0c7fcfff3d1061524de56c3385fe146789d523bc32701cc1fe41a14db35"
+    },
+    {
+      "distance": 10.02,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 15656,
+      "rgbaSha256": "8a48bf15d77ec5733d5923a57c64fccd049ed3644ee8619c3b38438a96851a9e",
+      "depthSha256": "b8a2f0c7fcfff3d1061524de56c3385fe146789d523bc32701cc1fe41a14db35"
+    },
+    {
+      "distance": 15,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 13908,
+      "rgbaSha256": "7b085aa4905f3eafdc23b1124478fe8fa08af9eabc1332057cc718cb7f350514",
+      "depthSha256": "195cabde558209d9e98eacb9685ee8c49c213e429148db3eb8771fd2f6920893"
+    },
+    {
+      "distance": 18,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 11621,
+      "rgbaSha256": "75ad68abca2f09b3a01103fcc1bcefffc66ea86dbd5ff0382fcaacdc744f5d03",
+      "depthSha256": "95b4d39e69cd952184a502bb649d6f725ffc0ea660e8b8b642af7772ff87a649"
+    },
+    {
+      "distance": 20,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 9985,
+      "rgbaSha256": "7844f75e07f8dc14ba7251536bfa122f43fe023b53718ef343748168b8584075",
+      "depthSha256": "2a39bb225372a970f535f63127cb0dcc86bada229edd63efe9812ce580cb04ec"
+    },
+    {
+      "distance": 22,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 7862,
+      "rgbaSha256": "5e21db43957ec00863909ffc893d47e2a912da769f36ef48859785a5eedfbacc",
+      "depthSha256": "cbcf2791941e82b3179e69a832705e0a1cd90007edccd364651616f0d6c44dc6"
+    },
+    {
+      "distance": 24,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 6063,
+      "rgbaSha256": "b49c302b0e374986ba0e5b7c09b2b9959ff90f0fb0a7ad315c148da8b977c45f",
+      "depthSha256": "82940dbe72ba2d33688ae202afa74afb3e065ae930e57426ebea544be8c5017a"
+    },
+    {
+      "distance": 26,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 4008,
+      "rgbaSha256": "06a133c2d4bd9cab96a5831ad26a08657e7532d6f3933d4916df8cdc72d5d24d",
+      "depthSha256": "38927bb811ecb5920e90e4e762d7c48547178a076b6b31d74d8e369ba055665c"
+    },
+    {
+      "distance": 28,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 3078,
+      "rgbaSha256": "0e9e24d5f1738ee3347a1c03549c660037cef1671b3b439a59340fd03990e22c",
+      "depthSha256": "40b0ecf9ca40de2fd2e01102d931aa476358ee0f7e7721d3c556e767fcd42e9e"
+    },
+    {
+      "distance": 29.98,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 144,
+      "samples": 3007,
+      "rgbaSha256": "072947c2911725228ac60d843849c537fabb7092fa61df02161c4fcbc20a05ba",
+      "depthSha256": "af9b41b71150a748036af5603875b01aaeb6835ede348ea807face21fd83c177"
+    },
+    {
+      "distance": 30,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 144,
+      "samples": 3007,
+      "rgbaSha256": "072947c2911725228ac60d843849c537fabb7092fa61df02161c4fcbc20a05ba",
+      "depthSha256": "af9b41b71150a748036af5603875b01aaeb6835ede348ea807face21fd83c177"
+    },
+    {
+      "distance": 30.02,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 3007,
+      "rgbaSha256": "072947c2911725228ac60d843849c537fabb7092fa61df02161c4fcbc20a05ba",
+      "depthSha256": "af9b41b71150a748036af5603875b01aaeb6835ede348ea807face21fd83c177"
+    },
+    {
+      "distance": 40,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 3007,
+      "rgbaSha256": "072947c2911725228ac60d843849c537fabb7092fa61df02161c4fcbc20a05ba",
+      "depthSha256": "af9b41b71150a748036af5603875b01aaeb6835ede348ea807face21fd83c177"
+    },
+    {
+      "distance": 59.98,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 3007,
+      "rgbaSha256": "072947c2911725228ac60d843849c537fabb7092fa61df02161c4fcbc20a05ba",
+      "depthSha256": "af9b41b71150a748036af5603875b01aaeb6835ede348ea807face21fd83c177"
+    },
+    {
+      "distance": 60,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 3007,
+      "rgbaSha256": "072947c2911725228ac60d843849c537fabb7092fa61df02161c4fcbc20a05ba",
+      "depthSha256": "af9b41b71150a748036af5603875b01aaeb6835ede348ea807face21fd83c177"
+    },
+    {
+      "distance": 60.02,
+      "time": 1.7,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 3007,
+      "rgbaSha256": "072947c2911725228ac60d843849c537fabb7092fa61df02161c4fcbc20a05ba",
+      "depthSha256": "af9b41b71150a748036af5603875b01aaeb6835ede348ea807face21fd83c177"
+    },
+    {
+      "distance": 62,
+      "time": 1.7,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 3031,
+      "rgbaSha256": "148420266d751f07a21b8577dba73cd06ff9b66c6a36ddad3bcc10b2b34bcd5c",
+      "depthSha256": "e14406a763b2a93ed716ac6b07d1b10cdafe68ba6262f4ca275437da4fb56100"
+    },
+    {
+      "distance": 64.98,
+      "time": 1.7,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 3031,
+      "rgbaSha256": "148420266d751f07a21b8577dba73cd06ff9b66c6a36ddad3bcc10b2b34bcd5c",
+      "depthSha256": "e14406a763b2a93ed716ac6b07d1b10cdafe68ba6262f4ca275437da4fb56100"
+    },
+    {
+      "distance": 65,
+      "time": 1.7,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 3031,
+      "rgbaSha256": "148420266d751f07a21b8577dba73cd06ff9b66c6a36ddad3bcc10b2b34bcd5c",
+      "depthSha256": "e14406a763b2a93ed716ac6b07d1b10cdafe68ba6262f4ca275437da4fb56100"
+    },
+    {
+      "distance": 65.02,
+      "time": 1.7,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 3031,
+      "rgbaSha256": "148420266d751f07a21b8577dba73cd06ff9b66c6a36ddad3bcc10b2b34bcd5c",
+      "depthSha256": "e14406a763b2a93ed716ac6b07d1b10cdafe68ba6262f4ca275437da4fb56100"
+    },
+    {
+      "distance": 80,
+      "time": 1.7,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 2218,
+      "rgbaSha256": "5b6eb6d97ca2edd486e5b11b0754b65c48e7adf12f4a6565a16adb8a08ba5089",
+      "depthSha256": "096f5de7988e1349a129a1bd57be633dd281281448ee1a8866d46969cd438a16"
+    },
+    {
+      "distance": 100,
+      "time": 1.7,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 239,
+      "rgbaSha256": "18b7c90633e78301825478eec0cdaa38d374f2a22245cf7d71f20de45865d2a8",
+      "depthSha256": "385b8b0488374f2ba87be4b5e13b8a5f3521803d2e1bd5354052469979629735"
+    },
+    {
+      "distance": 109.98,
+      "time": 1.7,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 8,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    },
+    {
+      "distance": 110,
+      "time": 1.7,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 8,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    },
+    {
+      "distance": 110.02,
+      "time": 1.7,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 0,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    },
+    {
+      "distance": 112,
+      "time": 1.7,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 0,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    },
+    {
+      "distance": 0,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 16092,
+      "rgbaSha256": "c8e4524ef630c24ea2380538a7290a9a42b3fd09b1a2ead66964cf0a0375c666",
+      "depthSha256": "4a588946e1b8779b42380ea86bcd43300593b3e56ffa055d4211dfcba13803c8"
+    },
+    {
+      "distance": 9.98,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 16092,
+      "rgbaSha256": "c8e4524ef630c24ea2380538a7290a9a42b3fd09b1a2ead66964cf0a0375c666",
+      "depthSha256": "4a588946e1b8779b42380ea86bcd43300593b3e56ffa055d4211dfcba13803c8"
+    },
+    {
+      "distance": 10,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 16092,
+      "rgbaSha256": "c8e4524ef630c24ea2380538a7290a9a42b3fd09b1a2ead66964cf0a0375c666",
+      "depthSha256": "4a588946e1b8779b42380ea86bcd43300593b3e56ffa055d4211dfcba13803c8"
+    },
+    {
+      "distance": 10.02,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 16092,
+      "rgbaSha256": "c8e4524ef630c24ea2380538a7290a9a42b3fd09b1a2ead66964cf0a0375c666",
+      "depthSha256": "4a588946e1b8779b42380ea86bcd43300593b3e56ffa055d4211dfcba13803c8"
+    },
+    {
+      "distance": 15,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 14057,
+      "rgbaSha256": "affb5c35387eeb773ed472af3beffde5766344b861b299d48236fbac53dd827f",
+      "depthSha256": "ef81a4548c42fd77cf24f414d2dc2a69b7f957a1668f5f24c6f95d8b3f705f0e"
+    },
+    {
+      "distance": 18,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 11820,
+      "rgbaSha256": "e58cee31803aca6aeeafb914dc0b1f4cc0434158eae940d9236632f5fd606c2d",
+      "depthSha256": "4b4cc49ebc39d21d361bca04e82c4e52970b246363e26bd1210757d0bc4839ae"
+    },
+    {
+      "distance": 20,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 576,
+      "samples": 9870,
+      "rgbaSha256": "ac2fcb4329a79991d01c983d1f16a72dcce07b4985114f7986f1f12b90724478",
+      "depthSha256": "25433a80446bb2f95641beeab6b80611f4f161fed53df260e625ab876f228373"
+    },
+    {
+      "distance": 22,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 8186,
+      "rgbaSha256": "4dbb945aed39b3019a12d507224dcd100f7955539b268e1b1b615501050ea3fe",
+      "depthSha256": "160ceb23892556198d5db47a8eee55ac06d246d5947aec5b81b75c5b50baf6ee"
+    },
+    {
+      "distance": 24,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 6021,
+      "rgbaSha256": "0cad8e0bcd8ba995fbf98f93eb81f6236462e689ca6b1cd5a4da7488e1e166ca",
+      "depthSha256": "ed064c809de04f2418673009f3446bed240db280b35bb1c7488634bbb70b4f94"
+    },
+    {
+      "distance": 26,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 3959,
+      "rgbaSha256": "2cbedaa02189398a0c32b7c9a39e2cb5bc7fc4c194d46bc2ec898e71920cba2f",
+      "depthSha256": "b4a5dbfc348345e3172603acfd9a9b692c6c83f93c949c373edc538787128778"
+    },
+    {
+      "distance": 28,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 288,
+      "samples": 3036,
+      "rgbaSha256": "2c0a2b048dbd94c75bfa24ef5e38b591880900784f55b05c9eca467d57f86ef6",
+      "depthSha256": "d371ad3f974af211add895bf773db91443c01b259f8471e9a1b343e549583e79"
+    },
+    {
+      "distance": 29.98,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 144,
+      "samples": 2977,
+      "rgbaSha256": "947ee9b05f01431a22ae1ef978d91c48187ce878aa510ca4e54d578071b84ab8",
+      "depthSha256": "ea8de9053fa93df4e0346e2265b423a433eb04ba5bd04e685bc3aad29b414fb1"
+    },
+    {
+      "distance": 30,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 144,
+      "samples": 2977,
+      "rgbaSha256": "947ee9b05f01431a22ae1ef978d91c48187ce878aa510ca4e54d578071b84ab8",
+      "depthSha256": "ea8de9053fa93df4e0346e2265b423a433eb04ba5bd04e685bc3aad29b414fb1"
+    },
+    {
+      "distance": 30.02,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 2977,
+      "rgbaSha256": "947ee9b05f01431a22ae1ef978d91c48187ce878aa510ca4e54d578071b84ab8",
+      "depthSha256": "ea8de9053fa93df4e0346e2265b423a433eb04ba5bd04e685bc3aad29b414fb1"
+    },
+    {
+      "distance": 40,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 2977,
+      "rgbaSha256": "947ee9b05f01431a22ae1ef978d91c48187ce878aa510ca4e54d578071b84ab8",
+      "depthSha256": "ea8de9053fa93df4e0346e2265b423a433eb04ba5bd04e685bc3aad29b414fb1"
+    },
+    {
+      "distance": 59.98,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 2977,
+      "rgbaSha256": "947ee9b05f01431a22ae1ef978d91c48187ce878aa510ca4e54d578071b84ab8",
+      "depthSha256": "ea8de9053fa93df4e0346e2265b423a433eb04ba5bd04e685bc3aad29b414fb1"
+    },
+    {
+      "distance": 60,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 2977,
+      "rgbaSha256": "947ee9b05f01431a22ae1ef978d91c48187ce878aa510ca4e54d578071b84ab8",
+      "depthSha256": "ea8de9053fa93df4e0346e2265b423a433eb04ba5bd04e685bc3aad29b414fb1"
+    },
+    {
+      "distance": 60.02,
+      "time": 5.3,
+      "near": true,
+      "fullTriangles": 576,
+      "subsetTriangles": 72,
+      "samples": 2977,
+      "rgbaSha256": "947ee9b05f01431a22ae1ef978d91c48187ce878aa510ca4e54d578071b84ab8",
+      "depthSha256": "ea8de9053fa93df4e0346e2265b423a433eb04ba5bd04e685bc3aad29b414fb1"
+    },
+    {
+      "distance": 62,
+      "time": 5.3,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 2989,
+      "rgbaSha256": "ca07acdb8eb688844d462732cdf1b8d71e6f23cc9338bdefb7e3316ac1c39531",
+      "depthSha256": "8d4c65dba37fc8cc509b884f6e869afc38c187c758e96fdd24c068245f9c6ff5"
+    },
+    {
+      "distance": 64.98,
+      "time": 5.3,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 2989,
+      "rgbaSha256": "ca07acdb8eb688844d462732cdf1b8d71e6f23cc9338bdefb7e3316ac1c39531",
+      "depthSha256": "8d4c65dba37fc8cc509b884f6e869afc38c187c758e96fdd24c068245f9c6ff5"
+    },
+    {
+      "distance": 65,
+      "time": 5.3,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 2989,
+      "rgbaSha256": "ca07acdb8eb688844d462732cdf1b8d71e6f23cc9338bdefb7e3316ac1c39531",
+      "depthSha256": "8d4c65dba37fc8cc509b884f6e869afc38c187c758e96fdd24c068245f9c6ff5"
+    },
+    {
+      "distance": 65.02,
+      "time": 5.3,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 2989,
+      "rgbaSha256": "ca07acdb8eb688844d462732cdf1b8d71e6f23cc9338bdefb7e3316ac1c39531",
+      "depthSha256": "8d4c65dba37fc8cc509b884f6e869afc38c187c758e96fdd24c068245f9c6ff5"
+    },
+    {
+      "distance": 80,
+      "time": 5.3,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 2082,
+      "rgbaSha256": "7355cd7151ee37a002c6e8796d00876f41cc832ecb1279535dfbb35b83dd4005",
+      "depthSha256": "9a8fcfcd745e4ecc91f1d8f964b16924cb1582f8a59c2641d53e0f89c2fddf38"
+    },
+    {
+      "distance": 100,
+      "time": 5.3,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 24,
+      "samples": 337,
+      "rgbaSha256": "7cadef75f891642691d37e72a9253665442f45b8e391c0d0057a597e0fe81e69",
+      "depthSha256": "d01a61809ee220248f6932119d0b43c7c21da72ac9c7a10e7cfbae41bdacefdb"
+    },
+    {
+      "distance": 109.98,
+      "time": 5.3,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 8,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    },
+    {
+      "distance": 110,
+      "time": 5.3,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 8,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    },
+    {
+      "distance": 110.02,
+      "time": 5.3,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 0,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    },
+    {
+      "distance": 112,
+      "time": 5.3,
+      "near": false,
+      "fullTriangles": 24,
+      "subsetTriangles": 0,
+      "samples": 0,
+      "rgbaSha256": "de75e88566fbee23d0dc8f936e4b49bf2cc59770f829f6ed35ef62214bc5c25f",
+      "depthSha256": "54ac99d2a36ac55b4619119ee26c36ec2868552933d27d519e0f9fd128b7319f"
+    }
+  ]
+}
