@@ -1,0 +1,49 @@
+{
+  "version": "0.3.6",
+  "baseCommit": "7afe6d692f45892fc9fdf30ff46397a5ebe00498",
+  "node": {
+    "command": "node --test tests/ferro/*.test.mjs tests/recipes.test.cjs",
+    "total": 137,
+    "passed": 136,
+    "failed": 0,
+    "todo": 1,
+    "todoDetail": "Existing physics slope test P08(d): marked TODO in unchanged source; not a renderer regression.",
+    "log": "docs/runtime-options-036/node-final.log"
+  },
+  "targets": {
+    "passed": 13,
+    "failed": 0,
+    "scope": "Production create/resize/draw/dispose with an instrumented WebGL API; actual shaders and GPU visual quality are not simulated.",
+    "cachedTextureLimit": "MAX_TEXTURE_SIZE queried once per context initialization; no repeated query on stable views or image resize; refreshed on restoration"
+  },
+  "build": {
+    "command": "python3 tools/build.py",
+    "modulesVerified": 34,
+    "passed": true
+  },
+  "browser": "not executed: local Chromium sockets restricted; cloud browser cannot load local builds",
+  "hosts": {
+    "emprise": {
+      "baseCommit": "767a867596a71aaeb70ee62c428ccc2c84925628",
+      "build": true,
+      "modulesVerified": 34,
+      "testsPassed": 8,
+      "testsTotal": 12,
+      "failuresPreexistingWithFerro035": 4,
+      "newFailureIdentified": false,
+      "scope": "Selected renderer host suites; full game/browser not qualified",
+      "report": "emprise-qualification.json",
+      "published": false
+    },
+    "bitume": {
+      "baseCommit": "b094dc4d25bf9a16d0c21044226d29879ab93dab",
+      "version": "0.2.29",
+      "testsPassed": 46,
+      "testsTotal": 46,
+      "modulesVerified": 34,
+      "buildReproducible": true,
+      "browser": "not executed"
+    }
+  },
+  "deployment": false
+}

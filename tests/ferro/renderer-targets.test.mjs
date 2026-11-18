@@ -8,8 +8,8 @@ import vm from 'node:vm';
 
 const source=readFileSync(new URL('../../src/ferro/renderer.js',import.meta.url),'utf8');
 function fixture(options={}){
-  const live=new Map(),created=[],deleted=[],listeners=new Map(),bindings=new Map(),windUniforms=[];
-  let serial=0,constant=256,unit=0,boundFramebuffer=null,boundRenderbuffer=null,contextCalls=0;
+  const live=new Map(),created=[],deleted=[],listeners=new Map(),bindings=new Map(),windUniforms=[],blits=[],draws=[],parameterReads=new Map();
+  let serial=0,constant=256,unit=0,boundFramebuffer=null,boundRead=null,boundDraw=null,boundRenderbuffer=null,contextCalls=0;
   const canvas={width:640,height:360,clientWidth:640,clientHeight:360,
     getContext(type){assert.equal(type,'webgl2');contextCalls++;return gl;},
     addEventListener:(name,f)=>listeners.set(name,f),removeEventListener:name=>listeners.delete(name)};
@@ -30,7 +30,10 @@ function fixture(options={}){
     bindRenderbuffer:(target,h)=>{boundRenderbuffer=h;},
     renderbufferStorage(target,format,width,height){assert.ok(boundRenderbuffer);boundRenderbuffer.storage={width,height,format,samples:1};},
     renderbufferStorageMultisample(target,samples,format,width,height){assert.ok(boundRenderbuffer);boundRenderbuffer.storage={width,height,format,samples};},
-    bindFramebuffer:(target,h)=>{boundFramebuffer=h;},
+    bindFramebuffer:(target,h)=>{boundFramebuffer=h;if(target!==gl.DRAW_FRAMEBUFFER)boundRead=h;if(target!==gl.READ_FRAMEBUFFER)boundDraw=h;},
+    blitFramebuffer:(...args)=>blits.push({read:boundRead,draw:boundDraw,args}),
+    drawElementsInstanced:()=>draws.push({kind:'world',target:boundDraw}),
+    drawArrays:()=>draws.push({kind:'fullscreen',target:boundDraw}),
     framebufferTexture2D(target,attachment,texTarget,h){assert.ok(boundFramebuffer);boundFramebuffer[attachment]=h;},
     framebufferRenderbuffer(target,attachment,rbTarget,h){assert.ok(boundFramebuffer);boundFramebuffer[attachment]=h;},
     checkFramebufferStatus(){
@@ -38,9 +41,10 @@ function fixture(options={}){
       if(options.failMsaa&&color?.storage.samples>1)return -1;
       if(options.failSource&&depth?.kind==='Texture'&&color)return -1;
       if(options.failReflection&&color?.storage.width===Math.ceil(canvas.width/2)&&color.storage.height===Math.ceil(canvas.height/2))return -1;
+      if(options.failShadow&&!color&&depth?.kind==='Texture')return -1;
       return gl.FRAMEBUFFER_COMPLETE;
     },
-    getParameter(p){if(p===gl.MAX_SAMPLES)return options.samples??4;if(p===gl.MAX_TEXTURE_SIZE||p===gl.MAX_RENDERBUFFER_SIZE)return 4096;return 0;},
+    getParameter(p){parameterReads.set(p,(parameterReads.get(p)||0)+1);if(p===gl.MAX_SAMPLES)return options.samples??4;if(p===gl.MAX_TEXTURE_SIZE||p===gl.MAX_RENDERBUFFER_SIZE)return options.maxTextureSize??4096;return 0;},
     getShaderParameter:()=>true,getProgramParameter:()=>true,getExtension:()=>null,getUniformLocation:(program,name)=>({program,name}),
     uniform2f(location,wind,time){if(location?.name==='uWindTime')windUniforms.push({program:location.program.id,wind,time});},
     get drawingBufferWidth(){return canvas.width;},get drawingBufferHeight(){return canvas.height;}
@@ -61,7 +65,7 @@ function fixture(options={}){
   const resources=kind=>Array.from(live.values()).filter(h=>h.kind===kind);
   const msaa=()=>resources('Renderbuffer').filter(h=>h.storage?.samples>1);
   const ssr=()=>resources('Texture').filter(h=>h.storage?.format===gl.DEPTH_COMPONENT24&&h.storage.width===canvas.width&&h.storage.height===canvas.height);
-  return {renderer,canvas,gl,live,created,deleted,draw,resources,msaa,ssr,listeners,windUniforms,
+  return {renderer,canvas,gl,live,created,deleted,draw,resources,msaa,ssr,listeners,windUniforms,blits,draws,parameterReads,
     get contextCalls(){return contextCalls;},
     lose(){listeners.get('webglcontextlost')({preventDefault(){}});live.clear();},
     restore(){listeners.get('webglcontextrestored')();}};
@@ -108,14 +112,115 @@ test('alternating views reuse optional targets, sustained inactivity releases th
   f.renderer.dispose();assert.equal(f.live.size,0);
 });
 
-test('no bloom, Low or disabled creation capabilities do not allocate unused effects',()=>{
+test('without an explicit MSAA request, no bloom and Low preserve the legacy allocation policy',()=>{
   for(const scenario of ['no-bloom','low','disabled']){
     const f=fixture(scenario==='disabled'?{creation:{msaa:0,reflections:false}}:{});
-    f.renderer.resize(scenario==='low'?'low':'high');f.draw({bloom:scenario!=='no-bloom'});
+    f.renderer.resize(scenario==='low'?'low':'high');f.draw({bloom:scenario!=='no-bloom',msaa:undefined});
     assert.equal(f.msaa().length,0,scenario);assert.equal(f.ssr().length,0,scenario);
     assert.equal(f.renderer.stats.msaa,0);assert.equal(f.renderer.stats.reflections,false);
     f.renderer.dispose();assert.equal(f.live.size,0);
   }
+});
+
+test('explicit MSAA without bloom resolves the rendered scene to the screen, including Low',()=>{
+  for(const quality of ['low','high',.8]){
+    const f=fixture();f.renderer.resize(quality);
+    const textures=f.resources('Texture').length;
+    f.draw({bloom:false,msaa:true,reflections:false});
+    assert.equal(f.renderer.stats.msaa,4);assert.equal(f.renderer.stats.bloom,false);
+    assert.equal(f.renderer.stats.reflections,false);assert.equal(f.msaa().length,2);
+    assert.equal(f.resources('Texture').length,textures,'AA alone needs no new colour or bloom texture');
+    const world=f.draws.filter(d=>d.kind==='world');assert.ok(world.length>0);
+    const resolved=f.blits.at(-1);
+    assert.equal(world.at(-1).target,resolved.read,'the actual rendered scene is resolved');
+    assert.equal(resolved.read[f.gl.COLOR_ATTACHMENT0].storage.samples,4);
+    assert.equal(resolved.draw,null,'without composition or bloom, resolve directly into the default framebuffer');
+    assert.deepEqual(resolved.args.slice(0,8),[0,0,f.canvas.width,f.canvas.height,0,0,f.canvas.width,f.canvas.height]);
+    assert.equal(f.draws.filter(d=>d.kind==='fullscreen').length,0,'no bloom/composition pass is secretly enabled');
+    const count=f.created.length;
+    for(let n=0;n<20;n++)f.draw({bloom:false,msaa:true,reflections:false});
+    assert.equal(f.created.length,count);assert.equal(f.contextCalls,1);
+    f.draw({bloom:false,msaa:false,reflections:false});assert.equal(f.renderer.stats.msaa,0);
+    f.renderer.dispose();assert.equal(f.live.size,0);
+  }
+});
+
+test('MSAA resolves to the scene target before bloom or composition and still respects creation limits',()=>{
+  for(const compose of [false,true]){
+    const f=fixture({creation:{composition:compose}});f.renderer.resize(1);
+    f.draw({bloom:!compose,msaa:true,reflections:false});
+    const resolved=f.blits.at(-1);
+    assert.ok(resolved.draw,'post-processing must read the resolved scene texture');
+    assert.equal(resolved.draw[f.gl.COLOR_ATTACHMENT0].kind,'Texture');
+    assert.ok(f.draws.some(d=>d.kind==='fullscreen'&&d.target===null));
+    assert.equal(f.renderer.stats.bloom,!compose);
+    f.renderer.dispose();assert.equal(f.live.size,0);
+  }
+  for(const config of [{creation:{msaa:0}},{samples:1},{failMsaa:true}]){
+    const f=fixture(config);f.renderer.resize('low');f.draw({bloom:false,msaa:true,reflections:false});
+    assert.equal(f.renderer.stats.msaa,0);assert.equal(f.msaa().length,0);
+    assert.equal(f.blits.length,0);assert.ok(f.draws.filter(d=>d.kind==='world').every(d=>d.target===null));
+    f.renderer.dispose();assert.equal(f.live.size,0);
+  }
+});
+
+test('shadow resolution changes at draw time without resetting colour targets, geometry or context',()=>{
+  const f=fixture();f.renderer.resize(1);
+  const programs=f.resources('Program'),buffers=f.resources('Buffer');
+  const colourTargets=f.resources('Framebuffer').filter(h=>h[f.gl.COLOR_ATTACHMENT0]);
+  const draw=scale=>f.draw({bloom:false,msaa:false,reflections:false,shadows:true,shadowMapScale:scale});
+  draw(1);assert.equal(f.renderer.stats.shadowTileSize,512);assert.equal(f.renderer.stats.shadowMapSize,1024);
+  const atlas=f.resources('Texture').find(h=>h.storage?.format===f.gl.DEPTH_COMPONENT24);
+  draw(2);assert.equal(f.renderer.stats.shadowTileSize,1024);assert.equal(f.renderer.stats.shadowMapSize,2048);
+  assert.ok(!f.live.has(atlas.id),'the replaced depth atlas is released');
+  const count=f.created.length;for(let n=0;n<20;n++)draw(2);
+  assert.equal(f.created.length,count,'same scale does not allocate repeatedly');
+  draw(1);assert.equal(f.renderer.stats.shadowMapSize,1024);
+  assert.deepEqual(f.resources('Framebuffer').filter(h=>h[f.gl.COLOR_ATTACHMENT0]),colourTargets);
+  assert.deepEqual(f.resources('Program'),programs);assert.deepEqual(f.resources('Buffer'),buffers);
+  assert.equal(f.contextCalls,1);f.renderer.dispose();assert.equal(f.live.size,0);
+});
+
+test('shadows can override Low, are off immediately, and release their cached atlas after prolonged inactivity',()=>{
+  const f=fixture();f.renderer.resize('low');
+  f.draw({bloom:false,msaa:false,reflections:false,shadows:true,shadowMapScale:1});
+  assert.equal(f.renderer.stats.shadows,true);assert.equal(f.renderer.stats.shadowMapSize,1024);
+  const atlas=f.resources('Texture').find(h=>h.storage?.format===f.gl.DEPTH_COMPONENT24);
+  const off=()=>f.draw({bloom:false,msaa:false,reflections:false,shadows:false});
+  off();assert.equal(f.renderer.stats.shadows,false);assert.equal(f.renderer.stats.shadowMapSize,0);assert.equal(f.renderer.stats.shadowTileSize,0);
+  assert.ok(f.live.has(atlas.id),'keep the cache for another camera in the next frame');
+  for(let n=1;n<120;n++)off();assert.ok(!f.live.has(atlas.id));
+  f.draw({bloom:false,msaa:false,reflections:false,shadows:true,shadowMapScale:2});
+  assert.equal(f.renderer.stats.shadowMapSize,2048);
+  f.draw({bloom:false,msaa:false,reflections:false,shadows:undefined});
+  assert.equal(f.renderer.stats.shadows,false,'Low without an explicit request keeps its historical default');
+  f.renderer.dispose();assert.equal(f.live.size,0);
+});
+
+test('shadow scale obeys creation capability and texture limits; failed allocations are not repeated',()=>{
+  for(const [options,size] of [[{creation:{shadowMapScale:1}},1024],[{maxTextureSize:1024},1024],[{failShadow:true},0]]){
+    const f=fixture(options);f.renderer.resize(1);
+    const draw=()=>f.draw({bloom:false,msaa:false,reflections:false,shadows:true,shadowMapScale:2});
+    draw();assert.equal(f.renderer.stats.shadowMapSize,size);
+    const count=f.created.length;for(let n=0;n<20;n++)draw();assert.equal(f.created.length,count);
+    f.renderer.dispose();assert.equal(f.live.size,0);
+  }
+});
+
+test('shadow texture limits are cached across frames and refreshed when the context is restored',()=>{
+  const options={maxTextureSize:4096},f=fixture(options),reads=()=>f.parameterReads.get(f.gl.MAX_TEXTURE_SIZE)||0;
+  assert.equal(reads(),1,'read the texture limit during context initialization');
+  f.renderer.resize(1);
+  const draw=()=>f.draw({bloom:false,msaa:false,reflections:false,shadows:true,shadowMapScale:2});
+  for(let n=0;n<40;n++)draw();
+  f.canvas.clientWidth=800;draw();
+  assert.equal(f.renderer.stats.shadowMapSize,2048);
+  assert.equal(reads(),1,'neither stable views nor an image resize queries the GL limit');
+  options.maxTextureSize=1024;f.lose();f.restore();draw();
+  assert.equal(reads(),2,'restoration refreshes limits for a possibly different GPU');
+  assert.equal(f.renderer.stats.shadowMapSize,1024);
+  for(let n=0;n<10;n++)draw();assert.equal(reads(),2);
+  f.renderer.dispose();assert.equal(f.live.size,0);
 });
 
 test('unsupported MSAA and incomplete SSR targets are cleaned up and not retried every frame',()=>{

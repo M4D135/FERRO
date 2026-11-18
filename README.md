@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.5**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.6**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -13,7 +13,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.5.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.6.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py
@@ -44,6 +44,20 @@ Les preuves de qualification de la version déployée restent dans [docs/ferro-r
 Un TODO physique historique subsiste : le glissement d'un cube après basculement. Les fonctions avancées de ciel, reflets locaux et surface native utilisent WebGL2 ; leur parité WebGPU n'est pas annoncée.
 
 Voir [l'architecture et les API](docs/FERRO-UNIFIED.md) et [la génération des shaders](tools/webgpu-compiler/README.md).
+
+## Réglages WebGL2 indépendants 0.3.6
+
+Les capacités s'ouvrent avec `FRender.create(canvas, { msaa: 4, shadowMapScale: 2 })`.
+Chaque `draw(camera, objets, effets)` peut ensuite recevoir :
+
+- `msaa: true` ou `false` : anticrénelage activé ou coupé sans recréer le contexte, y compris sans bloom et en qualité basse ;
+- `shadows: true` ou `false` : ombres activées ou coupées indépendamment du profil global ;
+- `shadowMapScale: 1` ou `2` : taille d'atlas dans la capacité ouverte à la création, sans réallouer les cibles couleur.
+
+Sans choix explicite de MSAA, le lien historique au bloom est conservé. `stats.msaa` indique les échantillons
+effectifs ; `stats.shadowMapSize` donne le côté de l'atlas complet, `stats.shadowTileSize` celui d'une tuile.
+Les compteurs d'ombre valent zéro quand elles sont coupées. Le cache est conservé entre les vues puis libéré
+après 120 rendus sans utilisation. Qualification et portée des contrôles : `docs/runtime-options-036/`.
 
 ## Surfaces naturelles 0.3.5
 

@@ -1,0 +1,299 @@
+{
+  "base": "767a867596a71aaeb70ee62c428ccc2c84925628",
+  "ferro": "0.3.6",
+  "tests": [
+    {
+      "file": "tests/render-backends-handoff.mjs",
+      "exit": 0,
+      "seconds": 0.053,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/render-backends-handoff.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/render-backends-handoff.mjs"
+      ]
+    },
+    {
+      "file": "tests/render-backends.mjs",
+      "exit": 0,
+      "seconds": 0.066,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/render-backends.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/render-backends.mjs"
+      ]
+    },
+    {
+      "file": "tests/renderer-chunks.mjs",
+      "exit": 0,
+      "seconds": 11.183,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/renderer-chunks.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-chunks.mjs",
+        "--checks-only"
+      ]
+    },
+    {
+      "file": "tests/renderer-incremental.mjs",
+      "exit": 1,
+      "seconds": 0.075,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/renderer-incremental.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-incremental.mjs"
+      ],
+      "error_tail": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: initial row bytes\n+ actual - expected\n... Skipped lines\n\n  Buffer(64) [Uint8Array] [\n    203,\n    122,\n    18,\n    195,\n...\n    0,\n+   0,\n-   64,\n    57,\n    211,\n    210,\n    61,\n    190,\n\n    at check (file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-incremental.mjs:13:210)\n    at file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-incremental.mjs:18:1\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: Buffer(64) [Uint8Array] [\n    203, 122,  18, 195,   8, 164, 179, 65, 111,  68, 208, 66,\n      0,   0, 176,  65,  81, 252, 131, 64, 124, 128, 202, 63,\n     13, 146, 117,  64,   0,   0,   0,  0, 150,  10,  50, 63,\n    186, 161,  58,  62,  97,  57,   0, 63,   0,   0,   0,  0,\n     57, 211, 210,  61, 190, 240,  41, 63,  79, 201, 166, 62,\n      0,   0, 128,  63\n  ],\n  expected: Buffer(64) [Uint8Array] [\n    203, 122,  18, 195,   8, 164, 179, 65, 111,  68, 208, 66,\n      0,   0, 176,  65,  81, 252, 131, 64, 124, 128, 202, 63,\n     13, 146, 117,  64,   0,   0,   0,  0, 150,  10,  50, 63,\n    186, 161,  58,  62,  97,  57,   0, 63,   0,   0,   0, 64,\n     57, 211, 210,  61, 190, 240,  41, 63,  79, 201, 166, 62,\n      0,   0, 128,  63\n  ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n",
+      "baseline_exit": 0,
+      "classification": "preexisting_ferro035_compatibility_failure",
+      "ferro035_exit": 1,
+      "ferro035_failure_log_identical_after_fixture_path_normalization": true
+    },
+    {
+      "file": "tests/renderer-mesh-delta.mjs",
+      "exit": 0,
+      "seconds": 7.104,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/renderer-mesh-delta.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-mesh-delta.mjs"
+      ]
+    },
+    {
+      "file": "tests/renderer-overlay.mjs",
+      "exit": 1,
+      "seconds": 0.048,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/renderer-overlay.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-overlay.mjs"
+      ],
+      "error_tail": "evalmachine.<anonymous>:9\n        gl.clear(gl.DEPTH_BUFFER_BIT);if(overlay.length)renderBatch(packOverlay(overlay,environment,true),overlayBuffer,true);\n                                                        ^\n\nReferenceError: packOverlay is not defined\n    at evalmachine.<anonymous>:9:57\n    at file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-overlay.mjs:7:71\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n\nNode.js v24.22.3\n",
+      "baseline_exit": 1,
+      "classification": "preexisting_host_failure",
+      "ferro035_exit": 1,
+      "ferro035_failure_log_identical_after_fixture_path_normalization": true
+    },
+    {
+      "file": "tests/renderer-pack-pool.mjs",
+      "exit": 1,
+      "seconds": 0.061,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/renderer-pack-pool.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-pack-pool.mjs"
+      ],
+      "error_tail": "ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  Buffer(4800) [Uint8Array] [\n    24,\n    232,\n    163,\n    65,\n...\n    0,\n+   224,\n-   160,\n    64,\n    0,\n    0,\n    0,\n    0,\n\n    at file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-pack-pool.mjs:6:171\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: Buffer(4800) [Uint8Array] [\n     24, 232, 163, 65, 214,  6,  79,  61, 58,  4,  39, 193,\n      0,   0,   0,  0,   0,  0, 128,  63,  0,  0, 128,  63,\n      0,   0, 128, 63,   0,  0, 128,  63,  0,  0,   0,   0,\n      0,   0,   0,  0,   0,  0,   0,   0,  0,  0, 224,  64,\n      0,   0,   0,  0,   0,  0,   0,   0,  0,  0,   0,   0,\n      0,   0,   0,  0, 239, 18,  20, 194, 26, 14,  53,  63,\n    227,  48, 212, 64,   0,  0,  64,  64,  0,  0, 128,  63,\n      0,   0, 128, 63,   0,  0, 128,  63,  0,  0,   0,   0,\n     61,  53, 194, 62,\n    ... 4700 more items\n  ],\n  expected: Buffer(4800) [Uint8Array] [\n     24, 232, 163, 65, 214,  6,  79,  61, 58,  4,  39, 193,\n      0,   0,   0,  0,   0,  0, 128,  63,  0,  0, 128,  63,\n      0,   0, 128, 63,   0,  0, 128,  63,  0,  0,   0,   0,\n      0,   0,   0,  0,   0,  0,   0,   0,  0,  0, 224,  64,\n      0,   0,   0,  0,   0,  0,   0,   0,  0,  0,   0,   0,\n      0,   0,   0,  0, 239, 18,  20, 194, 26, 14,  53,  63,\n    227,  48, 212, 64,   0,  0,  64,  64,  0,  0, 128,  63,\n      0,   0, 128, 63,   0,  0, 128,  63,  0,  0,   0,   0,\n     61,  53, 194, 62,\n    ... 4700 more items\n  ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n",
+      "baseline_exit": 0,
+      "classification": "preexisting_ferro035_compatibility_failure",
+      "ferro035_exit": 1,
+      "ferro035_failure_log_identical_after_fixture_path_normalization": true
+    },
+    {
+      "file": "tests/renderer-pack.mjs",
+      "exit": 0,
+      "seconds": 6.917,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/renderer-pack.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-pack.mjs"
+      ]
+    },
+    {
+      "file": "tests/renderer-recovery-lifecycle.mjs",
+      "exit": 0,
+      "seconds": 0.052,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/renderer-recovery-lifecycle.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-recovery-lifecycle.mjs"
+      ]
+    },
+    {
+      "file": "tests/renderer-revisioned.mjs",
+      "exit": 0,
+      "seconds": 0.279,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/renderer-revisioned.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-revisioned.mjs"
+      ]
+    },
+    {
+      "file": "tests/renderer-sparse-buckets.mjs",
+      "exit": 1,
+      "seconds": 0.098,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/renderer-sparse-buckets.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-sparse-buckets.mjs"
+      ],
+      "error_tail": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: strict unversioned in-place position row bytes\n+ actual - expected\n\n  Buffer(64) [Uint8Array] [\n+   33,\n+   62,\n+   74,\n+   194,\n-   120,\n-   112,\n-   21,\n-   67,\n    93,\n    147,\n    17,\n    63,\n    17,\n\n    at check (file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-sparse-buckets.mjs:14:121)\n    at file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/renderer-sparse-buckets.mjs:25:22\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: Buffer(64) [Uint8Array] [\n     33,  62,  74, 194,  93, 147,  17, 63, 17, 80, 105, 194,\n      0,   0,  64,  65, 157,  19,  47, 64,  0,  0, 128,  63,\n      0,   0,   0,  64,   0,   0,   0,  0,  0,  0,   0,   0,\n    226,  42,  11,  63,   0,   0,   0,  0,  0,  0,   0,  64,\n    154, 153, 153,  62, 205, 204, 204, 62,  0,  0,   0,  63,\n      0,   0, 128,  63\n  ],\n  expected: Buffer(64) [Uint8Array] [\n    120, 112,  21, 67,  93, 147,  17, 63, 17, 80, 105, 194,\n      0,   0,  64, 65, 157,  19,  47, 64,  0,  0, 128,  63,\n      0,   0,   0, 64,   0,   0,   0,  0,  0,  0,   0,   0,\n    226,  42,  11, 63,   0,   0,   0,  0,  0,  0,   0,  64,\n    154, 153, 153, 62, 205, 204, 204, 62,  0,  0,   0,  63,\n      0,   0, 128, 63\n  ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n",
+      "baseline_exit": 1,
+      "classification": "preexisting_host_failure",
+      "ferro035_exit": 1,
+      "ferro035_failure_log_identical_after_fixture_path_normalization": true
+    },
+    {
+      "file": "tests/shadow-bias.mjs",
+      "exit": 0,
+      "seconds": 0.043,
+      "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/candidat-final/shadow-bias.log",
+      "command": [
+        "node",
+        "/workspace/scratch/c83137f3bd7b/qa/emprise/harness-candidat/tests/shadow-bias.mjs"
+      ]
+    }
+  ],
+  "passed": 8,
+  "failed": 4,
+  "browser": "non exécuté ; navigateur interdit dans cet environnement",
+  "initial_shallow": {
+    "tests": [
+      {
+        "file": "tests/render-backends-handoff.mjs",
+        "exit": 0,
+        "seconds": 0.058
+      },
+      {
+        "file": "tests/render-backends.mjs",
+        "exit": 0,
+        "seconds": 0.09
+      },
+      {
+        "file": "tests/renderer-chunks.mjs",
+        "exit": 1,
+        "seconds": 0.079
+      },
+      {
+        "file": "tests/renderer-incremental.mjs",
+        "exit": 1,
+        "seconds": 0.05
+      },
+      {
+        "file": "tests/renderer-mesh-delta.mjs",
+        "exit": 1,
+        "seconds": 0.048
+      },
+      {
+        "file": "tests/renderer-overlay.mjs",
+        "exit": 1,
+        "seconds": 0.047
+      },
+      {
+        "file": "tests/renderer-pack-pool.mjs",
+        "exit": 1,
+        "seconds": 0.067
+      },
+      {
+        "file": "tests/renderer-pack.mjs",
+        "exit": 1,
+        "seconds": 0.077
+      },
+      {
+        "file": "tests/renderer-recovery-lifecycle.mjs",
+        "exit": 0,
+        "seconds": 0.047
+      },
+      {
+        "file": "tests/renderer-revisioned.mjs",
+        "exit": 1,
+        "seconds": 0.061
+      },
+      {
+        "file": "tests/renderer-sparse-buckets.mjs",
+        "exit": 1,
+        "seconds": 0.071
+      },
+      {
+        "file": "tests/shadow-bias.mjs",
+        "exit": 0,
+        "seconds": 0.046
+      }
+    ],
+    "passed": 4,
+    "failed": 8
+  },
+  "ferro_renderer_sha256": "1cee31205d58fe044e5140e31a1385519cdaf5b9b626676884dff7b4768bcdf2",
+  "history_unshallowed": true,
+  "baseline_comparison": {
+    "renderer_sha256": "074ad6d98542c7f1fff95625d0d49a748ba65f6f89cdae35ab694708bf157748",
+    "base": "767a867596a71aaeb70ee62c428ccc2c84925628",
+    "tests": [
+      {
+        "file": "tests/renderer-overlay.mjs",
+        "exit": 1,
+        "seconds": 0.047,
+        "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/baseline/renderer-overlay.log",
+        "error_tail": "evalmachine.<anonymous>:9\n        gl.clear(gl.DEPTH_BUFFER_BIT);if(overlay.length)renderBatch(packOverlay(overlay,environment,true),overlayBuffer,true);\n                                                        ^\n\nReferenceError: packOverlay is not defined\n    at evalmachine.<anonymous>:9:57\n    at file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-baseline/tests/renderer-overlay.mjs:7:71\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n\nNode.js v24.22.3\n"
+      },
+      {
+        "file": "tests/renderer-incremental.mjs",
+        "exit": 0,
+        "seconds": 0.19,
+        "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/baseline/renderer-incremental.log",
+        "error_tail": "PASS incremental spatial index: 13 stages, exact entries/query order and packed bytes; burn revision, removals, duplicates, reordering, complete scene swap, stable cursor and single-pass partition.\n"
+      },
+      {
+        "file": "tests/renderer-pack-pool.mjs",
+        "exit": 0,
+        "seconds": 0.118,
+        "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/baseline/renderer-pack-pool.log",
+        "error_tail": "PASS pooled packing: 120 byte-identical batches, stable alpha ties, isolated workspaces, reused capacity and late shape registration.\n"
+      },
+      {
+        "file": "tests/renderer-sparse-buckets.mjs",
+        "exit": 1,
+        "seconds": 0.138,
+        "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/baseline/renderer-sparse-buckets.log",
+        "error_tail": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: strict unversioned in-place position row bytes\n+ actual - expected\n\n  Buffer(64) [Uint8Array] [\n+   33,\n+   62,\n+   74,\n+   194,\n-   120,\n-   112,\n-   21,\n-   67,\n    93,\n    147,\n    17,\n    63,\n    17,\n\n    at check (file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-baseline/tests/renderer-sparse-buckets.mjs:14:121)\n    at file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-baseline/tests/renderer-sparse-buckets.mjs:25:22\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: Buffer(64) [Uint8Array] [\n     33,  62,  74, 194,  93, 147,  17, 63, 17, 80, 105, 194,\n      0,   0,  64,  65, 157,  19,  47, 64,  0,  0, 128,  63,\n      0,   0,   0,  64,   0,   0,   0,  0,  0,  0,   0,   0,\n    226,  42,  11,  63,   0,   0,   0,  0,  0,  0,   0,  64,\n    154, 153, 153,  62, 205, 204, 204, 62,  0,  0,   0,  63,\n      0,   0, 128,  63\n  ],\n  expected: Buffer(64) [Uint8Array] [\n    120, 112,  21, 67,  93, 147,  17, 63, 17, 80, 105, 194,\n      0,   0,  64, 65, 157,  19,  47, 64,  0,  0, 128,  63,\n      0,   0,   0, 64,   0,   0,   0,  0,  0,  0,   0,   0,\n    226,  42,  11, 63,   0,   0,   0,  0,  0,  0,   0,  64,\n    154, 153, 153, 62, 205, 204, 204, 62,  0,  0,   0,  63,\n      0,   0, 128, 63\n  ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n"
+      }
+    ]
+  },
+  "build_final": {
+    "passed": true,
+    "bytes": 35044291,
+    "sha256": "3bc01bce80dbf7e8de9098e2f39ea3d89b9241cea7b20a76dc48c405181eaa86",
+    "lock": "34/34 verified"
+  },
+  "ferro035_comparison": {
+    "source_commit": "b094dc4d25bf9a16d0c21044226d29879ab93dab",
+    "source_path": "src/moteur/renderer.js",
+    "source_repo": "M4D135/bitume",
+    "renderer_sha256": "02e3032fb5d3c7d3b0ace99915240242e6add47e13fb859432ecd73ae2abd427",
+    "tests": [
+      {
+        "file": "tests/renderer-incremental.mjs",
+        "exit": 1,
+        "seconds": 0.11,
+        "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/ferro035/renderer-incremental.log",
+        "error_tail": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: initial row bytes\n+ actual - expected\n... Skipped lines\n\n  Buffer(64) [Uint8Array] [\n    203,\n    122,\n    18,\n    195,\n...\n    0,\n+   0,\n-   64,\n    57,\n    211,\n    210,\n    61,\n    190,\n\n    at check (file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-ferro035/tests/renderer-incremental.mjs:13:210)\n    at file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-ferro035/tests/renderer-incremental.mjs:18:1\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: Buffer(64) [Uint8Array] [\n    203, 122,  18, 195,   8, 164, 179, 65, 111,  68, 208, 66,\n      0,   0, 176,  65,  81, 252, 131, 64, 124, 128, 202, 63,\n     13, 146, 117,  64,   0,   0,   0,  0, 150,  10,  50, 63,\n    186, 161,  58,  62,  97,  57,   0, 63,   0,   0,   0,  0,\n     57, 211, 210,  61, 190, 240,  41, 63,  79, 201, 166, 62,\n      0,   0, 128,  63\n  ],\n  expected: Buffer(64) [Uint8Array] [\n    203, 122,  18, 195,   8, 164, 179, 65, 111,  68, 208, 66,\n      0,   0, 176,  65,  81, 252, 131, 64, 124, 128, 202, 63,\n     13, 146, 117,  64,   0,   0,   0,  0, 150,  10,  50, 63,\n    186, 161,  58,  62,  97,  57,   0, 63,   0,   0,   0, 64,\n     57, 211, 210,  61, 190, 240,  41, 63,  79, 201, 166, 62,\n      0,   0, 128,  63\n  ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n"
+      },
+      {
+        "file": "tests/renderer-overlay.mjs",
+        "exit": 1,
+        "seconds": 0.049,
+        "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/ferro035/renderer-overlay.log",
+        "error_tail": "evalmachine.<anonymous>:9\n        gl.clear(gl.DEPTH_BUFFER_BIT);if(overlay.length)renderBatch(packOverlay(overlay,environment,true),overlayBuffer,true);\n                                                        ^\n\nReferenceError: packOverlay is not defined\n    at evalmachine.<anonymous>:9:57\n    at file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-ferro035/tests/renderer-overlay.mjs:7:71\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n\nNode.js v24.22.3\n"
+      },
+      {
+        "file": "tests/renderer-pack-pool.mjs",
+        "exit": 1,
+        "seconds": 0.063,
+        "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/ferro035/renderer-pack-pool.log",
+        "error_tail": "ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  Buffer(4800) [Uint8Array] [\n    24,\n    232,\n    163,\n    65,\n...\n    0,\n+   224,\n-   160,\n    64,\n    0,\n    0,\n    0,\n    0,\n\n    at file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-ferro035/tests/renderer-pack-pool.mjs:6:171\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: Buffer(4800) [Uint8Array] [\n     24, 232, 163, 65, 214,  6,  79,  61, 58,  4,  39, 193,\n      0,   0,   0,  0,   0,  0, 128,  63,  0,  0, 128,  63,\n      0,   0, 128, 63,   0,  0, 128,  63,  0,  0,   0,   0,\n      0,   0,   0,  0,   0,  0,   0,   0,  0,  0, 224,  64,\n      0,   0,   0,  0,   0,  0,   0,   0,  0,  0,   0,   0,\n      0,   0,   0,  0, 239, 18,  20, 194, 26, 14,  53,  63,\n    227,  48, 212, 64,   0,  0,  64,  64,  0,  0, 128,  63,\n      0,   0, 128, 63,   0,  0, 128,  63,  0,  0,   0,   0,\n     61,  53, 194, 62,\n    ... 4700 more items\n  ],\n  expected: Buffer(4800) [Uint8Array] [\n     24, 232, 163, 65, 214,  6,  79,  61, 58,  4,  39, 193,\n      0,   0,   0,  0,   0,  0, 128,  63,  0,  0, 128,  63,\n      0,   0, 128, 63,   0,  0, 128,  63,  0,  0,   0,   0,\n      0,   0,   0,  0,   0,  0,   0,   0,  0,  0, 224,  64,\n      0,   0,   0,  0,   0,  0,   0,   0,  0,  0,   0,   0,\n      0,   0,   0,  0, 239, 18,  20, 194, 26, 14,  53,  63,\n    227,  48, 212, 64,   0,  0,  64,  64,  0,  0, 128,  63,\n      0,   0, 128, 63,   0,  0, 128,  63,  0,  0,   0,   0,\n     61,  53, 194, 62,\n    ... 4700 more items\n  ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n"
+      },
+      {
+        "file": "tests/renderer-sparse-buckets.mjs",
+        "exit": 1,
+        "seconds": 0.135,
+        "log": "/workspace/scratch/c83137f3bd7b/qa/emprise/ferro035/renderer-sparse-buckets.log",
+        "error_tail": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: strict unversioned in-place position row bytes\n+ actual - expected\n\n  Buffer(64) [Uint8Array] [\n+   33,\n+   62,\n+   74,\n+   194,\n-   120,\n-   112,\n-   21,\n-   67,\n    93,\n    147,\n    17,\n    63,\n    17,\n\n    at check (file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-ferro035/tests/renderer-sparse-buckets.mjs:14:121)\n    at file:///workspace/scratch/c83137f3bd7b/qa/emprise/harness-ferro035/tests/renderer-sparse-buckets.mjs:25:22\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: Buffer(64) [Uint8Array] [\n     33,  62,  74, 194,  93, 147,  17, 63, 17, 80, 105, 194,\n      0,   0,  64,  65, 157,  19,  47, 64,  0,  0, 128,  63,\n      0,   0,   0,  64,   0,   0,   0,  0,  0,  0,   0,   0,\n    226,  42,  11,  63,   0,   0,   0,  0,  0,  0,   0,  64,\n    154, 153, 153,  62, 205, 204, 204, 62,  0,  0,   0,  63,\n      0,   0, 128,  63\n  ],\n  expected: Buffer(64) [Uint8Array] [\n    120, 112,  21, 67,  93, 147,  17, 63, 17, 80, 105, 194,\n      0,   0,  64, 65, 157,  19,  47, 64,  0,  0, 128,  63,\n      0,   0,   0, 64,   0,   0,   0,  0,  0,  0,   0,   0,\n    226,  42,  11, 63,   0,   0,   0,  0,  0,  0,   0,  64,\n    154, 153, 153, 62, 205, 204, 204, 62,  0,  0,   0,  63,\n      0,   0, 128, 63\n  ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n"
+      }
+    ]
+  },
+  "new_failures_relative_to_ferro035": [],
+  "host_new_failures_relative_to_emprise_head": [
+    "tests/renderer-incremental.mjs",
+    "tests/renderer-pack-pool.mjs"
+  ]
+}

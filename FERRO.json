@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -149,9 +149,9 @@
     "point-de-rupture"
   ],
   "migrationStatus": {
-    "emprise": "0.3.5 source locks and build passed; standalone package checks repeated after lazy target allocation; runtime visual validation pending",
+    "emprise": "0.3.6 installed in isolated qualification: build and 34/34 lock pass; 8/12 renderer suites pass, four failures reproduce with 0.3.5; not propagated to EMPRISE main",
     "metal": "0.3.3 previously qualified; 0.3.5 not propagated",
-    "bitume": "0.3.5 installed: 34 identical modules, reproducible BITUME 0.2.27 build and 45/45 game Node suites passed; browser rendering and hardware performance remain unqualified",
+    "bitume": "0.3.6 integrated in BITUME 0.2.29: 46/46 Node suites, 34/34 lock and reproducible build; browser/GPU verification pending",
     "point-de-rupture": "0.3.3 previously qualified; 0.3.5 not propagated"
   },
   "origins": {
