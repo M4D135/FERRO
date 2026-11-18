@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def extract(path):
     script = """const fs=require('fs'),vm=require('vm');const c={};vm.createContext(c);
 let source=fs.readFileSync(process.argv[1],'utf8').replace('globalThis.FRender=',
-'globalThis.shaders={VERT,FRAG,DEPTH_FRAG};globalThis.FRender=');vm.runInContext(source,c);
+'globalThis.shaders={VERT,FRAG,DEPTH_FRAG,POST_VERT,SKY_FRAG};globalThis.FRender=');vm.runInContext(source,c);
 const states={};if(c.FRender.shared.localWindState){
 const source={id:1,p:[0,.35,0],velocity:[60,0,0],radius:8,wake:30},wind=c.FRender.shared.localWindState();
 for(let n=0;n<=120;n++)wind.update([source],n/60);
@@ -32,7 +32,7 @@ source.p[0]=100;wind.update([source],2.3);states.distant=snap();
 
 
 class Context:
-    def __init__(self):
+    def __init__(self, width=16, height=16):
         os.environ.setdefault('LIBGL_ALWAYS_SOFTWARE', '1')
         self.egl = C.CDLL('libEGL.so.1')
         self.gl = C.CDLL('libGL.so.1')
@@ -51,7 +51,8 @@ class Context:
         self.ef('eglChooseConfig', C.c_uint, C.c_void_p, C.POINTER(C.c_int), C.POINTER(C.c_void_p), C.c_int, C.POINTER(C.c_int))
         assert self.egl.eglChooseConfig(self.display, attrs, C.byref(config), 1, C.byref(count)) and count.value
         self.ef('eglCreatePbufferSurface', C.c_void_p, C.c_void_p, C.c_void_p, C.POINTER(C.c_int))
-        self.surface = self.egl.eglCreatePbufferSurface(self.display, config, (C.c_int * 5)(0x3057, 16, 0x3056, 16, 0x3038))
+        self.surface = self.egl.eglCreatePbufferSurface(self.display, config, (C.c_int * 5)(0x3057, width, 0x3056, height, 0x3038))
+        self.width, self.height = width, height
         self.ef('eglCreateContext', C.c_void_p, C.c_void_p, C.c_void_p, C.c_void_p, C.POINTER(C.c_int))
         self.context = self.egl.eglCreateContext(self.display, config, None, (C.c_int * 5)(0x3098, 3, 0x30FB, 3, 0x3038))
         self.ef('eglMakeCurrent', C.c_uint, C.c_void_p, C.c_void_p, C.c_void_p, C.c_void_p)
@@ -112,7 +113,7 @@ class Context:
     def fn(self, name, result, *args):
         f = getattr(self.gl, name); f.restype = result; f.argtypes = list(args)
 
-    def program(self, vertex, fragment):
+    def program(self, vertex, fragment, varyings=('vWorld',)):
         g = self.gl
         program = g.glCreateProgram()
         for stage, source in [(0x8B31, vertex), (0x8B30, fragment)]:
@@ -124,8 +125,10 @@ class Context:
                 message = C.create_string_buffer(65536); g.glGetShaderInfoLog(shader, len(message), None, message)
                 raise AssertionError(message.value.decode())
             g.glAttachShader(program, shader)
-        varying = C.c_char_p(b'vWorld')
-        g.glTransformFeedbackVaryings(program, 1, C.byref(varying), 0x8C8C); g.glLinkProgram(program)
+        if varyings:
+            names = (C.c_char_p * len(varyings))(*(name.encode() for name in varyings))
+            g.glTransformFeedbackVaryings(program, len(varyings), names, 0x8C8C)
+        g.glLinkProgram(program)
         valid = C.c_int(); g.glGetProgramiv(program, 0x8B82, C.byref(valid))
         if not valid.value:
             message = C.create_string_buffer(65536); g.glGetProgramInfoLog(program, len(message), None, message)

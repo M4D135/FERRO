@@ -1,0 +1,298 @@
+{
+  "version": "0.3.8",
+  "baseCommit": "0250a5750d10789976186a1491ffdf011fb19611",
+  "createdUTC": "2026-11-18T09:15:31.343025+00:00",
+  "buildPassed": true,
+  "lock": {
+    "modules": 34,
+    "allMatch": true
+  },
+  "tests": {
+    "total": 157,
+    "passed": 156,
+    "failed": 0,
+    "todo": 1,
+    "todoReason": "Historical cube sliding after tipping"
+  },
+  "wgsl": {
+    "stagesValidated": 18,
+    "generator": "Naga 30.0.1"
+  },
+  "egl": {
+    "vegetation": {
+      "passed": true,
+      "environment": {
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "version": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+        "egl": "1.5"
+      },
+      "naturalTipExcursionMetres": 0.07129328131219866,
+      "calmTipExcursionMetres": 0.0410961093395323,
+      "largest60HzTipStepMetres": 0.003162483473855773,
+      "distinctCellMotionCount": 1024,
+      "densityCoverageSum": [
+        [
+          0,
+          1024.0
+        ],
+        [
+          25,
+          1024.0
+        ],
+        [
+          35,
+          970.3084106445312
+        ],
+        [
+          45,
+          789.1063537597656
+        ],
+        [
+          60,
+          487.7652359008789
+        ],
+        [
+          75,
+          213.5921630859375
+        ],
+        [
+          89,
+          128.00390625
+        ],
+        [
+          90,
+          128.0
+        ],
+        [
+          130,
+          128.0
+        ],
+        [
+          250,
+          128.0
+        ],
+        [
+          300,
+          101.29528045654297
+        ],
+        [
+          350,
+          47.234642028808594
+        ],
+        [
+          419,
+          0.0132293701171875
+        ],
+        [
+          420,
+          0.0
+        ],
+        [
+          450,
+          0.0
+        ]
+      ],
+      "colourDepthSamples": [
+        [
+          1,
+          63141
+        ],
+        [
+          0.7,
+          49316
+        ],
+        [
+          0.4,
+          10681
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "stressDisplacementOverHeight": 1.8983328016776528,
+      "analyticDisplacementBoundOverHeight": 2.2109543319951372,
+      "conservativeMarginOverHeight": 2.3,
+      "skyNight0BitIdenticalToBaseline": true,
+      "checks": [
+        "anchored roots",
+        "continuous natural wind",
+        "independent cells",
+        "car wind preserved at windStrength=0",
+        "colour/depth exact positions and coverage",
+        "rank0 far subset",
+        "fade before clipping",
+        "shear roots/normals",
+        "conservative deformed bounds",
+        "real fragment discard",
+        "night and cloud response"
+      ],
+      "scope": "Canonical GLSL on Mesa llvmpipe; synthetic probes, not a browser, game capture, WebGPU execution or hardware FPS."
+    },
+    "localWind": {
+      "passed": true,
+      "environment": {
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "version": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+        "egl": "1.5"
+      },
+      "cases": {
+        "moving": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.032939352095127106,
+            0.1908000111579895,
+            -0.0005818567587994039
+          ],
+          [
+            0.11726363748311996,
+            0.36000001430511475,
+            -0.0020714018028229475
+          ]
+        ],
+        "releasing": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.02732957899570465,
+            0.1908000111579895,
+            -0.00048276298912242055
+          ],
+          [
+            0.09729292243719101,
+            0.36000001430511475,
+            -0.0017186295008286834
+          ]
+        ],
+        "wake": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.03031270019710064,
+            0.1908000111579895,
+            -0.0015109876403585076
+          ],
+          [
+            0.10791279375553131,
+            0.36000001430511475,
+            -0.005379094742238522
+          ]
+        ],
+        "distant": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.1908000111579895,
+            0.0
+          ],
+          [
+            0.0,
+            0.36000001430511475,
+            0.0
+          ]
+        ],
+        "still": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.1908000111579895,
+            0.0
+          ],
+          [
+            0.0,
+            0.36000001430511475,
+            0.0
+          ]
+        ],
+        "nonResponsive": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.1908000111579895,
+            0.0
+          ],
+          [
+            0.0,
+            0.36000001430511475,
+            0.0
+          ]
+        ],
+        "lateral6m": [
+          [
+            0.0,
+            0.0,
+            6.0
+          ],
+          [
+            0.009276797994971275,
+            0.1908000111579895,
+            6.004115581512451
+          ],
+          [
+            0.03302527219057083,
+            0.36000001430511475,
+            6.014652252197266
+          ]
+        ],
+        "depth": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.032939352095127106,
+            0.1908000111579895,
+            -0.0005818567587994039
+          ],
+          [
+            0.11726363748311996,
+            0.36000001430511475,
+            -0.0020714018028229475
+          ]
+        ]
+      },
+      "maxDisplacementAtHeight2": 2.2123720015858876,
+      "conservativeWindMarginAtHeight2": 3,
+      "movingTipDisplacement": 0.11728193117953556,
+      "lodMidpointErrorMetres": 0.02921493273026524,
+      "lodMidpointErrorPixelsAt60m1080p60deg": 0.45541573045673706,
+      "baselineDefaultBitIdentical": true,
+      "scope": "Real GLSL vertex execution with llvmpipe transform feedback; not browser, WebGPU execution, or hardware FPS."
+    }
+  },
+  "archive": {
+    "path": "dist/FERRO-0.3.8.zip",
+    "bytes": 6221338,
+    "sha256": "dce69b3022d9df64116bfcb3aba4a4ce902573faa24e6ca2e08c19e81f0889fe"
+  },
+  "sourceHashes": {
+    "src/ferro/renderer.js": "3446da8881aa8f9203a8194747b097f87742aed125b435d8cda2e4d553e24adb",
+    "src/ferro/webgpu-renderer.js": "cf24ffebc4c7aa5f58863a216dd2eee01ae49496475531c41a8013fb9b36f561",
+    "src/ferro/webgpu-shaders.js": "3a486aa0be217f7551b0fa985748e169e44724dffbe4682304c8443182756bd1",
+    "src/ferro/engine.js": "992d1d685425ff4c14a2cd85af4be29219f70e3ae1cf7cd6b9799dcf838c9a53"
+  },
+  "scope": "Local canonical engine qualification only; host installation/publication performed by root. No browser, hardware FPS or WebGPU device execution claimed."
+}

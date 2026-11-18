@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.7**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.8**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -13,7 +13,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.7.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.8.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py
@@ -44,6 +44,14 @@ Les preuves de qualification de la version déployée restent dans [docs/ferro-r
 Un TODO physique historique subsiste : le glissement d'un cube après basculement. Les fonctions avancées de ciel, reflets locaux et surface native utilisent WebGL2 ; leur parité WebGPU n'est pas annoncée.
 
 Voir [l'architecture et les API](docs/FERRO-UNIFIED.md) et [la génération des shaders](tools/webgpu-compiler/README.md).
+
+## Prairies vivantes et nuit 0.3.8
+
+Les végétaux `windResponsive: true` reçoivent un vent naturel permanent, des rafales spatiales et un froissement des pointes, même sans source locale. `fx.windStrength` règle son amplitude entre 0 et 2 (défaut 1) ; le souffle des véhicules reste indépendant. Les racines `y = −0.5` demeurent ancrées et les autres objets conservent leur animation historique.
+
+Un tapis procédural peut choisir `mesh.groundCover: true` et `lot.groundCover: true`, puis recevoir `fx.groundCover = { density: [25, 90, 1/8], distance: [250, 420] }`. Le nombre de brins visibles décroît par fondu de couverture, puis le maillage distant conserve exactement un huitième des rangs. Le fondu de portée termine avant l'arrêt de la soumission du lot. Ces mètres sont adaptés au champ de vision et à la résolution, et partagés entre couleur et ombre. Le contrat de cellule, le cisaillement `groundShear`, les marges et les limites sont détaillés dans [docs/local-wind-038/](docs/local-wind-038/).
+
+`setEnvironment({ ...atmosphère, night: 0..1 })` active les étoiles et une lune douce dans la passe du ciel standard, avec masquage par les nuages. Les couleurs du ciel et de l'éclairage restent pilotées par l'hôte. Le rendu Canvas actualise aussi l'éclairage de ses faces déjà en cache lors d'un changement d'ambiance ; il utilise son ciel simplifié.
 
 ## Souffle local et lots 0.3.7
 

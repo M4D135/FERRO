@@ -1,0 +1,5 @@
+Command: python3 tools/webgpu-shaders.py --only world,depth,sky
+world 1856 199253
+depth 336 30685
+sky 208 8670
+All 18 generated stages subsequently validated; source checksums checked by Node tests.

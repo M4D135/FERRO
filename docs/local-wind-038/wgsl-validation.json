@@ -1,0 +1,115 @@
+{
+  "generator": "FERRO GLSL\u2192WGSL / Naga 30.0.1",
+  "passed": true,
+  "stages": 18,
+  "results": [
+    {
+      "program": "world",
+      "stage": "vertex",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "world",
+      "stage": "fragment",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "depth",
+      "stage": "vertex",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "depth",
+      "stage": "fragment",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "sky",
+      "stage": "vertex",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "sky",
+      "stage": "fragment",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "fx",
+      "stage": "vertex",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "fx",
+      "stage": "fragment",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "post",
+      "stage": "vertex",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "post",
+      "stage": "fragment",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "ssr",
+      "stage": "vertex",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "ssr",
+      "stage": "fragment",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "crowd",
+      "stage": "vertex",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "crowd",
+      "stage": "fragment",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "crowdShadow",
+      "stage": "vertex",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "crowdShadow",
+      "stage": "fragment",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "crowdPoint",
+      "stage": "vertex",
+      "passed": true,
+      "message": ""
+    },
+    {
+      "program": "crowdPoint",
+      "stage": "fragment",
+      "passed": true,
+      "message": ""
+    }
+  ]
+}

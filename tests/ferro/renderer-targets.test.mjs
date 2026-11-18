@@ -8,7 +8,7 @@ import vm from 'node:vm';
 
 const source=readFileSync(new URL('../../src/ferro/renderer.js',import.meta.url),'utf8');
 function fixture(options={}){
-  const live=new Map(),created=[],deleted=[],listeners=new Map(),bindings=new Map(),windUniforms=[],localWindUniforms=[],instanceUploads=[],blits=[],draws=[],parameterReads=new Map();
+  const live=new Map(),created=[],deleted=[],listeners=new Map(),bindings=new Map(),windUniforms=[],localWindUniforms=[],vegetationUniforms=[],skyNights=[],instanceUploads=[],blits=[],draws=[],parameterReads=new Map();
   let serial=0,constant=256,unit=0,boundFramebuffer=null,boundRead=null,boundDraw=null,boundRenderbuffer=null,contextCalls=0;
   const canvas={width:640,height:360,clientWidth:640,clientHeight:360,
     getContext(type){assert.equal(type,'webgl2');contextCalls++;return gl;},
@@ -49,8 +49,11 @@ function fixture(options={}){
     getParameter(p){parameterReads.set(p,(parameterReads.get(p)||0)+1);if(p===gl.MAX_SAMPLES)return options.samples??4;if(p===gl.MAX_TEXTURE_SIZE||p===gl.MAX_RENDERBUFFER_SIZE)return options.maxTextureSize??4096;return 0;},
     getShaderParameter:()=>true,getProgramParameter:()=>true,getExtension:()=>null,getUniformLocation:(program,name)=>({program,name}),
     uniform2f(location,wind,time){if(location?.name==='uWindTime')windUniforms.push({program:location.program.id,wind,time});},
+    uniform1f(location,value){if(location?.name==='uWindStrength')vegetationUniforms.push({name:location.name,values:[value]});if(location?.name==='uSkyNight')skyNights.push(value);},
+    uniform2fv(location,values){if(location?.name==='uGroundCoverRange')vegetationUniforms.push({name:location.name,values:Array.from(values)});},
+    uniform3fv(location,values){if(location?.name==='uGroundCoverEye')vegetationUniforms.push({name:location.name,values:Array.from(values)});},
     uniform1i(location,value){if(location?.name==='uLocalWindCount')localWindUniforms.push({program:location.program.id,name:location.name,values:[value]});},
-    uniform4fv(location,values){if(location?.name==='uLocalWindPosition'||location?.name==='uLocalWindMotion')localWindUniforms.push({program:location.program.id,name:location.name,values:Array.from(values)});},
+    uniform4fv(location,values){if(location?.name==='uLocalWindPosition'||location?.name==='uLocalWindMotion')localWindUniforms.push({program:location.program.id,name:location.name,values:Array.from(values)});if(location?.name==='uGroundCoverDensity')vegetationUniforms.push({name:location.name,values:Array.from(values)});},
     get drawingBufferWidth(){return canvas.width;},get drawingBufferHeight(){return canvas.height;}
   };
   const gl=new Proxy(raw,{get(target,key){
@@ -69,11 +72,41 @@ function fixture(options={}){
   const resources=kind=>Array.from(live.values()).filter(h=>h.kind===kind);
   const msaa=()=>resources('Renderbuffer').filter(h=>h.storage?.samples>1);
   const ssr=()=>resources('Texture').filter(h=>h.storage?.format===gl.DEPTH_COMPONENT24&&h.storage.width===canvas.width&&h.storage.height===canvas.height);
-  return {renderer,canvas,gl,live,created,deleted,draw,resources,msaa,ssr,listeners,windUniforms,localWindUniforms,instanceUploads,blits,draws,parameterReads,
+  return {renderer,canvas,gl,live,created,deleted,draw,resources,msaa,ssr,listeners,windUniforms,localWindUniforms,vegetationUniforms,skyNights,instanceUploads,blits,draws,parameterReads,
     get contextCalls(){return contextCalls;},
     lose(){listeners.get('webglcontextlost')({preventDefault(){}});live.clear();},
     restore(){listeners.get('webglcontextrestored')();}};
 }
+
+test('GL uses the colour camera for every vegetation pass and clears opt-in controls on the next view',()=>{
+  const f=fixture();f.renderer.setWorld([{shape:'box',p:[0,0,-8],s:[1,.4,1],mat:27,windResponsive:true,groundCover:true}],[],{night:.7});
+  f.draw({time:2,windStrength:1.3,groundCover:{density:[25,90,.125],distance:[250,420]},shadows:true,torch:true,reflections:false,msaa:false,bloom:false});
+  for(const name of ['uWindStrength','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange']){
+    const entries=f.vegetationUniforms.filter(u=>u.name===name);assert(entries.length>=2,name+' reaches shadow and colour');
+    for(const entry of entries)assert.deepEqual(entry.values,entries[0].values);
+    if(name==='uGroundCoverEye')assert.deepEqual(entries[0].values,[0,1,0]);
+    if(name==='uGroundCoverDensity')assert.equal(entries[0].values[3],1);
+  }
+  assert(f.skyNights.length>0);assert(f.skyNights.every(value=>value===.7));
+  f.vegetationUniforms.length=0;f.skyNights.length=0;f.renderer.setEnvironment({night:0});
+  f.draw({time:2,shadows:true,reflections:false,msaa:false,bloom:false});
+  const disabled=f.vegetationUniforms.filter(u=>u.name==='uGroundCoverDensity');
+  assert(disabled.length>=2);for(const entry of disabled)assert.deepEqual(entry.values,[0,0,1,0]);
+  assert(f.skyNights.every(value=>value===0));f.renderer.dispose();
+});
+
+test('ground-cover lot LOD and distance changes reuse static instance buffers',()=>{
+  const f=fixture();f.renderer.resize('high');f.renderer.setWorld([],[],{});
+  const near=Array.from({length:8},(_,i)=>({shape:'box',p:[i*.01,.2,-30],s:[.01,.4,.01],mat:27,windResponsive:true,groundCover:true}));
+  f.renderer.setLots([{centre:[0,.2,-30],rayon:2,bascule:60,lodReferenceFov:60,lodReferenceHeight:1080,groundCover:true,objets:near,loin:near.slice(0,1)}]);
+  const controls={windStrength:1,groundCover:{density:[25,90,.125],distance:[250,420]},shadows:false,bloom:false,msaa:false,reflections:false};
+  f.draw({...controls,time:1});const buffers=f.resources('Buffer').slice();assert.equal(f.renderer.stats.instances,8);
+  f.instanceUploads.length=0;const camera={pos:[0,1,0],yaw:0,pitch:0,fov:60,far:600};
+  f.renderer.draw({...camera,pos:[0,1,35]},[],{...controls,time:2});assert.equal(f.renderer.stats.instances,1);
+  f.renderer.draw({...camera,pos:[0,1,250]},[],{...controls,time:3});assert.equal(f.renderer.stats.lotsVisibles,0);
+  assert.equal(f.instanceUploads.length,0,'camera, wind and density thresholds never repack the meadow');
+  assert.deepEqual(f.resources('Buffer'),buffers);f.renderer.dispose();
+});
 
 test('MSAA and SSR capabilities reserve no optional targets before use, including Medium draws',()=>{
   const f=fixture();

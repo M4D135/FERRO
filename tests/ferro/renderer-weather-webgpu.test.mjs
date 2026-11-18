@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
 async function fixture(){
-  const winds=[],noop=()=>{};
+  const winds=[],skyNights=[],noop=()=>{};
   let context;
   const handle=descriptor=>({...descriptor,destroy:noop});
   const texture=descriptor=>({...handle(descriptor),createView:()=>({})});
@@ -14,6 +14,10 @@ async function fixture(){
     setPipeline:noop,setViewport:noop,setVertexBuffer:noop,setIndexBuffer:noop,
     draw:noop,drawIndexed:noop,end:noop,
     setBindGroup(index,group){
+      if(group.label==='sky:main'){
+        const field=context.FRenderWebGPUShaders.programs.sky.uniforms.fields.find(f=>f.name==='uSkyNight');
+        skyNights.push(new Float32Array(group.entries.find(e=>e.binding===0).resource.buffer.data)[field.offset/4]);return;
+      }
       if(!/^(depth:|world:main$)/.test(group.label||''))return;
       const kind=group.label.split(':')[0];
       const field=context.FRenderWebGPUShaders.programs[kind].uniforms.fields.find(f=>f.name==='uWindTime');
@@ -21,10 +25,11 @@ async function fixture(){
       const values=new Float32Array(data);
       const fields=context.FRenderWebGPUShaders.programs[kind].uniforms.fields;
       const offset=name=>fields.find(f=>f.name===name)?.offset/4;
-      const count=offset('uLocalWindCount'),position=offset('uLocalWindPosition'),motion=offset('uLocalWindMotion');
+      const count=offset('uLocalWindCount'),position=offset('uLocalWindPosition'),motion=offset('uLocalWindMotion'),eye=offset('uGroundCoverEye'),density=offset('uGroundCoverDensity'),range=offset('uGroundCoverRange');
       winds.push({slot:group.label,wind:values[field.offset/4],time:values[field.offset/4+1],
         count:Number.isFinite(count)?new Int32Array(data)[count]:undefined,
-        positions:Array.from(values.subarray(position,position+16)),motions:Array.from(values.subarray(motion,motion+16))});
+        positions:Array.from(values.subarray(position,position+16)),motions:Array.from(values.subarray(motion,motion+16)),
+        strength:values[offset('uWindStrength')],coverEye:Array.from(values.subarray(eye,eye+3)),density:Array.from(values.subarray(density,density+4)),range:Array.from(values.subarray(range,range+2))});
     }
   });
   const device={
@@ -55,7 +60,7 @@ async function fixture(){
   renderer.resize('high');
   renderer.setWorld([{shape:'box',p:[0,0,-8],s:[1,2,1],mat:27}],
     [{p:[0,4,-5],color:[1,1,1],power:8,range:20}],{wind:.2});
-  return {renderer,winds};
+  return {renderer,winds,skyNights};
 }
 
 test('WebGPU submits the current weather to all depth and colour uniform blocks',async()=>{
@@ -75,6 +80,20 @@ test('WebGPU submits the current weather to all depth and colour uniform blocks'
     }
   }
   renderer.dispose();
+});
+
+test('WebGPU shares vegetation coverage camera across colour/shadows and resets it for another view',async()=>{
+  const {renderer,winds,skyNights}=await fixture(),camera={pos:[7,2,3],yaw:0,pitch:0,fov:60,far:500};
+  renderer.setEnvironment({night:.7});renderer.draw(camera,[],{time:3,windStrength:1.4,groundCover:{density:[25,90,.125],distance:[250,420]},shadows:true,torch:true,bloom:false});
+  const first=winds[0];assert(winds.length>=2);
+  for(const value of winds){
+    for(const key of ['strength','coverEye','density','range'])assert.deepEqual(value[key],first[key]);
+  }
+  assert.deepEqual(first.coverEye,[7,2,3]);assert.equal(first.density[3],1);assert(Math.abs(first.strength-1.4)<1e-6);
+  assert(skyNights.length>0&&skyNights.every(v=>Math.abs(v-.7)<1e-6));
+  winds.length=0;renderer.setEnvironment({night:0});renderer.draw({...camera,pos:[-7,1,0]},[],{time:3,shadows:true,bloom:false});
+  for(const value of winds){assert.deepEqual(value.density,[0,0,1,0]);assert.deepEqual(value.range,[0,0]);assert.equal(value.strength,1);}
+  assert.equal(skyNights.at(-1),0);renderer.dispose();
 });
 
 test('WebGPU writes identical local wind to every generated depth and colour block, with stable multi-view time',async()=>{
