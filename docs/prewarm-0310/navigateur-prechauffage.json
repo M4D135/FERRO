@@ -1,0 +1,403 @@
+{
+ "environnement": {
+  "navigateur": "HeadlessChrome/157.0.0.0 (page-essai.mjs, GPU réel)",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+  "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "bitume": {
+   "commit": "c1d349c",
+   "copie": "hors dépôt, sans .git ni .claude ; FERRO installé par tools/install-ferro.py, page construite par construire.py",
+   "page0310": "a456db08c55bb45e…",
+   "page039": "acbea8562b828aeb…"
+  },
+  "note": "Comptages et empreintes seulement : aucune durée relevée dans le navigateur."
+ },
+ "commande": "page-essai.mjs bitume.html navigateur/prechauffage.js --taille 1440,900 --dpr 2",
+ "moteur": "0.3.10",
+ "signatures": {
+  "prewarm": "function",
+  "retain": "function",
+  "resetStats": "function",
+  "creations": "number"
+ },
+ "scenes": [
+  {
+   "nom": "soleil",
+   "options": {
+    "circuit": 0,
+    "qualite": "high"
+   },
+   "creationsAvantPrewarm": 5,
+   "imagesAvant": 30,
+   "tracesPendantGel": 0,
+   "fx": {
+    "msaa": true,
+    "bloom": true,
+    "shadows": true,
+    "shadowMapScale": 2,
+    "reflections": false,
+    "sunOnly": true,
+    "torch": false,
+    "adaptive": false
+   },
+   "image": {
+    "msaa": 4,
+    "bloom": true,
+    "shadows": true,
+    "shadowMapSize": 2048,
+    "reflections": false,
+    "drawCalls": 582,
+    "lotsVisibles": 81,
+    "creations": 5
+   },
+   "creationsJusteApresPrewarm": 0,
+   "retainApresPrewarm": true,
+   "creationsPremiereImage": 0,
+   "prewarm": {
+    "variants": 12,
+    "draws": 12,
+    "drawCalls": 139972,
+    "triangles": 382362684,
+    "lots": 86184,
+    "nappes": 1404,
+    "subsets": 252,
+    "creations": 5,
+    "bytes": 273385216,
+    "keys": [
+     "halo:0 msaa:0 ombres:0 reflets:0",
+     "halo:0 msaa:0 ombres:2 reflets:0",
+     "halo:1 msaa:0 ombres:0 reflets:0",
+     "halo:1 msaa:0 ombres:0 reflets:1",
+     "halo:1 msaa:0 ombres:2 reflets:0",
+     "halo:1 msaa:0 ombres:2 reflets:1",
+     "halo:0 msaa:1 ombres:0 reflets:0",
+     "halo:0 msaa:1 ombres:2 reflets:0",
+     "halo:1 msaa:1 ombres:0 reflets:0",
+     "halo:1 msaa:1 ombres:0 reflets:1",
+     "halo:1 msaa:1 ombres:2 reflets:1",
+     "halo:1 msaa:1 ombres:2 reflets:0"
+    ],
+    "fallback": false
+   },
+   "empreintes": {
+    "sans": {
+     "taille": "2880x1800",
+     "sha256": "23fa5dd14f4cb9219377f2fee22501ffa02650d7e51a2567267c955105aa4c2e",
+     "pixelsNonNoirs": 5184000
+    },
+    "sansBis": {
+     "taille": "2880x1800",
+     "sha256": "23fa5dd14f4cb9219377f2fee22501ffa02650d7e51a2567267c955105aa4c2e",
+     "pixelsNonNoirs": 5184000
+    },
+    "apres": {
+     "taille": "2880x1800",
+     "sha256": "23fa5dd14f4cb9219377f2fee22501ffa02650d7e51a2567267c955105aa4c2e",
+     "pixelsNonNoirs": 5184000
+    },
+    "apresBascules": {
+     "taille": "2880x1800",
+     "sha256": "23fa5dd14f4cb9219377f2fee22501ffa02650d7e51a2567267c955105aa4c2e",
+     "pixelsNonNoirs": 5184000
+    }
+   },
+   "bascules": [
+    {
+     "coupe": "shadows",
+     "msaa": 4,
+     "bloom": true,
+     "shadows": false,
+     "shadowMapSize": 0,
+     "reflections": false,
+     "drawCalls": 381,
+     "lotsVisibles": 81,
+     "creations": 0
+    },
+    {
+     "coupe": "msaa",
+     "msaa": 0,
+     "bloom": true,
+     "shadows": true,
+     "shadowMapSize": 2048,
+     "reflections": false,
+     "drawCalls": 582,
+     "lotsVisibles": 81,
+     "creations": 0
+    },
+    {
+     "coupe": "bloom",
+     "msaa": 4,
+     "bloom": false,
+     "shadows": true,
+     "shadowMapSize": 2048,
+     "reflections": false,
+     "drawCalls": 579,
+     "lotsVisibles": 81,
+     "creations": 0
+    },
+    {
+     "coupe": "reflections",
+     "msaa": 4,
+     "bloom": true,
+     "shadows": true,
+     "shadowMapSize": 2048,
+     "reflections": false,
+     "drawCalls": 582,
+     "lotsVisibles": 81,
+     "creations": 0
+    },
+    {
+     "coupe": "msaa+bloom",
+     "msaa": 0,
+     "bloom": false,
+     "shadows": true,
+     "shadowMapSize": 2048,
+     "reflections": false,
+     "drawCalls": 579,
+     "lotsVisibles": 81,
+     "creations": 0
+    },
+    {
+     "coupe": "shadows+msaa+bloom+reflections",
+     "msaa": 0,
+     "bloom": false,
+     "shadows": false,
+     "shadowMapSize": 0,
+     "reflections": false,
+     "drawCalls": 378,
+     "lotsVisibles": 81,
+     "creations": 0
+    },
+    {
+     "coupe": "aucune",
+     "msaa": 4,
+     "bloom": true,
+     "shadows": true,
+     "shadowMapSize": 2048,
+     "reflections": false,
+     "drawCalls": 582,
+     "lotsVisibles": 81,
+     "creations": 0
+    }
+   ],
+   "identiques": {
+    "sansBis": true,
+    "apres": true,
+    "apresBascules": true
+   },
+   "creationsJeuApres": 1,
+   "imagesApres": 180,
+   "retainFin": true,
+   "imageJeu": {
+    "msaa": 4,
+    "bloom": true,
+    "shadows": true,
+    "shadowMapSize": 2048,
+    "reflections": false,
+    "drawCalls": 582,
+    "lotsVisibles": 71,
+    "creations": 1
+   }
+  },
+  {
+   "nom": "pluie",
+   "options": {
+    "circuit": 2,
+    "qualite": "high",
+    "meteo": "pluie"
+   },
+   "creationsAvantPrewarm": 8,
+   "imagesAvant": 30,
+   "tracesPendantGel": 0,
+   "fx": {
+    "msaa": true,
+    "bloom": true,
+    "shadows": true,
+    "shadowMapScale": 2,
+    "reflections": true,
+    "sunOnly": true,
+    "torch": false,
+    "adaptive": false
+   },
+   "image": {
+    "msaa": 4,
+    "bloom": true,
+    "shadows": true,
+    "shadowMapSize": 2048,
+    "reflections": true,
+    "drawCalls": 515,
+    "lotsVisibles": 52,
+    "creations": 8
+   },
+   "creationsJusteApresPrewarm": 0,
+   "retainApresPrewarm": true,
+   "creationsPremiereImage": 0,
+   "prewarm": {
+    "variants": 12,
+    "draws": 12,
+    "drawCalls": 94690,
+    "triangles": 313211946,
+    "lots": 54810,
+    "nappes": 2112,
+    "subsets": 252,
+    "creations": 0,
+    "bytes": 273385216,
+    "keys": [
+     "halo:0 msaa:0 ombres:0 reflets:0",
+     "halo:0 msaa:0 ombres:2 reflets:0",
+     "halo:1 msaa:0 ombres:0 reflets:0",
+     "halo:1 msaa:0 ombres:0 reflets:1",
+     "halo:1 msaa:0 ombres:2 reflets:0",
+     "halo:1 msaa:0 ombres:2 reflets:1",
+     "halo:0 msaa:1 ombres:0 reflets:0",
+     "halo:0 msaa:1 ombres:2 reflets:0",
+     "halo:1 msaa:1 ombres:0 reflets:0",
+     "halo:1 msaa:1 ombres:0 reflets:1",
+     "halo:1 msaa:1 ombres:2 reflets:0",
+     "halo:1 msaa:1 ombres:2 reflets:1"
+    ],
+    "fallback": false
+   },
+   "empreintes": {
+    "sans": {
+     "taille": "2880x1800",
+     "sha256": "d4033fd4de5211f4f75f4c0e6c7af3c7e69bc54fe08d9d1ee0ca7ca743566eeb",
+     "pixelsNonNoirs": 5184000
+    },
+    "sansBis": {
+     "taille": "2880x1800",
+     "sha256": "d4033fd4de5211f4f75f4c0e6c7af3c7e69bc54fe08d9d1ee0ca7ca743566eeb",
+     "pixelsNonNoirs": 5184000
+    },
+    "apres": {
+     "taille": "2880x1800",
+     "sha256": "d4033fd4de5211f4f75f4c0e6c7af3c7e69bc54fe08d9d1ee0ca7ca743566eeb",
+     "pixelsNonNoirs": 5184000
+    },
+    "apresBascules": {
+     "taille": "2880x1800",
+     "sha256": "d4033fd4de5211f4f75f4c0e6c7af3c7e69bc54fe08d9d1ee0ca7ca743566eeb",
+     "pixelsNonNoirs": 5184000
+    }
+   },
+   "bascules": [
+    {
+     "coupe": "shadows",
+     "msaa": 4,
+     "bloom": true,
+     "shadows": false,
+     "shadowMapSize": 0,
+     "reflections": true,
+     "drawCalls": 435,
+     "lotsVisibles": 52,
+     "creations": 0
+    },
+    {
+     "coupe": "msaa",
+     "msaa": 0,
+     "bloom": true,
+     "shadows": true,
+     "shadowMapSize": 2048,
+     "reflections": true,
+     "drawCalls": 515,
+     "lotsVisibles": 52,
+     "creations": 0
+    },
+    {
+     "coupe": "bloom",
+     "msaa": 4,
+     "bloom": false,
+     "shadows": true,
+     "shadowMapSize": 2048,
+     "reflections": false,
+     "drawCalls": 511,
+     "lotsVisibles": 52,
+     "creations": 0
+    },
+    {
+     "coupe": "reflections",
+     "msaa": 4,
+     "bloom": true,
+     "shadows": true,
+     "shadowMapSize": 2048,
+     "reflections": false,
+     "drawCalls": 514,
+     "lotsVisibles": 52,
+     "creations": 0
+    },
+    {
+     "coupe": "msaa+bloom",
+     "msaa": 0,
+     "bloom": false,
+     "shadows": true,
+     "shadowMapSize": 2048,
+     "reflections": false,
+     "drawCalls": 511,
+     "lotsVisibles": 52,
+     "creations": 0
+    },
+    {
+     "coupe": "shadows+msaa+bloom+reflections",
+     "msaa": 0,
+     "bloom": false,
+     "shadows": false,
+     "shadowMapSize": 0,
+     "reflections": false,
+     "drawCalls": 431,
+     "lotsVisibles": 52,
+     "creations": 0
+    },
+    {
+     "coupe": "aucune",
+     "msaa": 4,
+     "bloom": true,
+     "shadows": true,
+     "shadowMapSize": 2048,
+     "reflections": true,
+     "drawCalls": 515,
+     "lotsVisibles": 52,
+     "creations": 0
+    }
+   ],
+   "identiques": {
+    "sansBis": true,
+    "apres": true,
+    "apresBascules": true
+   },
+   "png": {
+    "sans": {
+     "octets": 4338386,
+     "sha256": "0c1d8f00894754fbb0543588a08af17aed7f0f5e42ee9bb43ae26fee4ae1ec4c"
+    },
+    "apres": {
+     "octets": 4338386,
+     "sha256": "0c1d8f00894754fbb0543588a08af17aed7f0f5e42ee9bb43ae26fee4ae1ec4c"
+    }
+   },
+   "creationsJeuApres": 0,
+   "imagesApres": 180,
+   "retainFin": true,
+   "imageJeu": {
+    "msaa": 4,
+    "bloom": true,
+    "shadows": true,
+    "shadowMapSize": 2048,
+    "reflections": true,
+    "drawCalls": 516,
+    "lotsVisibles": 82,
+    "creations": 0
+   }
+  }
+ ],
+ "pluieSansNouveauPrewarm": {
+  "creations": 8,
+  "images": 60,
+  "msaa": 4,
+  "bloom": true,
+  "shadows": true,
+  "shadowMapSize": 2048,
+  "reflections": true,
+  "drawCalls": 479,
+  "lotsVisibles": 56
+ },
+ "tracesJeu": 483
+}

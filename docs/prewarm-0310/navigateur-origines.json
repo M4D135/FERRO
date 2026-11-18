@@ -1,0 +1,148 @@
+{
+ "environnement": {
+  "navigateur": "HeadlessChrome/157.0.0.0 (page-essai.mjs, GPU réel)",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+  "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "bitume": {
+   "commit": "c1d349c",
+   "copie": "hors dépôt, sans .git ni .claude ; FERRO installé par tools/install-ferro.py, page construite par construire.py",
+   "page0310": "a456db08c55bb45e…",
+   "page039": "acbea8562b828aeb…"
+  },
+  "note": "Comptages et empreintes seulement : aucune durée relevée dans le navigateur."
+ },
+ "commande": "page-essai.mjs bitume.html navigateur/origine-{sans,prewarm,reserve}.js --taille 1440,900 --dpr 2",
+ "sans": {
+  "soleil": {
+   "creationsAvant": 5,
+   "origineAvant": {
+    "createFramebuffer :: msaaTarget < ensureOptionalTargets < render": 1,
+    "createRenderbuffer :: msaaTarget < ensureOptionalTargets < render": 2,
+    "agrandissement 16384 -> 32768 :: streamUpload < renderEffects < render": 1
+   },
+   "resizeReference": [
+    "[2]"
+   ],
+   "cible": "2880x1800",
+   "creationsApres": 1,
+   "images": 240,
+   "origineApres": {
+    "agrandissement 32768 -> 65536 :: streamUpload < renderEffects < render": 1
+   },
+   "resizePendant": []
+  },
+  "pluie": {
+   "creationsAvant": 9,
+   "origineAvant": {
+    "createFramebuffer :: msaaTarget < ensureOptionalTargets < render": 1,
+    "createRenderbuffer :: msaaTarget < ensureOptionalTargets < render": 2,
+    "createFramebuffer :: colorTarget < ensureOptionalTargets < render": 2,
+    "createTexture :: texture < colorTarget < ensureOptionalTargets": 3,
+    "agrandissement 101312 -> 202624 :: streamUpload < render < draw": 1
+   },
+   "resizeReference": [
+    "[\"auto\"]",
+    "[2]"
+   ],
+   "cible": "2880x1800",
+   "creationsApres": 0,
+   "images": 240,
+   "origineApres": {},
+   "resizePendant": []
+  }
+ },
+ "prewarm": {
+  "soleil": {
+   "creationsAvant": 4,
+   "origineAvant": {
+    "createFramebuffer :: msaaTarget < ensureOptionalTargets < render": 1,
+    "createRenderbuffer :: msaaTarget < ensureOptionalTargets < render": 2
+   },
+   "resizeReference": [
+    "[2]"
+   ],
+   "cible": "2880x1800",
+   "prewarm": {
+    "variants": 12,
+    "creations": 5,
+    "bytes": 273385216,
+    "fallback": false
+   },
+   "creationsApres": 0,
+   "images": 240,
+   "origineApres": {},
+   "resizePendant": []
+  },
+  "pluie": {
+   "creationsAvant": 8,
+   "origineAvant": {
+    "createFramebuffer :: msaaTarget < ensureOptionalTargets < render": 1,
+    "createRenderbuffer :: msaaTarget < ensureOptionalTargets < render": 2,
+    "createFramebuffer :: colorTarget < ensureOptionalTargets < render": 2,
+    "createTexture :: texture < colorTarget < ensureOptionalTargets": 3
+   },
+   "resizeReference": [
+    "[\"auto\"]",
+    "[2]"
+   ],
+   "cible": "2880x1800",
+   "prewarm": {
+    "variants": 12,
+    "creations": 0,
+    "bytes": 273385216,
+    "fallback": false
+   },
+   "creationsApres": 0,
+   "images": 240,
+   "origineApres": {},
+   "resizePendant": []
+  }
+ },
+ "reserve": {
+  "soleil": {
+   "creationsAvant": 4,
+   "origineAvant": {
+    "createFramebuffer :: msaaTarget < ensureOptionalTargets < render": 1,
+    "createRenderbuffer :: msaaTarget < ensureOptionalTargets < render": 2
+   },
+   "resizeReference": [
+    "[2]"
+   ],
+   "cible": "2880x1800",
+   "prewarm": {
+    "variants": 12,
+    "creations": 6,
+    "bytes": 273385216,
+    "fallback": false
+   },
+   "creationsApres": 0,
+   "images": 240,
+   "origineApres": {},
+   "resizePendant": []
+  },
+  "pluie": {
+   "creationsAvant": 8,
+   "origineAvant": {
+    "createFramebuffer :: msaaTarget < ensureOptionalTargets < render": 1,
+    "createRenderbuffer :: msaaTarget < ensureOptionalTargets < render": 2,
+    "createFramebuffer :: colorTarget < ensureOptionalTargets < render": 2,
+    "createTexture :: texture < colorTarget < ensureOptionalTargets": 3
+   },
+   "resizeReference": [
+    "[\"auto\"]",
+    "[2]"
+   ],
+   "cible": "2880x1800",
+   "prewarm": {
+    "variants": 12,
+    "creations": 0,
+    "bytes": 273385216,
+    "fallback": false
+   },
+   "creationsApres": 0,
+   "images": 240,
+   "origineApres": {},
+   "resizePendant": []
+  }
+ }
+}

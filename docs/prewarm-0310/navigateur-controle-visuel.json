@@ -1,0 +1,72 @@
+{
+ "environnement": {
+  "navigateur": "HeadlessChrome/157.0.0.0 (page-essai.mjs, GPU réel)",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+  "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "bitume": {
+   "commit": "c1d349c",
+   "copie": "hors dépôt, sans .git ni .claude ; FERRO installé par tools/install-ferro.py, page construite par construire.py",
+   "page0310": "a456db08c55bb45e…",
+   "page039": "acbea8562b828aeb…"
+  },
+  "note": "Comptages et empreintes seulement : aucune durée relevée dans le navigateur."
+ },
+ "outil": "controle-visuel.mjs --angle native (horloge rAF commandée, performance.now réel)",
+ "limite": "La détection graphique du premier lancement tourne au temps réel pendant la séquence : sa barre de progression et ses images varient d’une séance à l’autre.",
+ "comparaisons": {
+  "pluie 48 images : 0.3.9 / 0.3.9": {
+   "comparable": true,
+   "ecarts": [],
+   "identiques": "25/48",
+   "parImage": "111111111111000011111111110000000000001000011000"
+  },
+  "pluie 48 images : 0.3.9 / 0.3.10": {
+   "comparable": true,
+   "ecarts": [],
+   "identiques": "27/48",
+   "parImage": "111111111111000011111111110000000001000001111000"
+  },
+  "piste 40 images : 0.3.9 / 0.3.9": {
+   "comparable": true,
+   "ecarts": [],
+   "identiques": "40/40",
+   "parImage": "1111111111111111111111111111111111111111"
+  },
+  "piste 40 images : 0.3.9 / 0.3.10": {
+   "comparable": true,
+   "ecarts": [],
+   "identiques": "32/40",
+   "parImage": "1111111111111111111111111111111000000001",
+   "note": "Images 31 à 38 pendant la boîte « Réglage automatique ». À l’image 31, la boîte affiche « Préparation · Légère » avec 0.3.9 et « Mesure · Moyenne » avec 0.3.10 : la détection n’en est pas au même point."
+  },
+  "piste, 0.3.10 deuxième séance": {
+   "arret": "Error: La séquence a quitté la course : titre/grille",
+   "imagesCapturees": 21
+  },
+  "piste, 0.3.10 troisième séance": {
+   "arret": "Error: La séquence a quitté la course : titre/grille",
+   "imagesCapturees": 25
+  }
+ },
+ "conclusion": "Cet outil ne départage pas les deux moteurs sur cette machine ; voir navigateur-sequences.json (boucle gelée, détection passée, instants commandés).",
+ "detection": {
+  "script": "navigateur/detection.js (page-essai.mjs, 1440 × 900, densité 2)",
+  "seances": {
+   "0.3.9": [
+    "low",
+    "low",
+    "low"
+   ],
+   "0.3.10": [
+    "low",
+    "low",
+    "low"
+   ]
+  },
+  "profilsEssayes": [
+   "medium",
+   "low"
+  ],
+  "note": "Verdict seulement : profil « low » (Légère) retenu dans les six séances, après essai de « medium ». Les mesures de temps de la détection ne sont pas relevées."
+ }
+}

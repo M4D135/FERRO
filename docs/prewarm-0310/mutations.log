@@ -1,0 +1,23 @@
+Mutations du code ajouté, chacune appliquée seule à une copie des sources puis testée par tests/ferro/renderer-prewarm.test.mjs.
+Une mutation est détectée quand au moins un test échoue.
+
+restore shadowLight    -> ℹ fail 1
+restore caches         -> ℹ fail 1
+ombre flag             -> ℹ fail 1
+query fast path        -> ℹ fail 1
+sun empty path         -> ℹ fail 1
+retain ignored         -> ℹ fail 2
+msaa not counted       -> ℹ fail 2
+no warm scissor        -> ℹ fail 1
+no far sweep           -> ℹ fail 1
+no subsets             -> ℹ fail 1
+status read early      -> ℹ fail 1
+shader not shared      -> ℹ fail 1
+stream realloc         -> ℹ fail 1
+no doubling            -> ℹ fail 1
+first poll sync        -> ℹ fail 1
+no finish on timeout   -> ℹ fail 1
+creations not reset    -> ℹ fail 2
+scissor not restored   -> ℹ fail 2
+gpu ombre flag         -> ℹ fail 1
+gpu warm ombre         -> ℹ fail 1

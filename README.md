@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.9**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.10**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -13,7 +13,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.9.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.10.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py
@@ -44,6 +44,14 @@ Les preuves de qualification de la version déployée restent dans [docs/ferro-r
 Un TODO physique historique subsiste : le glissement d'un cube après basculement. Les fonctions avancées de ciel, reflets locaux et surface native utilisent WebGL2 ; leur parité WebGPU n'est pas annoncée.
 
 Voir [l'architecture et les API](docs/FERRO-UNIFIED.md) et [la génération des shaders](tools/webgpu-compiler/README.md).
+
+## Préchauffage des niveaux 0.3.10
+
+`renderer.prewarm(camera, dynamic, fx, options)` prépare un niveau pendant son chargement. Il rend chaque variante d’image (MSAA × halo × ombres × reflets, bornée aux capacités de création, ou `options.variants`), chaque nappe et chaque lot proche et lointain, sous-ensembles des prairies compris, en couleur et dans l’ombre du soleil, sous un ciseau d’un pixel. Les cibles créées sont retenues. L’attente du GPU ne bloque pas : une barrière interrogée à chaque image, puis `gl.finish()` après `options.timeoutMs` (4 000 ms). La promesse rend `{ variants, draws, drawCalls, ms, waitMs, fallback, … }`. L’état GL, les caches et les statistiques sont rendus tels quels : l’image suivante est identique. Appeler `prewarm` après le dernier `resize` du niveau, juste avant une image du jeu.
+
+`retain(true | false)` suspend ou rétablit la libération des cibles optionnelles après 120 rendus sans usage ; `prewarm` retient. Un changement de taille ou de qualité libère toujours. `stats.creations` compte les objets GL et les agrandissements de flux créés pendant `draw` ; `resetStats()` et `prewarm` le remettent à zéro. `options.reserve` réserve des instances dans les flux de chaque image. Un lot `ombre: false` ne projette pas d’ombre du soleil. Un index spatial vide ne construit ni clé ni tableau. L’initialisation lance toutes ses compilations avant de lire un statut. Les flux d’instances gardent leur capacité, doublée au besoin. WebGPU et Canvas exposent les mêmes signatures.
+
+Sans appel à `prewarm` ou `retain`, l’image ne change pas : dans BITUME, 60 images par scène sont identiques bit à bit entre 0.3.9 et 0.3.10, avec ou sans préchauffage. Les cibles retenues coûtent de la mémoire : 273 385 216 octets pour une toile de 2 880 × 1 800 avec toutes les variantes. Contrat, comptages, limites et reproduction : [docs/prewarm-0310/](docs/prewarm-0310/). Aucun gain de FPS n’est annoncé.
 
 ## Soumission des prairies 0.3.9
 
