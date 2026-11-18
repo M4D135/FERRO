@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.6**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.7**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -13,7 +13,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.6.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.7.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py
@@ -44,6 +44,14 @@ Les preuves de qualification de la version déployée restent dans [docs/ferro-r
 Un TODO physique historique subsiste : le glissement d'un cube après basculement. Les fonctions avancées de ciel, reflets locaux et surface native utilisent WebGL2 ; leur parité WebGPU n'est pas annoncée.
 
 Voir [l'architecture et les API](docs/FERRO-UNIFIED.md) et [la génération des shaders](tools/webgpu-compiler/README.md).
+
+## Souffle local et lots 0.3.7
+
+`draw(camera, objets, { time, windSources })` accepte jusqu’à 32 émetteurs stables, dont quatre proches sont retenus pour les shaders. Un émetteur décrit `{ id, p: [x,y,z], velocity: [vx,vy,vz], radius: 8, wake: 30, strength: 1 }` en mètres et secondes. Seuls les objets portant `windResponsive: true` réagissent ; leurs racines locales `y = −0.5` restent ancrées. Les tableaux d’instances restent statiques.
+
+La montée et le relâchement sont intégrés une seule fois par `time`, puis chaque caméra sélectionne les sources sans avancer leur état. Couleur et profondeur utilisent le même shader, en WebGL2 et dans le WGSL régénéré. Sans source ni opt-in, les jeux conservent leur déformation historique. Le choix de détail et la distance des lots sont partagés entre couleur et ombres, avec des bornes réutilisées.
+
+Les preuves locales et les limites de qualification sont dans [docs/local-wind-037/](docs/local-wind-037/). Le test EGL exécute les vrais sommets GLSL sur Mesa llvmpipe ; il ne constitue pas une mesure de FPS sur GPU matériel ni une qualification navigateur des jeux.
 
 ## Réglages WebGL2 indépendants 0.3.6
 

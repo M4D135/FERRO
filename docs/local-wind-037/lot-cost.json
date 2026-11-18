@@ -1,0 +1,50 @@
+{
+  "scope": "Production lot traversal on 512 fixed lots and two passes. CPU instrumentation only; no GPU/FPS claim.",
+  "sameSelections": true,
+  "results": [
+    {
+      "backend": "webgl2",
+      "mode": "before",
+      "lots": 512,
+      "passes": 2,
+      "draws": 455,
+      "cpuMedianMs": 0.6486384599999974,
+      "cpuP95Ms": 0.794695670000001,
+      "distanceEvaluations": 1024,
+      "sink": 785969485
+    },
+    {
+      "backend": "webgl2",
+      "mode": "after",
+      "lots": 512,
+      "passes": 2,
+      "draws": 455,
+      "cpuMedianMs": 0.6198163700000078,
+      "cpuP95Ms": 0.6866674000000057,
+      "distanceEvaluations": 512,
+      "sink": 785969485
+    },
+    {
+      "backend": "webgpu",
+      "mode": "before",
+      "lots": 512,
+      "passes": 2,
+      "draws": 455,
+      "cpuMedianMs": 0.7208610099999896,
+      "cpuP95Ms": 0.886922799999993,
+      "distanceEvaluations": 1024,
+      "sink": 785969485
+    },
+    {
+      "backend": "webgpu",
+      "mode": "after",
+      "lots": 512,
+      "passes": 2,
+      "draws": 455,
+      "cpuMedianMs": 0.6481188399999883,
+      "cpuP95Ms": 0.8233380199999738,
+      "distanceEvaluations": 512,
+      "sink": 785969485
+    }
+  ]
+}

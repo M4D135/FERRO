@@ -5,15 +5,15 @@ No compiler, imported asset or network request is needed by the playable build.
 from pathlib import Path
 import re,json,subprocess,hashlib,argparse,os,shutil
 ROOT=Path(__file__).resolve().parents[1]
-WORK=ROOT/'work/webgpu-shaders';WORK.mkdir(parents=True,exist_ok=True)
+WORK=Path(os.environ.get('FERRO_SHADER_WORK',ROOT/'build/webgpu-shaders'));WORK.mkdir(parents=True,exist_ok=True)
 NODE=os.environ.get('NODE') or shutil.which('node') or str(Path.home()/'.local/node/bin/node')
-COMPILER=ROOT/'work/webgpu-compiler-target/release/ferro-webgpu-compiler'
+COMPILER=Path(os.environ.get('FERRO_WEBGPU_COMPILER',ROOT/'build/webgpu-compiler-target/release/ferro-webgpu-compiler'))
 UNIFORM=re.compile(r'\buniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\])?\s*;')
 IO=re.compile(r'(?P<layout>layout\s*\([^)]*\)\s*)?(?P<flat>flat\s+)?(?P<way>in|out)\s+(?P<type>\w+)\s+(?P<name>\w+)\s*;')
 RT={'uShadowMap','uDepth','uColor','uScene','uBloom','uReflection','uPdrOmbre'}
 DEPTH={'uShadowMap','uDepth','uPdrOmbre'}
 def source_programs():
- script="""const fs=require('fs'),vm=require('vm');let source=fs.readFileSync('src/ferro/renderer.js','utf8');source=source.replace('globalThis.FRender=', 'globalThis.__ferroShaders={VERT,FRAG,FX_VERT,FX_FRAG,DEPTH_FRAG,POST_VERT,SKY_FRAG,SSR_FRAG,POST_FRAG,PDR_GLSL};globalThis.FRender=');vm.runInThisContext(source);const s=globalThis.__ferroShaders;const gait=fs.readFileSync('tools/shader-profiles/emprise-gait.glsl','utf8');vm.runInThisContext(fs.readFileSync('src/ferro/crowd.js','utf8'));const crowd=FCrowd.createProfile({human:{gaitGLSL:gait}}).shaderSources(s.PDR_GLSL);const result={world:{vertex:s.VERT,fragment:s.FRAG},depth:{vertex:s.VERT,fragment:s.DEPTH_FRAG},sky:{vertex:s.POST_VERT,fragment:s.SKY_FRAG},fx:{vertex:s.FX_VERT,fragment:s.FX_FRAG},post:{vertex:s.POST_VERT,fragment:s.POST_FRAG},ssr:{vertex:s.POST_VERT,fragment:s.SSR_FRAG},crowd:crowd.crowd,crowdShadow:crowd.crowdShadow,crowdPoint:crowd.crowdPointGPU};console.log(JSON.stringify(result));"""
+ script="""const fs=require('fs'),vm=require('vm');let source=fs.readFileSync('src/ferro/renderer.js','utf8');source=source.replace('globalThis.FRender=', 'globalThis.__ferroShaders={VERT,FRAG,FX_VERT,FX_FRAG,DEPTH_FRAG,POST_VERT,SKY_FRAG,SSR_FRAG,POST_FRAG,PDR_GLSL};globalThis.FRender=');vm.runInThisContext(source);const s=globalThis.__ferroShaders;const result={world:{vertex:s.VERT,fragment:s.FRAG},depth:{vertex:s.VERT,fragment:s.DEPTH_FRAG},sky:{vertex:s.POST_VERT,fragment:s.SKY_FRAG},fx:{vertex:s.FX_VERT,fragment:s.FX_FRAG},post:{vertex:s.POST_VERT,fragment:s.POST_FRAG},ssr:{vertex:s.POST_VERT,fragment:s.SSR_FRAG}};console.log(JSON.stringify(result));"""
  result=json.loads(subprocess.check_output([NODE,'-e',script],cwd=ROOT,text=True))
  return result
 
@@ -146,7 +146,16 @@ def main():
  if not COMPILER.exists():
   cargo=os.environ.get('CARGO') or shutil.which('cargo') or str(Path.home()/'.cargo/bin/cargo')
   subprocess.run([cargo,'build','--release','--locked','--manifest-path',str(ROOT/'tools/webgpu-compiler/Cargo.toml'),'--target-dir',str(COMPILER.parents[1])],check=True)
- programs=source_programs();output={}
+ programs=source_programs()
+ # Crowd profiles are host-injected and do not belong to this renderer source.
+ # Preserve their already generated modules, and also preserve every unselected
+ # program for --only. Never replace the complete manifest with a partial set.
+ target=ROOT/'src/ferro/webgpu-shaders.js'
+ previous=target.read_text().split('globalThis.FRenderWebGPUShaders=',1)[1].rsplit(';',1)[0] if target.exists() else '{}'
+ output=json.loads(previous).get('programs',{})
+ if args.only:
+  unknown=set(args.only.split(','))-programs.keys()
+  if unknown:raise ValueError('Unknown core shader program(s): '+','.join(sorted(unknown)))
  for name,pair in programs.items():
   if args.only and name not in args.only.split(','):continue
   output[name]=compile_pair(name,pair);print(name,output[name]['uniforms']['byteLength'],len(output[name]['vertex'])+len(output[name]['fragment']),flush=True)

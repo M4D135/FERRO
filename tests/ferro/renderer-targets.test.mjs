@@ -8,7 +8,7 @@ import vm from 'node:vm';
 
 const source=readFileSync(new URL('../../src/ferro/renderer.js',import.meta.url),'utf8');
 function fixture(options={}){
-  const live=new Map(),created=[],deleted=[],listeners=new Map(),bindings=new Map(),windUniforms=[],blits=[],draws=[],parameterReads=new Map();
+  const live=new Map(),created=[],deleted=[],listeners=new Map(),bindings=new Map(),windUniforms=[],localWindUniforms=[],instanceUploads=[],blits=[],draws=[],parameterReads=new Map();
   let serial=0,constant=256,unit=0,boundFramebuffer=null,boundRead=null,boundDraw=null,boundRenderbuffer=null,contextCalls=0;
   const canvas={width:640,height:360,clientWidth:640,clientHeight:360,
     getContext(type){assert.equal(type,'webgl2');contextCalls++;return gl;},
@@ -21,6 +21,8 @@ function fixture(options={}){
     createTexture:()=>make('Texture'),deleteTexture:h=>remove('Texture',h),
     createRenderbuffer:()=>make('Renderbuffer'),deleteRenderbuffer:h=>remove('Renderbuffer',h),
     createBuffer:()=>make('Buffer'),deleteBuffer:h=>remove('Buffer',h),
+    bufferData(target,data){instanceUploads.push({method:'bufferData',bytes:data?.byteLength||0});},
+    bufferSubData(target,offset,data){instanceUploads.push({method:'bufferSubData',bytes:data?.byteLength||0});},
     createShader:()=>make('Shader'),deleteShader:h=>remove('Shader',h),
     createProgram:()=>make('Program'),deleteProgram:h=>remove('Program',h),
     createVertexArray:()=>make('VertexArray'),deleteVertexArray:h=>remove('VertexArray',h),
@@ -47,6 +49,8 @@ function fixture(options={}){
     getParameter(p){parameterReads.set(p,(parameterReads.get(p)||0)+1);if(p===gl.MAX_SAMPLES)return options.samples??4;if(p===gl.MAX_TEXTURE_SIZE||p===gl.MAX_RENDERBUFFER_SIZE)return options.maxTextureSize??4096;return 0;},
     getShaderParameter:()=>true,getProgramParameter:()=>true,getExtension:()=>null,getUniformLocation:(program,name)=>({program,name}),
     uniform2f(location,wind,time){if(location?.name==='uWindTime')windUniforms.push({program:location.program.id,wind,time});},
+    uniform1i(location,value){if(location?.name==='uLocalWindCount')localWindUniforms.push({program:location.program.id,name:location.name,values:[value]});},
+    uniform4fv(location,values){if(location?.name==='uLocalWindPosition'||location?.name==='uLocalWindMotion')localWindUniforms.push({program:location.program.id,name:location.name,values:Array.from(values)});},
     get drawingBufferWidth(){return canvas.width;},get drawingBufferHeight(){return canvas.height;}
   };
   const gl=new Proxy(raw,{get(target,key){
@@ -65,7 +69,7 @@ function fixture(options={}){
   const resources=kind=>Array.from(live.values()).filter(h=>h.kind===kind);
   const msaa=()=>resources('Renderbuffer').filter(h=>h.storage?.samples>1);
   const ssr=()=>resources('Texture').filter(h=>h.storage?.format===gl.DEPTH_COMPONENT24&&h.storage.width===canvas.width&&h.storage.height===canvas.height);
-  return {renderer,canvas,gl,live,created,deleted,draw,resources,msaa,ssr,listeners,windUniforms,blits,draws,parameterReads,
+  return {renderer,canvas,gl,live,created,deleted,draw,resources,msaa,ssr,listeners,windUniforms,localWindUniforms,instanceUploads,blits,draws,parameterReads,
     get contextCalls(){return contextCalls;},
     lose(){listeners.get('webglcontextlost')({preventDefault(){}});live.clear();},
     restore(){listeners.get('webglcontextrestored')();}};
@@ -264,5 +268,32 @@ test('current weather drives identical wind in sun, lamp, torch and colour passe
       assert.equal(uniform.time,time,'all passes use this frame, without one-frame lag');
     }
   }
+  f.renderer.dispose();assert.equal(f.live.size,0);
+});
+
+test('local wind uploads identical bounded sources to GL colour and all depth passes without instance uploads',()=>{
+  const f=fixture();f.renderer.resize('high');
+  f.renderer.setWorld([{shape:'box',p:[0,0,-8],s:[2,.7,2],mat:27,windResponsive:true}],
+    [{p:[0,4,-5],color:[1,1,1],power:8,range:20}],{wind:.2});
+  const sources=[{id:1,p:[0,.35,-8],velocity:[60,0,0],radius:8,wake:30}];
+  f.draw({time:1,windSources:sources,shadows:true,torch:true});
+  const initialBuffers=f.resources('Buffer').slice(),uploads=f.localWindUniforms.splice(0);
+  assert.equal(uploads.length,12,'count and two fixed vec4 arrays in four passes');
+  assert.equal(new Set(uploads.map(u=>u.program)).size,2);
+  for(let offset=3;offset<uploads.length;offset+=3)for(let field=0;field<3;field++){
+    assert.equal(uploads[offset+field].name,uploads[field].name);
+    assert.deepEqual(uploads[offset+field].values,uploads[field].values);
+  }
+  assert.equal(f.renderer.stats.windSources,1);assert.equal(f.renderer.stats.windUpdates,1);
+  f.instanceUploads.length=0;
+  f.draw({time:1,windSources:sources,shadows:true,torch:true});
+  assert.equal(f.renderer.stats.windUpdates,1);assert.deepEqual(f.resources('Buffer'),initialBuffers);
+  assert.equal(f.instanceUploads.length,0,'source updates do not re-upload static grass or geometry');
+  assert.deepEqual(f.localWindUniforms,uploads,'same simulation frame gives the same source values');
+  f.draw({time:1+1/60,windSources:sources,shadows:true,torch:true});
+  assert.equal(f.renderer.stats.windUpdates,2);assert.equal(f.instanceUploads.length,0,'advancing the wind still uploads only uniforms');
+  f.renderer.setWorld([],[],null);f.localWindUniforms.length=0;
+  f.draw({time:2,shadows:false});
+  assert(f.localWindUniforms.some(u=>u.name==='uLocalWindCount'&&u.values[0]===0),'world replacement clears the old active GPU source count');
   f.renderer.dispose();assert.equal(f.live.size,0);
 });

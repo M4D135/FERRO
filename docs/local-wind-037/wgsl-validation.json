@@ -1,0 +1,150 @@
+{
+  "generator": "FERRO GLSL\u2192WGSL / Naga 30.0.1",
+  "passed": true,
+  "modules": [
+    {
+      "name": "world",
+      "stage": "vertex",
+      "passed": true,
+      "sourceSha256": "6b7ebb0a25a3605959df65a0d7503dea4a35518ebed96cf625ea0f21347ca68d",
+      "wgslSha256": "7b5b381822e8eec5e1eabf6e57ccc1a791169bcf5c4d777e69bc5baabba49017",
+      "error": null
+    },
+    {
+      "name": "world",
+      "stage": "fragment",
+      "passed": true,
+      "sourceSha256": "6b7ebb0a25a3605959df65a0d7503dea4a35518ebed96cf625ea0f21347ca68d",
+      "wgslSha256": "9678948a18403e21b8ba5fdd086eb069f963d38640721951d17d28ec72ee7c86",
+      "error": null
+    },
+    {
+      "name": "depth",
+      "stage": "vertex",
+      "passed": true,
+      "sourceSha256": "a9fcfb0514d8d47fdf098e2ba4ed82bbef41e1f4e2896758625291bde678880f",
+      "wgslSha256": "1a035c1600394d407fe4e7dfdbcca7eb967464499b02db1adb510624e01d386a",
+      "error": null
+    },
+    {
+      "name": "depth",
+      "stage": "fragment",
+      "passed": true,
+      "sourceSha256": "a9fcfb0514d8d47fdf098e2ba4ed82bbef41e1f4e2896758625291bde678880f",
+      "wgslSha256": "3da6a0be680c34cb5777b5ed50b8d3f1cf9cf170457a1571ba82bd375e8a3ad5",
+      "error": null
+    },
+    {
+      "name": "sky",
+      "stage": "vertex",
+      "passed": true,
+      "sourceSha256": "2463c336a79d0b1ed730842ac6619e3ae7ff8a17d9e3b0ef4f747ff6c7b12a34",
+      "wgslSha256": "07f8fa0c85514d4a4d3898394a75bdd002f5f6170534d43073ed1bc022c4fc12",
+      "error": null
+    },
+    {
+      "name": "sky",
+      "stage": "fragment",
+      "passed": true,
+      "sourceSha256": "2463c336a79d0b1ed730842ac6619e3ae7ff8a17d9e3b0ef4f747ff6c7b12a34",
+      "wgslSha256": "b0219fbf571090edf906c283b7212549afcb06d64f0380cc3980efb2fa0bb365",
+      "error": null
+    },
+    {
+      "name": "fx",
+      "stage": "vertex",
+      "passed": true,
+      "sourceSha256": "9197c998b673a29c93263861f176bddf677c95b28622dfbfbd272f8510960094",
+      "wgslSha256": "831448704003b8af532e4a0b508f219740c702dc167e94bb2746490a45a93825",
+      "error": null
+    },
+    {
+      "name": "fx",
+      "stage": "fragment",
+      "passed": true,
+      "sourceSha256": "9197c998b673a29c93263861f176bddf677c95b28622dfbfbd272f8510960094",
+      "wgslSha256": "2d647e93c510a4efb02b443f97e5f379a49255687200bd6e32671858b5afc89c",
+      "error": null
+    },
+    {
+      "name": "post",
+      "stage": "vertex",
+      "passed": true,
+      "sourceSha256": "2c0e89a92146e55f9d52fe6de26a8da20228467f2b4815391a2e9b91836597b2",
+      "wgslSha256": "0399db40d6a8ab978dfeb70dd1938b8b46475bd2fec99dcd850ddcb5c94d67e6",
+      "error": null
+    },
+    {
+      "name": "post",
+      "stage": "fragment",
+      "passed": true,
+      "sourceSha256": "2c0e89a92146e55f9d52fe6de26a8da20228467f2b4815391a2e9b91836597b2",
+      "wgslSha256": "5583e34e18b3847a06235154aba32fe136082481b6ec5f672cc9c244d1b0594c",
+      "error": null
+    },
+    {
+      "name": "ssr",
+      "stage": "vertex",
+      "passed": true,
+      "sourceSha256": "27e51e71795d033c7b7e0c9d8406afa2101aa8132cd220ea3420b6bb4d2e4e89",
+      "wgslSha256": "693567d69658411f513db2d756c8f94a00faf4a6c5cf453ae955e6884d50dd3c",
+      "error": null
+    },
+    {
+      "name": "ssr",
+      "stage": "fragment",
+      "passed": true,
+      "sourceSha256": "27e51e71795d033c7b7e0c9d8406afa2101aa8132cd220ea3420b6bb4d2e4e89",
+      "wgslSha256": "464eb4e53b428d3b45cb58ccb04dd67f7dd526ce6eea4fc6a846468bc4bd8c93",
+      "error": null
+    },
+    {
+      "name": "crowd",
+      "stage": "vertex",
+      "passed": true,
+      "sourceSha256": "5291b9cb1e6fb9168f348c87577ad8fd42b698a4d2146668670134b999823311",
+      "wgslSha256": "df01bcc4c8667d9a439ce7876ab97132579aa2863df13cc32963c7475e85a053",
+      "error": null
+    },
+    {
+      "name": "crowd",
+      "stage": "fragment",
+      "passed": true,
+      "sourceSha256": "5291b9cb1e6fb9168f348c87577ad8fd42b698a4d2146668670134b999823311",
+      "wgslSha256": "5ca5865a49500fad5914020e14fdc24886dbf11de406a1f454ad07200930865e",
+      "error": null
+    },
+    {
+      "name": "crowdShadow",
+      "stage": "vertex",
+      "passed": true,
+      "sourceSha256": "0c0fbf628f58290b72210ed452845eed9ea5ce804796748582780a6cf06a3340",
+      "wgslSha256": "ec5107a9593a58b852a44e79a4121b1fd12c67c6abbd8f189bd8f514b401a04c",
+      "error": null
+    },
+    {
+      "name": "crowdShadow",
+      "stage": "fragment",
+      "passed": true,
+      "sourceSha256": "0c0fbf628f58290b72210ed452845eed9ea5ce804796748582780a6cf06a3340",
+      "wgslSha256": "f11c8890f1bac5c59507677acda88f6ec1629e9380afa38095e7b4d28d108055",
+      "error": null
+    },
+    {
+      "name": "crowdPoint",
+      "stage": "vertex",
+      "passed": true,
+      "sourceSha256": "7ab14d57c03ef9d18edb6610c1aed33bf8c6eda7c49a8f321c6c0a586578f9b9",
+      "wgslSha256": "17e344103a2386bdcc120bc5557f11c682d6e52b69e79d1e5a322a145e1330d5",
+      "error": null
+    },
+    {
+      "name": "crowdPoint",
+      "stage": "fragment",
+      "passed": true,
+      "sourceSha256": "7ab14d57c03ef9d18edb6610c1aed33bf8c6eda7c49a8f321c6c0a586578f9b9",
+      "wgslSha256": "3589f748d42d227350903ebb26cbeec67b4f2d9ca9c9c08c3e8c52e63d0e9324",
+      "error": null
+    }
+  ]
+}

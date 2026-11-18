@@ -1,0 +1,66 @@
+{
+  "version": "0.3.7",
+  "baselineCommit": "7d7f1018db33632ae448e6fd6e0b4f6b6f8fe5d1",
+  "baselineTree": "6e3f68e82f06399facbd94afb9d31b130beb4028",
+  "tests": {
+    "total": 148,
+    "passed": 147,
+    "failed": 0,
+    "todo": 1,
+    "todoReason": "Historical prototype cube sliding after tipping"
+  },
+  "shaderGeneration": "Original GLSL translated and validated with Naga 30.0.1, Cargo.lock retained",
+  "wgslStagesValidated": 18,
+  "sourceBounds": {
+    "maxInput": 32,
+    "maxGPU": 4,
+    "uniformPayloadBytes": 132,
+    "maxStrength": 3,
+    "maxWakeMetres": 48,
+    "maxRadiusMetres": 24,
+    "riseSeconds": 0.09,
+    "releaseSeconds": 0.42,
+    "updatesPerSimulationTimestamp": 1,
+    "maxDisplacementPerHeightForHeight025To2": 1.3841957637922297,
+    "metadataMarginPerHeightForHeight025To2": 1.5,
+    "webgpuAlignedAdditionalUniformBytesPerBlock": 144
+  },
+  "scope": "Local canonical engine only; no host installation, commit, push, or deployment by this worker. EGL is Mesa software execution, Naga is WGSL validation, CPU timings do not measure hardware FPS.",
+  "files": [
+    {
+      "path": "src/ferro/renderer.js",
+      "bytes": 231729,
+      "sha256": "42362f0ccb5ca1bd4d2d1e9df5f4047fdc785f64a3205cee66ba74ad2c9b1ff8"
+    },
+    {
+      "path": "src/ferro/webgpu-renderer.js",
+      "bytes": 50329,
+      "sha256": "a92b0aabdcd94f82b7891da985e7c09bc1ef5b5dc6a82e236a651aafa584e6a3"
+    },
+    {
+      "path": "src/ferro/webgpu-shaders.js",
+      "bytes": 462471,
+      "sha256": "0cd37f6815c63601314caeba69be3e11251d24d81412f96297a139fb03b83a1a"
+    },
+    {
+      "path": "src/ferro/engine.js",
+      "bytes": 2024,
+      "sha256": "41e0b85f55c5971d47eb4bb15a185588bb135e43b741cb8da433e63751e935bf"
+    },
+    {
+      "path": "FERRO.json",
+      "bytes": 4154,
+      "sha256": "5a56ca062fa8cab6cfd5a11a2854c67b647e56d819115b836668ae5c014c71ab"
+    },
+    {
+      "path": "FERRO.lock.json",
+      "bytes": 5529,
+      "sha256": "d9b8966f27ced537240cd1e8e7a43e8e829a074bd08349d71389d08064931f47"
+    },
+    {
+      "path": "dist/FERRO-0.3.7.zip",
+      "bytes": 6206416,
+      "sha256": "b676fe464c9ad155e0c311258df78cb7a502ca69a15e7ff1f21248ca73d82154"
+    }
+  ]
+}

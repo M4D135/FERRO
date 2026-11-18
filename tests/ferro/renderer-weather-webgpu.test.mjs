@@ -19,7 +19,12 @@ async function fixture(){
       const field=context.FRenderWebGPUShaders.programs[kind].uniforms.fields.find(f=>f.name==='uWindTime');
       const data=group.entries.find(e=>e.binding===0).resource.buffer.data;
       const values=new Float32Array(data);
-      winds.push({slot:group.label,wind:values[field.offset/4],time:values[field.offset/4+1]});
+      const fields=context.FRenderWebGPUShaders.programs[kind].uniforms.fields;
+      const offset=name=>fields.find(f=>f.name===name)?.offset/4;
+      const count=offset('uLocalWindCount'),position=offset('uLocalWindPosition'),motion=offset('uLocalWindMotion');
+      winds.push({slot:group.label,wind:values[field.offset/4],time:values[field.offset/4+1],
+        count:Number.isFinite(count)?new Int32Array(data)[count]:undefined,
+        positions:Array.from(values.subarray(position,position+16)),motions:Array.from(values.subarray(motion,motion+16))});
     }
   });
   const device={
@@ -69,5 +74,20 @@ test('WebGPU submits the current weather to all depth and colour uniform blocks'
       assert.equal(uniform.time,time,'same frame time in every generated uniform block');
     }
   }
+  renderer.dispose();
+});
+
+test('WebGPU writes identical local wind to every generated depth and colour block, with stable multi-view time',async()=>{
+  const {renderer,winds}=await fixture(),camera={pos:[0,1,0],yaw:0,pitch:0,fov:60,far:100};
+  const windSources=[{id:'car',p:[0,.35,-8],velocity:[60,0,0],radius:8,wake:30}];
+  renderer.draw(camera,[],{time:1,windSources,shadows:true,torch:true,bloom:false});
+  assert.equal(winds.length,4);const frame=winds.map(({count,positions,motions})=>({count,positions,motions}));
+  assert.equal(frame[0].count,1);for(const state of frame)assert.deepEqual(state,frame[0]);
+  const gpuBuffers=renderer.stats.gpuBuffers;winds.length=0;
+  renderer.draw({...camera,pos:[1,1,0]},[],{time:1,windSources,shadows:true,torch:true,bloom:false});
+  assert.equal(renderer.stats.windUpdates,1);assert.equal(renderer.stats.gpuBuffers,gpuBuffers);
+  for(const {count,positions,motions} of winds)assert.deepEqual({count,positions,motions},frame[0]);
+  renderer.setWorld([],[],null);winds.length=0;renderer.draw(camera,[],{time:2,shadows:false,bloom:false});
+  assert.equal(winds.at(-1).count,0);assert(winds.at(-1).positions.every(x=>x===0));assert(winds.at(-1).motions.every(x=>x===0));
   renderer.dispose();
 });

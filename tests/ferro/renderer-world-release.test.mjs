@@ -18,7 +18,7 @@ function fixture(){
   const old=[{shape:'box',p:[1,2,3],s:[1,2,1],r:[0,0,0],mat:3}],index=S.spatialIndex(old,null),buffer={},fx={shape:'sphere',p:[1,2,3],s:[1,1,1],alpha:.6};
   const fxPack=S.effectsPacker();fxPack([fx],null,[0,0,0]);
   const deleted=[],uploads=[],effectCalls=[],chunk={buffer,entries:index.entries},scope={
-    S,...S,partitionState:null,environment:null,world:old,worldIndex:index,backgroundIndex:index,lights:old,
+    S,...S,localWind:S.localWindState(),partitionState:null,environment:null,world:old,worldIndex:index,backgroundIndex:index,lights:old,
     worldBatch:S.pack(old),shadowLight:old,actorLightPlan:old,stats:{contextLost:false},worldRevision:4,indexRevision:2,
     viewCache:old,torchCache:old,sunCache:old,chunks:new Map([['old',chunk]]),chunkCategories:new WeakMap(),chunkState:{index,epoch:index.delta.epoch},
     lampCasters:old,staticCaches:[{entries:index.entries,batch:S.packIndexed(index.entries)}],

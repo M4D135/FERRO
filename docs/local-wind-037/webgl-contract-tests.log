@@ -1,0 +1,22 @@
+✔ MSAA and SSR capabilities reserve no optional targets before use, including Medium draws (33.745338ms)
+✔ High allocates on first use and quality changes release targets without recreating the context (11.717647ms)
+✔ alternating views reuse optional targets, sustained inactivity releases them and reactivation works (12.29162ms)
+✔ without an explicit MSAA request, no bloom and Low preserve the legacy allocation policy (20.404104ms)
+✔ explicit MSAA without bloom resolves the rendered scene to the screen, including Low (27.026796ms)
+✔ MSAA resolves to the scene target before bloom or composition and still respects creation limits (34.492158ms)
+✔ shadow resolution changes at draw time without resetting colour targets, geometry or context (7.456628ms)
+✔ shadows can override Low, are off immediately, and release their cached atlas after prolonged inactivity (8.931319ms)
+✔ shadow scale obeys creation capability and texture limits; failed allocations are not repeated (19.111079ms)
+✔ shadow texture limits are cached across frames and refreshed when the context is restored (10.517707ms)
+✔ unsupported MSAA and incomplete SSR targets are cleaned up and not retried every frame (15.328369ms)
+✔ context restoration discards old target handles and resumes lazy allocation (5.835748ms)
+✔ current weather drives identical wind in sun, lamp, torch and colour passes (7.896558ms)
+✔ local wind uploads identical bounded sources to GL colour and all depth passes without instance uploads (9.55865ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 392.025047
