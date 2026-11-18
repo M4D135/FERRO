@@ -2802,11 +2802,13 @@ nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;
       gl.bindVertexArray(vao);
     }
     // Préchauffage : chaque nappe, sans test de champ. Les nappes ne projettent pas d'ombre (aucune passe d'ombre
-    // ne les trace) : les tracer dans l'atlas ferait compiler une variante que le jeu n'utilise jamais.
+    // ne les trace) : les tracer dans l'atlas ferait compiler une variante que le jeu n'utilise jamais. Une cible
+    // déjà balayée (voir prechaufferLots) ne reçoit qu'une nappe, assez pour la variante d'état de cette image.
     function prechaufferNappes(){
       if(!nappeVao)return;
+      const cle=warm.cible+' nappes',seule=warm.balayes.has(cle);warm.balayes.add(cle);
       gl.bindVertexArray(nappeVao);gl.vertexAttrib4f(3,1,1,1,0);gl.vertexAttrib4f(4,0,0,0,2);
-      for(const n of nappes){gl.drawElements(gl.TRIANGLES,n.compte,gl.UNSIGNED_INT,n.debut);stats.drawCalls++;stats.triangles+=n.compte/3;warm.nappes++;}
+      for(const n of nappes){gl.drawElements(gl.TRIANGLES,n.compte,gl.UNSIGNED_INT,n.debut);stats.drawCalls++;stats.triangles+=n.compte/3;warm.nappes++;if(seule)break;}
       gl.bindVertexArray(vao);
     }
     function chargerLots(){
@@ -2841,20 +2843,29 @@ nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;
     // Préchauffage : chaque tampon de lot, proche ET lointain, sans test de champ ni de portée, puis une fois chaque
     // sous-ensemble d'indices des prairies (le pilote valide et met en cache chaque intervalle d'indices du tampon
     // partagé). En passe d'ombre, les lots « ombre: false » restent exclus, comme en jeu.
+    // Ce balayage complet n'a lieu qu'une fois par cible (warm.cible : passe, format, échantillons). Un tampon et un
+    // intervalle d'indices ne se valident qu'une fois, et un pipeline dépend du programme et de la cible, pas du tampon :
+    // refaire le balayage dans chaque variante soumettait des centaines de milliers d'appels pour rien. Les variantes
+    // suivantes d'une même cible tracent un lot et un sous-ensemble, assez pour l'état qu'elles apportent (uniformes,
+    // textures liées, mélange).
     function prechaufferLots(ombre){
-      let dessines=0;const formes=new Set();
+      const cle=warm.cible+' lots',complet=!warm.balayes.has(cle);warm.balayes.add(cle);
+      let dessines=0,sousEnsemble=false;const formes=new Set();
       for(const l of lots){
         if(ombre&&l.ombre===false)continue;
-        if(l.tampon){renderBatch(l.paquet,l.tampon,false,ombre);dessines++;}
-        if(l.tamponLoin&&l.paquetLoin){renderBatch(l.paquetLoin,l.tamponLoin,false,ombre);dessines++;}
-        const plan=l.tampon&&groundPlans.get(l);if(!plan||!plan.valid)continue;
+        if(!complet&&dessines&&sousEnsemble)break;
+        if(l.tampon&&(complet||!dessines)){renderBatch(l.paquet,l.tampon,false,ombre);dessines++;}
+        if(complet&&l.tamponLoin&&l.paquetLoin){renderBatch(l.paquetLoin,l.tamponLoin,false,ombre);dessines++;}
+        const plan=l.tampon&&groundPlans.get(l);if(!plan||!plan.valid||!complet&&sousEnsemble)continue;
         for(const group of plan.groups){
           const record=group.nearIndex,full=source.ranges[record.name];if(!record.active||formes.has(record))continue;formes.add(record);
           gl.bindBuffer(gl.ARRAY_BUFFER,l.tampon);for(let k=2;k<6;k++)gl.vertexAttribPointer(k,4,gl.FLOAT,false,64,group.near.offset+(k-2)*16);
           for(const range of record.ranges){
             if(!range.count||range.count===full.count&&range.offset===full.offset)continue;
             gl.drawElementsInstanced(gl.TRIANGLES,range.count,gl.UNSIGNED_INT,range.offset,1);stats.drawCalls++;stats.triangles+=range.count/3;warm.subsets++;
+            sousEnsemble=true;if(!complet)break;
           }
+          if(!complet&&sousEnsemble)break;
         }
       }
       warm.lots+=dessines;return dessines;
@@ -2942,21 +2953,23 @@ nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;
         stats.drawCalls++;stats.triangles+=shape.count/3*group.count;if(!shadowPass)stats.instances+=group.count;
       }
     }
-    // Flux d'instances de chaque image (objets, effets, habitacle) : stockage GPU réservé et doublé au besoin.
-    // bufferData à la capacité, sans données, rend l'ancien stockage au pilote sans attendre le GPU (orphelinage
-    // de taille constante, que le pilote recycle) ; bufferSubData n'écrit que les octets utiles, depuis l'espace de
-    // travail du packer, sans sous-vue. Seul un agrandissement compte comme une création.
+    // Flux d'instances de chaque image (objets, effets, habitacle) : chaque envoi re-spécifie le stockage à sa taille
+    // utile, données comprises (bufferData avec srcOffset et longueur, depuis l'espace de travail du packer, sans
+    // sous-vue). C'est l'orphelinage de 0.3.9 : l'ancien stockage revient au pilote sans attendre le GPU, et rien n'est
+    // mis à zéro. Un stockage à la capacité sans données, puis bufferSubData, faisait effacer toute la capacité à
+    // chaque appel (WebGL initialise un stockage vide), jusqu'à trois fois par image pour les effets. capacity retient
+    // la plus grande taille envoyée : la dépasser compte une création ; prewarm peut la relever (options.reserve). Le
+    // coût réel côté pilote n'est pas mesuré ici.
     function streamUpload(stream,batch){
-      // Une longueur nulle signifierait « jusqu'au bout » pour bufferSubData : un flux vide n'envoie rien.
+      // Une longueur nulle signifierait « jusqu'au bout » : un flux vide n'envoie rien.
       const floats=batch.length,bytes=floats*4;if(!floats)return;
-      gl.bindBuffer(gl.ARRAY_BUFFER,stream.buffer);
       if(stream.capacity<bytes){stream.capacity=Math.max(bytes,stream.capacity*2,16384);created(1);}
-      gl.bufferData(gl.ARRAY_BUFFER,stream.capacity,gl.DYNAMIC_DRAW);gl.bufferSubData(gl.ARRAY_BUFFER,0,batch.storage,0,floats);
+      gl.bindBuffer(gl.ARRAY_BUFFER,stream.buffer);gl.bufferData(gl.ARRAY_BUFFER,batch.storage,gl.DYNAMIC_DRAW,0,floats);
       stats.uploadBytes+=bytes;
     }
+    // Réserve de prewarm : relève la taille retenue, sans appel GL ; une course qui reste dessous ne compte aucune création.
     function reserveStream(stream,bytes){
-      if(!(bytes>stream.capacity))return;
-      stream.capacity=Math.ceil(bytes/16384)*16384;created(1);gl.bindBuffer(gl.ARRAY_BUFFER,stream.buffer);gl.bufferData(gl.ARRAY_BUFFER,stream.capacity,gl.DYNAMIC_DRAW);
+      if(bytes>stream.capacity)stream.capacity=Math.ceil(bytes/16384)*16384;
     }
     function renderGroundCover(plan,near,far,shadowPass){
       let bound=null;
@@ -3063,7 +3076,7 @@ nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;
       renderStatic(casters,2,true);if(camera.chunked)drawChunks(inside,true);
       // BITUME : les lots dont la sphère touche le volume du soleil projettent leur ombre (version proche ou lointaine).
       const viewTangent=Math.tan(Math.max(FOV_MIN,Math.min(110,camera.fov||75))*Math.PI/360);
-      if(warm)prechaufferLots(true);else dessinerLots(eye,axes,0,viewTangent,0,inside);
+      if(warm){warm.cible='ombre';prechaufferLots(true);}else dessinerLots(eye,axes,0,viewTangent,0,inside);
       renderBatch(dynamicBatch,dynamicBuffer,false,true);if(crowd)renderBatch(crowd,crowdBuffer,false,true);gl.disable(gl.POLYGON_OFFSET_FILL);
       // PDR (lots) : les lots du jeu (fx.lots) entrent dans la même vue du soleil, au même biais, rétabli pour eux.
       // PDR (foule) : la foule sur le GPU aussi (fx.foule.ombre) ; au retour, le moteur reprend son état GL.
@@ -3314,7 +3327,7 @@ nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;
       if(backgroundIndex.entries.length){const before=stats.drawCalls;gl.depthMask(false);renderStatic(backgroundIndex.entries,4);gl.depthMask(true);stats.backgroundDrawCalls=stats.drawCalls-before;}
       renderStatic(shown,0);if(camera.chunked)drawChunks(c=>visible(c,eye,axes,canvas.width/canvas.height/f,1/f,Math.min(far,c.range)));
       // BITUME : chaussée et terrain, puis décor par lots, découpés au champ et à la portée de chaque lot.
-      if(warm){prechaufferNappes();stats.lotsVisibles=prechaufferLots(false);}
+      if(warm){warm.cible='couleur '+(msaa?'msaa'+msaa.samples:(stats.bloom||composeScreen)?'scene':'ecran');prechaufferNappes();stats.lotsVisibles=prechaufferLots(false);}
       else{dessinerNappes(eye,axes,canvas.width/canvas.height/f,1/f,far);stats.lotsVisibles=dessinerLots(eye,axes,canvas.width/canvas.height/f,1/f,far);}
       renderBatch(dynamicBatch,dynamicBuffer,false);
       if(crowd)renderBatch(crowd,crowdBuffer,false);
@@ -3409,14 +3422,17 @@ nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;
       const ssr=!!config.reflections&&bloom&&mode==='off'&&fx.reflections!==false&&fx.reflections!=='off';
       return 'halo:'+(bloom?1:0)+' msaa:'+(msaa?1:0)+' ombres:'+(shadowsEnabled(fx)?scale:0)+' reflets:'+(ssr?1:0)+(mode==='off'?'':' scene:'+mode);
     }
-    // Variantes par défaut : produit MSAA × halo × ombres × reflets, borné aux capacités ouvertes à la création
-    // (options msaa et reflections) et à la qualité courante (pas de halo en qualité basse), sans doublon de clé.
-    // Les variantes du jeu (options.variants) sont toutes rendues telles quelles. La variante du jeu (fx) vient en dernier.
+    // Variantes par défaut : chaque fonction (MSAA, halo, ombres, reflets) prend la valeur du jeu (fx) ou « coupé »,
+    // jamais « forcé ». true force une fonction que la qualité coupe (fx.shadows === true allume les ombres en qualité
+    // basse, fx.msaa === true le MSAA sans halo) : forcer créerait puis retiendrait l'atlas, le MSAA ou les reflets d'un
+    // profil qui les coupe, sur les machines qui ont le moins de mémoire. Un jeu qui allume une fonction en cours de
+    // partie le déclare dans options.variants, rendues telles quelles. Sans doublon de clé effective ; la variante du
+    // jeu (fx) vient en dernier.
     function prewarmVariants(fx,list){
       if(Array.isArray(list))return [...list.filter(v=>v&&typeof v==='object'),{}];
-      const seen=new Set([effectiveKey(fx)]),out=[];
-      for(const msaa of config.msaa?[false,true]:[false])for(const bloom of quality==='low'?[false]:[false,true])
-        for(const shadows of [false,true])for(const reflections of config.reflections?[false,true]:[false]){
+      const seen=new Set([effectiveKey(fx)]),out=[],valeurs=v=>v===false?[false]:[false,v];
+      for(const msaa of valeurs(fx.msaa))for(const bloom of valeurs(fx.bloom))
+        for(const shadows of valeurs(fx.shadows))for(const reflections of valeurs(fx.reflections)){
           const variant={msaa,bloom,shadows,reflections},key=effectiveKey({...fx,...variant});
           if(!seen.has(key)){seen.add(key);out.push(variant);}
         }
@@ -3451,6 +3467,8 @@ nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;
         if(sync&&!stats.contextLost)gl.deleteSync(sync);sync=null;
         report.waitMs=clock()-begin;report.ms=clock()-start;report.fallback=fallback;done(report);
       };
+      // Contexte perdu pendant les rendus : fenceSync rendrait null et le repli se dirait 'unsupported'.
+      if(disposed||stats.contextLost){finish('lost');return;}
       if(typeof gl.fenceSync==='function'){sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();}
       const timer=typeof window.setTimeout==='function';
       const later=typeof window.requestAnimationFrame==='function'
@@ -3473,18 +3491,22 @@ nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;
     // prewarm(camera, dynamic, fx, options) : options.variants (fx partiels), options.allShapes, options.timeoutMs (4 000 par
     // défaut), options.reserve = { dynamic, overlay, effects } (instances à réserver dans les flux de chaque image).
     // Il retient les cibles (retain(true)), puis rend l'état du moteur tel qu'il l'a trouvé : lampe d'ombre, plan de
-    // lumière, caches d'ombre et de sélection, ciseau, statistiques ; stats.creations repart de zéro.
+    // lumière, matrices d'ombre, caches d'ombre et de sélection, ciseau, statistiques ; stats.creations repart de zéro,
+    // y compris dans les replis sans rendu ('lost', 'busy'). Une erreur rend aussi la rétention d'avant l'appel.
     function prewarm(camera,dynamic,fx,options){
       camera=camera||{};fx=fx||{};options=options||{};
       const start=clock(),timeoutMs=Number.isFinite(options.timeoutMs)&&options.timeoutMs>=0?options.timeoutMs:4000;
       const report={variants:0,draws:0,drawCalls:0,triangles:0,lots:0,nappes:0,subsets:0,creations:0,bytes:0,keys:[],ms:0,submitMs:0,waitMs:0,fallback:false};
-      if(disposed||stats.contextLost||warm){report.fallback=warm?'busy':'lost';report.ms=clock()-start;return Promise.resolve(report);}
-      retain(true);
-      const list=prewarmVariants(fx,options.variants),snapshot=Object.assign({},stats);
+      if(disposed||stats.contextLost||warm){report.fallback=warm?'busy':'lost';stats.creations=0;report.ms=clock()-start;return Promise.resolve(report);}
+      const retainedBefore=retained;retain(true);
+      const snapshot=Object.assign({},stats),savedMatrices=shadowMatrices.slice();
       const savedLight=shadowLight,savedPlan=actorLightPlan,savedCasters=lampCasters.slice(),savedCaches=staticCaches.map(c=>({entries:c.entries,batch:c.batch}));
       const scissor=gl.isEnabled(gl.SCISSOR_TEST),box=gl.getParameter(gl.SCISSOR_BOX);
-      warm={extra:prewarmExtras(camera,options.allShapes===true),creations:0,lots:0,nappes:0,subsets:0};let failure=null;
+      // balayes : cibles (passe, format, échantillons) déjà balayées en entier ; cible : celle de la passe en cours.
+      warm={extra:[],creations:0,lots:0,nappes:0,subsets:0,balayes:new Set(),cible:''};let failure=null;
       try{
+        // Dans le try : une option qui lève rejette la promesse après la remise en état, comme une erreur de rendu.
+        const list=prewarmVariants(fx,options.variants);warm.extra=prewarmExtras(camera,options.allShapes===true);
         report.variants=list.length;
         for(const variant of list){
           if(stats.contextLost)break;
@@ -3495,7 +3517,7 @@ nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;
         if(!stats.contextLost){reserveStream(dynamicStream,instances(reserve.dynamic));reserveStream(overlayStream,instances(reserve.overlay));reserveStream(fxStream,instances(reserve.effects));}
       }catch(error){failure=error;}finally{
         report.creations=warm.creations;report.lots=warm.lots;report.nappes=warm.nappes;report.subsets=warm.subsets;warm=null;
-        shadowLight=savedLight;actorLightPlan=savedPlan;lampCasters=savedCasters;
+        shadowLight=savedLight;actorLightPlan=savedPlan;lampCasters=savedCasters;shadowMatrices.set(savedMatrices);
         if(!stats.contextLost){
           // Un cache réécrit par le préchauffage reprend sa sélection et ses données GPU.
           for(let i=0;i<staticCaches.length;i++){const c=staticCaches[i],s=savedCaches[i];if(c.entries===s.entries&&c.batch===s.batch)continue;
@@ -3504,8 +3526,8 @@ nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;
         }
         const lost=stats.contextLost;Object.assign(stats,snapshot);stats.contextLost=lost;stats.creations=0;
       }
-      // Une erreur du rendu (jeu ou moteur) rejette la promesse, après la remise en état.
-      if(failure)return Promise.reject(failure);
+      // Une erreur (options, rendu du jeu ou du moteur) rejette la promesse, après la remise en état.
+      if(failure){retain(retainedBefore);return Promise.reject(failure);}
       report.bytes=targetBytes();report.submitMs=clock()-start;
       return new Promise(resolve=>waitForGpu(report,timeoutMs,start,resolve));
     }
@@ -3832,8 +3854,9 @@ async function create(canvas,options={}){
  function effectiveKey(fx){const bloom=quality!=='low'&&fx.bloom!==false,samples=config.msaa&&fx.msaa!==false&&fx.bloom!==false&&quality!=='low'?4:1,shadows=quality!=='low'&&fx.shadows!==false,ssr=config.reflections&&bloom&&fx.reflections!==false&&fx.reflections!=='off';return 'halo:'+(bloom?1:0)+' msaa:'+(samples>1?1:0)+' ombres:'+(shadows?config.shadowMapScale:0)+' reflets:'+(ssr?1:0);}
  function prewarmVariants(fx,list){
   if(Array.isArray(list))return [...list.filter(v=>v&&typeof v==='object'),{}];
-  const seen=new Set([effectiveKey(fx)]),out=[];
-  for(const msaa of config.msaa?[false,true]:[false])for(const bloom of quality==='low'?[false]:[false,true])for(const shadows of [false,true])for(const reflections of config.reflections?[false,true]:[false]){const variant={msaa,bloom,shadows,reflections},key=effectiveKey({...fx,...variant});if(!seen.has(key)){seen.add(key);out.push(variant);}}
+  // Comme en WebGL 2 : chaque fonction prend la valeur du jeu ou « coupé », jamais « forcé » (options.variants pour le reste).
+  const seen=new Set([effectiveKey(fx)]),out=[],valeurs=v=>v===false?[false]:[false,v];
+  for(const msaa of valeurs(fx.msaa))for(const bloom of valeurs(fx.bloom))for(const shadows of valeurs(fx.shadows))for(const reflections of valeurs(fx.reflections)){const variant={msaa,bloom,shadows,reflections},key=effectiveKey({...fx,...variant});if(!seen.has(key)){seen.add(key);out.push(variant);}}
   out.push({});return out;
  }
  function prewarmExtras(camera,allShapes){

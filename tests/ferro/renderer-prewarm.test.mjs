@@ -40,7 +40,9 @@ function fixture(options={}){
     framebufferRenderbuffer(target,attachment,rbTarget,h){if(state.boundFramebuffer)state.boundFramebuffer[attachment]=h;},
     checkFramebufferStatus:()=>gl.FRAMEBUFFER_COMPLETE,
     bindBuffer:(target,h)=>{if(target===gl.ARRAY_BUFFER)state.boundArray=h;},
-    bufferData:(target,data)=>uploads.push({method:'bufferData',buffer:target===gl.ARRAY_BUFFER?state.boundArray:null,bytes:typeof data==='number'?data:data?.byteLength||0,sized:typeof data==='number'}),
+    // bufferData(cible, données, usage, srcOffset, longueur) : seules les « longueur » valeurs depuis srcOffset partent (partial).
+    bufferData:(target,data,usage,srcOffset=0,length)=>uploads.push({method:'bufferData',buffer:target===gl.ARRAY_BUFFER?state.boundArray:null,
+      bytes:typeof data==='number'?data:length!==undefined?length*data.BYTES_PER_ELEMENT:data?.byteLength||0,sized:typeof data==='number',partial:length!==undefined}),
     bufferSubData:(target,offset,data,srcOffset=0,length)=>uploads.push({method:'bufferSubData',buffer:state.boundArray,bytes:(length===undefined?data.length-srcOffset:length)*data.BYTES_PER_ELEMENT}),
     useProgram:p=>{state.program=p;},
     enable:cap=>{if(cap===gl.SCISSOR_TEST)state.scissorOn=true;},disable:cap=>{if(cap===gl.SCISSOR_TEST)state.scissorOn=false;},
@@ -52,7 +54,7 @@ function fixture(options={}){
     clear:mask=>draws.push({kind:'clear',target:state.boundDraw,mask,scissor:scissor()}),
     getParameter(p){if(p===gl.MAX_SAMPLES)return 4;if(p===gl.MAX_TEXTURE_SIZE||p===gl.MAX_RENDERBUFFER_SIZE)return 8192;if(p===gl.SCISSOR_BOX)return new Int32Array(state.scissorBox);return 0;},
     getExtension:()=>null,getUniformLocation:(program,name)=>({program,name}),
-    fenceSync:()=>{const s={id:++state.serial,deleted:false};state.syncs.push(s);return s;},
+    fenceSync:()=>{if(state.lost)return null;const s={id:++state.serial,deleted:false};state.syncs.push(s);return s;},
     clientWaitSync:()=>{state.polls++;return (options.status||(()=>gl.ALREADY_SIGNALED))(state.polls);},
     deleteSync:s=>{s.deleted=true;},flush:()=>{state.flushes++;},finish:()=>{state.finishes++;},
     get drawingBufferWidth(){return canvas.width;},get drawingBufferHeight(){return canvas.height;}
@@ -63,8 +65,9 @@ function fixture(options={}){
   const gl=new Proxy(raw,{get(target,key){
     if(typeof key!=='string')return target[key];
     if(key in target){const value=target[key];if(typeof value!=='function')return value;return (...args)=>{
-      // bufferSubData n'envoie que [srcOffset, srcOffset + length) : la trace ne retient que ces valeurs.
-      const sent=key==='bufferSubData'&&args[4]!==undefined?[args[0],args[1],args[2].subarray(args[3],args[3]+args[4])]:args;
+      // bufferSubData et bufferData n'envoient que [srcOffset, srcOffset + length) : la trace ne retient que ces valeurs.
+      const sent=key==='bufferSubData'&&args[4]!==undefined?[args[0],args[1],args[2].subarray(args[3],args[3]+args[4])]
+        :key==='bufferData'&&args[4]!==undefined?[args[0],args[1].subarray(args[3],args[3]+args[4]),args[2]]:args;
       state.trace?.push([key,...sent.map(norm)]);return value(...args);};}
     if(/^[A-Z][A-Z_0-9]+$/.test(key)){if(!constants.has(key))constants.set(key,++state.constant);return constants.get(key);}
     return (...args)=>{state.trace?.push([key,...args.map(norm)]);};
@@ -82,7 +85,7 @@ function fixture(options={}){
     msaa:()=>resources('Renderbuffer').filter(h=>h.storage?.samples>1),
     ssr:()=>resources('Texture').filter(h=>h.storage?.format===gl.DEPTH_COMPONENT24&&h.storage.width===canvas.width&&h.storage.height===canvas.height),
     atlas:()=>resources('Texture').filter(h=>h.storage?.format===gl.DEPTH_COMPONENT24&&h.storage.width===h.storage.height&&h.storage.width>canvas.width),
-    lose(){listeners.get('webglcontextlost')({preventDefault(){}});}};
+    lose(){state.lost=true;listeners.get('webglcontextlost')({preventDefault(){}});}};
 }
 
 // Nappe : 13 flottants par sommet (position, normale, [0, 0, 0, matière], couleur).
@@ -308,28 +311,142 @@ test('initialize submits every compile and link before the first status read and
   for(const failed of [link,compile]){assert.equal(failed.resources('Program').length,0);assert.equal(failed.resources('Shader').length,0);}
 });
 
-test('per-frame instance streams keep their capacity, double it when needed and never reallocate a frame',async()=>{
+test('per-frame instance streams send their useful bytes with the store, never clear a capacity, and count only growth past the largest size',async()=>{
   const f=fixture({window:{setTimeout,clearTimeout}});f.renderer.resize(1);f.renderer.setWorld([],[],{});
   const fx={time:1,adaptive:false,shadows:false,bloom:false,msaa:false,reflections:false};
   const many=n=>Array.from({length:n},(_,i)=>box([i*.01,.5,-6]));
   f.renderer.draw(camera,many(10),fx);f.renderer.resetStats();
-  const dynamicUploads=()=>f.uploads.filter(u=>u.method==='bufferData'&&u.sized);
+  const dynamicUploads=()=>f.uploads.filter(u=>u.method==='bufferData'&&u.partial);
   f.uploads.length=0;
   for(const n of [10,200,10,256])f.renderer.draw(camera,many(n),fx);
-  assert.equal(f.renderer.stats.creations,0,'256 instances tiennent dans 16 Kio');
-  assert.deepEqual(dynamicUploads().map(u=>u.bytes),[16384,16384,16384,16384],'orphelinage à capacité constante');
-  assert.deepEqual(f.uploads.filter(u=>u.method==='bufferSubData').map(u=>u.bytes),[640,12800,640,16384],'seuls les octets utiles partent');
-  assert(!f.uploads.some(u=>u.method==='bufferData'&&!u.sized&&u.bytes>0&&u.buffer===f.uploads.find(x=>x.sized)?.buffer),'aucune réallocation avec données');
+  assert.equal(f.renderer.stats.creations,0,'256 instances tiennent dans les 16 Kio déjà envoyés');
+  // Orphelinage à la taille utile, données comprises : ni stockage vide à effacer, ni second envoi.
+  assert.deepEqual(dynamicUploads().map(u=>u.bytes),[640,12800,640,16384],'seuls les octets utiles partent');
+  assert(!f.uploads.some(u=>u.method==='bufferData'&&u.sized),'aucun stockage vide re-spécifié à la capacité');
+  assert.equal(f.uploads.filter(u=>u.method==='bufferSubData').length,0,'aucun second envoi');
   f.uploads.length=0;f.renderer.draw(camera,many(300),fx);f.renderer.draw(camera,many(300),fx);
-  assert.equal(f.renderer.stats.creations,1,'un seul agrandissement');assert.deepEqual(dynamicUploads().map(u=>u.bytes),[32768,32768],'capacité doublée');
+  assert.equal(f.renderer.stats.creations,1,'un seul agrandissement au-delà de la plus grande taille');assert.deepEqual(dynamicUploads().map(u=>u.bytes),[19200,19200]);
   // Habitacle et effets : leurs propres flux.
   const cockpit=many(3).map(m=>({...m,overlay:true})),sparks=many(4).map(m=>({...m,shape:'sphere',fx:true,alpha:.5}));
   f.renderer.resetStats();f.renderer.draw(camera,[...cockpit,...sparks],fx);assert.equal(f.renderer.stats.creations,2);
   f.renderer.draw(camera,[...cockpit,...sparks],fx);assert.equal(f.renderer.stats.creations,2,'aucun agrandissement d\'une image à l\'autre');
   // Réserve déclarée au préchauffage : la course qui monte à 1 000 objets ne crée rien.
-  await f.renderer.prewarm(camera,[],fx,{variants:[],reserve:{dynamic:1000,overlay:10,effects:10}});
+  f.uploads.length=0;await f.renderer.prewarm(camera,[],fx,{variants:[],reserve:{dynamic:1000,overlay:10,effects:10}});
+  assert(!f.uploads.some(u=>u.method==='bufferData'&&u.sized),'la réserve relève la taille retenue sans appel GL');
   f.uploads.length=0;f.renderer.draw(camera,many(1000),fx);assert.equal(f.renderer.stats.creations,0);
-  assert.deepEqual(dynamicUploads().map(u=>u.bytes),[65536]);f.renderer.dispose();
+  assert.deepEqual(dynamicUploads().map(u=>u.bytes),[64000]);f.renderer.dispose();
+});
+
+test('the full sweep runs once per target (pass, format, samples); later variants of a target trace one lot, one subset and one nappe',async()=>{
+  let shapes;const f=fixture({register:r=>{shapes=groundCoverFixture(r);},window:{setTimeout,clearTimeout}});
+  f.renderer.resize('high');f.renderer.setWorld([],[],{});
+  const near=Array.from({length:8},()=>({...shapes.mesh(0),p:[0,.18,500]})),far=near.map(o=>({...o,shape:'qa-cover-far'}));
+  const lots=[0,1,2].map(i=>({centre:[i*8,0,500],rayon:4,bascule:60,objets:[box([i*8,0,500])],loin:[box([i*8,0,500])]}));
+  const grass={centre:[0,.18,500],rayon:2,bascule:60,lodReferenceFov:60,lodReferenceHeight:1080,groundCover:true,objets:near,loin:far};
+  f.renderer.setNappes([nappe(-20),nappe(300),nappe(600)]);f.renderer.setLots([...lots,grass]);
+  const fx={time:1,adaptive:false,shadows:true,sunOnly:true,torch:false,bloom:true,msaa:true,reflections:true,groundCover:{density:[10,30,.125],distance:[65,110]}};
+  f.draws.length=0;const report=await f.renderer.prewarm(camera,[],fx);
+  assert.equal(report.variants,12);
+  // Quatre cibles : atlas du soleil (6 variantes avec ombres), écran (2), scène du halo (4), MSAA 4× (6).
+  // Chacune est balayée en entier une fois ; les 14 autres passes tracent le premier lot, un rang et une nappe.
+  const instanced=f.draws.filter(d=>d.kind==='instanced'),on=b=>instanced.filter(d=>d.buffer===b).length;
+  for(const l of [lots[1],lots[2]])for(const b of [l.tampon,l.tamponLoin])assert.equal(on(b),4,'tampon '+b.id+' : un tracé par cible');
+  assert.equal(on(lots[0].tamponLoin),4);assert.equal(on(lots[0].tampon),12+6,'le premier lot, dans chaque passe');
+  assert.equal(on(grass.tamponLoin),4);
+  const geometry=f.S.geometry(),index=f.S.groundCoverGeometry(geometry,f.S.indexPrimitiveVertices(geometry).indices);
+  const record=index.records.get('qa-cover-near'),full=geometry.ranges['qa-cover-near'];
+  const ranks=[...record.ranges].filter(r=>r.count&&!(r.count===full.count&&r.offset===full.offset)).length;
+  assert.equal(report.subsets,ranks*4+14);assert.equal(report.lots,4*8+14);
+  assert.equal(report.nappes,3*3+9,'trois nappes par cible de couleur balayée, une ensuite');
+  assert.equal(f.draws.filter(d=>d.kind==='elements').length,report.nappes);
+  assert.equal(f.atlas().length,1);assert.equal(f.msaa().length,2);f.renderer.dispose();
+});
+
+test('default variants switch features off, never on: a light profile creates and retains neither atlas, MSAA nor reflections',async()=>{
+  const f=fixture({window:{setTimeout,clearTimeout}});f.renderer.resize('low');f.renderer.setWorld([],[],{});
+  f.renderer.setLots([{centre:[0,0,-20],rayon:4,objets:[box([0,0,-20])],loin:[box([0,0,-20])]}]);
+  const light={time:1,adaptive:false,shadows:false,sunOnly:true,torch:false,bloom:false,msaa:false,reflections:false};
+  const report=await f.renderer.prewarm(camera,[],light);
+  assert.equal(report.variants,1,'seule la variante du jeu');assert.deepEqual([...report.keys],['halo:0 msaa:0 ombres:0 reflets:0']);
+  assert.equal(f.msaa().length,0);assert.equal(f.ssr().length,0);assert.equal(f.atlas().length,0);
+  // Un jeu qui allume les ombres en cours de partie le déclare : l'atlas naît alors au préchauffage.
+  const declared=await f.renderer.prewarm(camera,[],light,{variants:[{shadows:true}]});
+  assert.equal(declared.variants,2);assert.equal(f.atlas().length,1);assert.equal(f.msaa().length,0);
+  // Qualité haute, halo et ombres du jeu, sans MSAA ni reflets : chaque fonction varie entre la sienne et « coupé ».
+  f.renderer.resize('high');
+  const report2=await f.renderer.prewarm(camera,[],{...light,shadows:true,bloom:true});
+  assert.deepEqual([...report2.keys],['halo:0 msaa:0 ombres:0 reflets:0','halo:0 msaa:0 ombres:2 reflets:0','halo:1 msaa:0 ombres:0 reflets:0','halo:1 msaa:0 ombres:2 reflets:0']);
+  assert.equal(f.msaa().length,0,'aucun MSAA pour un jeu qui le coupe');assert.equal(f.ssr().length,0);f.renderer.dispose();
+});
+
+test('prewarm advances none of the game clocks: governor, local wind, motion tracking, view cache and GPU profiler',async()=>{
+  const spies=`globalThis.__prof={start:0,begin:0,end:0};window.FGPUProfile={create:()=>({stats:{},configure(){},dispose(){},
+    start(){__prof.start++;},begin(){__prof.begin++;return true;},end(){__prof.end++;}})};`;
+  const opts={spies,window:{setTimeout,clearTimeout}},a=fixture(opts),b=fixture(opts);
+  const wind=t=>[{id:'v1',p:[Math.sin(t)*4,0,-8],velocity:[12,0,-3]},{id:'v2',p:[2,0,-14],velocity:[-6,0,9]}];
+  const fx=(i,frameMs)=>({...traceFx,adaptive:true,frameMs,time:1+i/60,windSources:wind(i/60)});
+  for(const f of [a,b]){traceScene(f);f.renderer.resize('auto');assert(f.renderer.profile(true));}
+  const step=(f,i)=>{f.renderer.draw({...near1,pos:[i*.05,3,-2-i*.1],yaw:i*.01},cars,fx(i,40));
+    const s=f.renderer.stats,c=s.cache;return [s.renderScale,c.viewFrames,c.viewRebuilds,c.marginDistance,c.marginAngle,s.windUpdates,s.windSources];};
+  const seqA=[],seqB=[];
+  for(let i=0;i<40;i++){seqA.push(step(a,i));seqB.push(step(b,i));}
+  // Préchauffage ailleurs, plus tard, avec un autre vent et une image rapide : rien de tout cela ne doit compter.
+  const before={...a.context.__prof};
+  await a.renderer.prewarm({...near2,pos:[60,3,-40],yaw:2},cars,{...fx(500,5),windSources:wind(9)});
+  assert.deepEqual({...a.context.__prof},before,'chronomètre GPU muet pendant le préchauffage');
+  for(let i=40;i<80;i++){seqA.push(step(a,i));seqB.push(step(b,i));}
+  assert.deepEqual(seqA,seqB);assert.deepEqual({...a.context.__prof},{...b.context.__prof});
+  assert(seqB.at(-1)[0]<1,'témoin : le gouverneur a baissé la résolution');assert(seqB.at(-1)[2]>0,'témoin : la vue a été reconstruite');
+  // Le gouverneur a recréé des cibles après le préchauffage (dont la barrière a pris un numéro) : les poignées sont
+  // comparées dans leur ordre d'apparition.
+  const trace=f=>{f.state.trace=[];f.renderer.draw({...near1,pos:[4,3,-10]},cars,fx(80,40));const t=f.state.trace;f.state.trace=null;
+    const ids=new Map();return JSON.stringify(t).replace(/([A-Za-z]+)#(\d+)/g,m=>{if(!ids.has(m))ids.set(m,ids.size);return 'H'+ids.get(m);});};
+  assert.equal(trace(a),trace(b));
+  for(const f of [a,b])f.renderer.dispose();
+});
+
+test('a frame without shadows right after prewarm sends the same shadow matrices as without it',async()=>{
+  const opts={window:{setTimeout,clearTimeout}},a=fixture(opts),b=fixture(opts);
+  for(const f of [a,b]){traceScene(f);f.renderer.draw(near1,cars,traceFx);}
+  await a.renderer.prewarm(near2,cars,traceFx);
+  const off={...traceFx,shadows:false},trace=f=>{f.state.trace=[];f.renderer.draw(near1,cars,off);const t=f.state.trace;f.state.trace=null;return t;};
+  assert.deepEqual(trace(a),trace(b));
+  for(const f of [a,b])f.renderer.dispose();
+});
+
+test('prewarm hands back the light plan of actorFilter and the lamp caster selections: the next draw reuses them as without it',async()=>{
+  // Coût observé, pas l'image (une sélection recalculée est la même) : clés de cellules de l'index et tris de lampes.
+  const spies=SPIES+`(()=>{globalThis.__sorts=0;const sort=Array.prototype.sort;Array.prototype.sort=function(...a){globalThis.__sorts++;return sort.apply(this,a);};})();`;
+  const opts={spies,window:{setTimeout,clearTimeout}},a=fixture(opts),b=fixture(opts);
+  for(const f of [a,b]){traceScene(f);f.renderer.draw(near1,cars,traceFx);f.renderer.actorFilter(near1,traceFx);}
+  await a.renderer.prewarm(near2,cars,traceFx);
+  // Les lampes viennent du test : leurs tableaux dérivés (map, puis sort) sont de ce domaine-ci, pas de celui du moteur.
+  const cost=f=>{f.context.__keys=f.context.__sorts=0;let sorts=0;const sort=Array.prototype.sort;
+    Array.prototype.sort=function(...x){sorts++;return sort.apply(this,x);};
+    try{f.renderer.draw(near1,cars,traceFx);}finally{Array.prototype.sort=sort;}return [f.context.__keys,f.context.__sorts+sorts];};
+  const withPrewarm=cost(a),without=cost(b);assert.deepEqual(withPrewarm,without);
+  // Témoin : sans plan ni projecteurs retenus, le même rendu trie les lampes et interroge l'index.
+  const c=fixture(opts);traceScene(c);c.renderer.draw(near2,cars,traceFx);const cold=cost(c);
+  assert(cold[0]>without[0]&&cold[1]>without[1],'témoin : '+cold+' contre '+without);
+  for(const f of [a,b,c])f.renderer.dispose();
+});
+
+test('prewarm fallbacks: a context lost while rendering reports lost, a throwing option rejects and restores retention, early exits reset creations',async()=>{
+  const opts={window:{setTimeout,clearTimeout}},fx={time:1,adaptive:false,shadows:false,bloom:false,msaa:false,reflections:false};
+  // Contexte perdu entre deux rendus du préchauffage : fenceSync rendrait null, le repli doit dire 'lost'.
+  let f=fixture(opts);f.renderer.resize(1);f.renderer.setWorld([],[],{});
+  const report=await f.renderer.prewarm(camera,[],fx,{variants:[{get torch(){f.lose();return false;}}]});
+  assert.equal(report.fallback,'lost');assert.equal(f.state.finishes,0);f.renderer.dispose();
+  // Repli sans rendu : stats.creations repart de zéro.
+  f=fixture(opts);f.renderer.resize('high');f.renderer.setWorld([],[],{});
+  f.renderer.draw(camera,[],{...fx,shadows:true,sunOnly:true,bloom:true,msaa:true,reflections:true});assert(f.renderer.stats.creations>0);
+  f.lose();const lost=await f.renderer.prewarm(camera,[],fx);assert.equal(lost.fallback,'lost');assert.equal(f.renderer.stats.creations,0);f.renderer.dispose();
+  // Option qui lève : la promesse est rejetée (pas d'exception synchrone), rétention et ciseau rendus.
+  f=fixture(opts);f.renderer.resize(1);f.renderer.setWorld([],[],{});
+  const pending=f.renderer.prewarm(camera,[],fx,{get allShapes(){throw new Error('option invalide');}});
+  await assert.rejects(pending,/option invalide/);
+  assert.equal(f.renderer.retain(),false,'rétention d\'avant l\'appel');assert.equal(f.state.scissorOn,false);
+  assert.equal((await f.renderer.prewarm(camera,[],fx,{variants:[]})).fallback,false,'le moteur reste utilisable');f.renderer.dispose();
 });
 
 test('the software renderer exposes the same signatures with immediate answers',async()=>{
@@ -388,4 +505,13 @@ test('WebGPU prewarm traces every lot near and far, skips ombre:false lots in th
   f.renderer.resetStats();f.renderer.dispose();
   const g=await gpuFixture({noWait:true});g.renderer.setWorld([],[],{});
   assert.equal((await g.renderer.prewarm(camera,[],fx,{variants:[]})).fallback,'unsupported');g.renderer.dispose();
+});
+
+test('WebGPU default variants switch features off, never on',async()=>{
+  const f=await gpuFixture();f.renderer.setWorld([],[],{});
+  const light={time:1,adaptive:false,shadows:false,sunOnly:true,torch:false,bloom:false,msaa:false,reflections:false};
+  const report=await f.renderer.prewarm(camera,[],light);
+  assert.equal(report.variants,1);assert.deepEqual([...report.keys],['halo:0 msaa:0 ombres:0 reflets:0']);
+  assert.equal((await f.renderer.prewarm(camera,[],{...light,bloom:true,shadows:true})).variants,4,'halo × ombres du jeu, chacun coupé ou non');
+  f.renderer.dispose();
 });

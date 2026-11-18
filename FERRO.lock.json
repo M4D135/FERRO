@@ -12,7 +12,7 @@
     {
       "id": "render",
       "path": "src/ferro/renderer.js",
-      "sha256": "92e1d0a6935d26346778b00198463c6b9fb9630bf3e5e0a1458bff08aefae062"
+      "sha256": "08691ce43c5c33cdf0684ffe2dc14e2b18182d2dcab6e260ee7d6c1ccbc763de"
     },
     {
       "id": "webgpu-shaders",
@@ -22,7 +22,7 @@
     {
       "id": "webgpu",
       "path": "src/ferro/webgpu-renderer.js",
-      "sha256": "28529177f61e4c7d71a9e8e838c8bae2f2ac67030d321b7f46824dc7ab2e82dc"
+      "sha256": "dbe7a6d3a96fc9d9dc6dc2527a95a91d0790b963c48394f8e86b48fe782fbb0f"
     },
     {
       "id": "backends",

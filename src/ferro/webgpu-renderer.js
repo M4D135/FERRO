@@ -271,8 +271,9 @@ async function create(canvas,options={}){
  function effectiveKey(fx){const bloom=quality!=='low'&&fx.bloom!==false,samples=config.msaa&&fx.msaa!==false&&fx.bloom!==false&&quality!=='low'?4:1,shadows=quality!=='low'&&fx.shadows!==false,ssr=config.reflections&&bloom&&fx.reflections!==false&&fx.reflections!=='off';return 'halo:'+(bloom?1:0)+' msaa:'+(samples>1?1:0)+' ombres:'+(shadows?config.shadowMapScale:0)+' reflets:'+(ssr?1:0);}
  function prewarmVariants(fx,list){
   if(Array.isArray(list))return [...list.filter(v=>v&&typeof v==='object'),{}];
-  const seen=new Set([effectiveKey(fx)]),out=[];
-  for(const msaa of config.msaa?[false,true]:[false])for(const bloom of quality==='low'?[false]:[false,true])for(const shadows of [false,true])for(const reflections of config.reflections?[false,true]:[false]){const variant={msaa,bloom,shadows,reflections},key=effectiveKey({...fx,...variant});if(!seen.has(key)){seen.add(key);out.push(variant);}}
+  // Comme en WebGL 2 : chaque fonction prend la valeur du jeu ou « coupé », jamais « forcé » (options.variants pour le reste).
+  const seen=new Set([effectiveKey(fx)]),out=[],valeurs=v=>v===false?[false]:[false,v];
+  for(const msaa of valeurs(fx.msaa))for(const bloom of valeurs(fx.bloom))for(const shadows of valeurs(fx.shadows))for(const reflections of valeurs(fx.reflections)){const variant={msaa,bloom,shadows,reflections},key=effectiveKey({...fx,...variant});if(!seen.has(key)){seen.add(key);out.push(variant);}}
   out.push({});return out;
  }
  function prewarmExtras(camera,allShapes){
