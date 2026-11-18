@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.10**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.11**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -13,7 +13,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.10.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.11.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py
@@ -44,6 +44,12 @@ Les preuves de qualification de la version déployée restent dans [docs/ferro-r
 Un TODO physique historique subsiste : le glissement d'un cube après basculement. Les fonctions avancées de ciel, reflets locaux et surface native utilisent WebGL2 ; leur parité WebGPU n'est pas annoncée.
 
 Voir [l'architecture et les API](docs/FERRO-UNIFIED.md) et [la génération des shaders](tools/webgpu-compiler/README.md).
+
+## Ombres photo 0.3.11
+
+`FRender.create(canvas, { …, ombresPhoto: true })` (tuile de 1 024²) ou `ombresPhoto: { tuile: 512 }` ajoute quatre effets d’ombre que l’hôte règle image par image dans `fx` : contact des voitures (`fx.contacts`, ellipsoïdes de la caisse et des roues, six voitures au plus), carte lointaine du décor calculée une fois au chargement (`precalculerOmbre`, puis `fx.ombreLoin`), tuile de profondeur de la voiture filmée et de son habitacle (`fx.ombreProche`, 7 m de côté) et pénombre selon la météo ou selon la distance au bloqueur (`fx.penombre`). Tout est créé à `create` et à la restauration du contexte : `draw` ne crée rien.
+
+Sans l’option, les sources des shaders et la suite des appels GL sont celles de 0.3.10 (empreintes SHA-256 dans `tests/ferro/renderer-ombres-photo.test.mjs`) : l’image ne change pas. WebGPU et Canvas ignorent les nouveaux champs et `precalculerOmbre` y rend `null`. Dans BITUME (Apple M5, Chrome sans fenêtre, séances alternées, médianes), les effets retenus coûtent environ 1 ms par image en Fine (2 880 × 1 514) comme en Moyenne, et la carte lointaine moins d’une milliseconde au chargement. BITUME demande la tuile de 512² et laisse la pénombre PCSS coupée : la tuile de 1 024² fait ramper des dents sous les pièces minces de l’habitacle, et PCSS bouge encore un peu l’image quand le carré du soleil avance. Contrat, mesures et limites : [docs/ombres-0311/](docs/ombres-0311/).
 
 ## Préchauffage des niveaux 0.3.10
 
