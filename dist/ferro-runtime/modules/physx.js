@@ -3,6 +3,7 @@
    beyond maxSubSteps is dropped. No cross-platform bitwise determinism guarantee. */
 (function(G){'use strict';
 var P=null,_foundation=null,_initP=null,_ready=false,_ver='0.0.0',_worlds=new Set(),_qc=0,_allocator=null,_errors=null,_physics=null;
+var _viewOwners=new WeakMap();
 
 async function init(){
   if(_initP)return _initP;
@@ -34,6 +35,27 @@ function _unit(q,n='quaternion'){_vf(q,n,4);if(Math.abs(Math.hypot(...q)-1)>1e-5
 function _set(v,a){v.set_x(a[0]);v.set_y(a[1]);v.set_z(a[2]);return v;}
 function _uint(value,name){if(!Number.isInteger(value)||value<0||value>0xFFFFFFFF)throw new RangeError(name);}
 
+// WebIDL caches wrappers by native address. Releasing native memory does not
+// evict those JS wrappers. Borrowed views must never be destroyed: keep their
+// cache entries only while a live world uses them. Some getters share one
+// native scratch address across worlds, so their owners are reference-counted.
+function _forget(view){
+  if(!view?.ptr||!view.__class__||_viewOwners.get(view)?.size)return;
+  const cache=P.getCache(view.__class__);if(cache[view.ptr]===view)delete cache[view.ptr];
+}
+function _view(w,view){
+  if(!view?.ptr||w._views.has(view))return view;
+  w._views.add(view);let at=w._viewPointers.get(view.ptr);if(!at)w._viewPointers.set(view.ptr,at=new Set());at.add(view);
+  let owners=_viewOwners.get(view);if(!owners)_viewOwners.set(view,owners=new Set());owners.add(w);return view;
+}
+function _releaseViews(w,pointer){
+  const views=pointer===undefined?w._views:w._viewPointers.get(pointer);if(!views)return;
+  for(const view of views){
+    _viewOwners.get(view)?.delete(w);w._views.delete(view);_forget(view);
+  }
+  if(pointer===undefined)w._viewPointers.clear();else w._viewPointers.delete(pointer);
+}
+function _release(value){value.release();_forget(value);}
 function _alive(w){if(w._disposed)throw new Error('FPhysX: disposed world');}
 function _options(o={}){
   if(!['static','dynamic','kinematic'].includes(o.type??'dynamic'))throw new TypeError('body type');
@@ -55,8 +77,8 @@ function _box(ob){
 function dispose(){
   if(_worlds.size)throw new Error('FPhysX: dispose worlds first');
   if(!_ready)return;
-  _physics.release();_foundation.release();P.destroy(_allocator);P.destroy(_errors);
-  _physics=_foundation=_allocator=_errors=P=null;_ready=false;_initP=null;
+  _release(_physics);_release(_foundation);P.destroy(_allocator);P.destroy(_errors);
+  _physics=_foundation=_allocator=_errors=P=null;_ready=false;_initP=null;_viewOwners=new WeakMap();
 }
 
 function _shader(contacts=false){
@@ -72,31 +94,31 @@ function _shader(contacts=false){
   return s;
 }
 
-function _mass(actor,o){
+function _mass(w,actor,o){
   var com=o.centerOfMass?_v3(...o.centerOfMass):null;
   try{var ok=com?P.PxRigidBodyExt.prototype.setMassAndUpdateInertia(actor,o.mass??1,com):P.PxRigidBodyExt.prototype.setMassAndUpdateInertia(actor,o.mass??1);if(!ok)throw new Error('FPhysX: mass/inertia configuration failed');}
   finally{if(com)P.destroy(com);}
   if(o.inertia){
     // An explicit diagonal is expressed in chassis-local axes about the COM,
     // not the principal-axis rotation inferred from asymmetric collision shapes.
-    var p=actor.getCMassLocalPose().get_p(),frame=_pose(p.get_x(),p.get_y(),p.get_z()),inertia=_v3(...o.inertia);
+    var p=_view(w,_view(w,actor.getCMassLocalPose()).get_p()),frame=_pose(p.get_x(),p.get_y(),p.get_z()),inertia=_v3(...o.inertia);
     try{actor.setCMassLocalPose(frame);actor.setMassSpaceInertiaTensor(inertia);}finally{P.destroy(inertia);P.destroy(frame);}
   }
 }
 function _convexPart(vertices){
-  const owned=[];let mesh=null,geometry=null;
+  const owned=[],views=[];let mesh=null,geometry=null;
   try{
     const points=new P.PxArray_PxVec3(vertices.length/3);owned.push(points);const v=_v3(0,0,0);owned.push(v);
     for(let i=0;i<vertices.length;i+=3){v.set_x(vertices[i]);v.set_y(vertices[i+1]);v.set_z(vertices[i+2]);points.set(i/3,v);}
-    const desc=new P.PxConvexMeshDesc();owned.push(desc);desc.get_points().set_count(vertices.length/3);desc.get_points().set_stride(12);desc.get_points().set_data(points.begin());
+    const desc=new P.PxConvexMeshDesc();owned.push(desc);const data=desc.get_points(),begin=points.begin();views.push(data,begin);data.set_count(vertices.length/3);data.set_stride(12);data.set_data(begin);
     const flags=new P.PxConvexFlags(P.PxConvexFlagEnum.eCOMPUTE_CONVEX);owned.push(flags);desc.set_flags(flags);
     const scale=new P.PxTolerancesScale();owned.push(scale);const params=new P.PxCookingParams(scale);owned.push(params);
     mesh=P.PxTopLevelFunctions.prototype.CreateConvexMesh(params,desc);
     if(!mesh?.ptr)throw new Error('FPhysX: convex mesh cooking failed');
     geometry=new P.PxConvexMeshGeometry(mesh);return {geometry,mesh};
-  }finally{if(!geometry&&mesh?.ptr)mesh.release();for(let i=owned.length-1;i>=0;i--)P.destroy(owned[i]);}
+  }finally{if(!geometry&&mesh?.ptr)_release(mesh);for(let i=owned.length-1;i>=0;i--)P.destroy(owned[i]);for(const view of views)_forget(view);}
 }
-function _releaseParts(parts){for(const part of parts){P.destroy(part.geometry);if(part.mesh)part.mesh.release();}}
+function _releaseParts(parts){for(const part of parts){P.destroy(part.geometry);if(part.mesh)_release(part.mesh);}}
 function _addShapes(w,pos,parts,o){
   var type=o.type??'dynamic',pose=null,actor=null,shapes=[];
   try{
@@ -109,14 +131,14 @@ function _addShapes(w,pos,parts,o){
       const options=part.options||o,fr=options.friction??.6,re=options.restitution??0;
       var mat=w._physics.createMaterial(fr,fr,re),sf=null,shape=null;
       try{sf=new P.PxShapeFlags(P.PxShapeFlagEnum.eSIMULATION_SHAPE|P.PxShapeFlagEnum.eSCENE_QUERY_SHAPE);shape=w._physics.createShape(part.geometry,mat,true,sf);}
-      finally{if(sf)P.destroy(sf);mat.release();}
+      finally{if(sf)P.destroy(sf);_release(mat);}
       if(!shape?.ptr)throw new Error('FPhysX: shape creation failed');shapes.push(shape);
       const fd=new P.PxFilterData(options.group??0xFFFFFFFF,options.mask??0xFFFFFFFF,0,0);
       try{shape.setSimulationFilterData(fd);fd.set_word0(options.queryGroup??options.group??0xFFFFFFFF);fd.set_word1(0);shape.setQueryFilterData(fd);}finally{P.destroy(fd);}
       if(part.pose){const local=_pose(...part.pose);try{shape.setLocalPose(local);}finally{P.destroy(local);}}
       if(actor.attachShape(shape)===false)throw new Error('FPhysX: shape attachment failed');
     }
-    if(type==='dynamic')_mass(actor,o);
+    if(type==='dynamic')_mass(w,actor,o);
     if(type!=='static'){
       if(o.linearDamping!==undefined)actor.setLinearDamping(o.linearDamping);
       if(o.angularDamping!==undefined)actor.setAngularDamping(o.angularDamping);
@@ -124,7 +146,7 @@ function _addShapes(w,pos,parts,o){
     }
     w._scene.addActor(actor);var id=w._nextId++;
     w._bodies.set(id,{actor,shape:shapes[0],shapes,type});w._actorIds.set(actor.ptr,id);return id;
-  }catch(error){if(actor?.ptr)actor.release();for(const shape of shapes)shape.release();throw error;}
+  }catch(error){if(actor?.ptr){_releaseViews(w,actor.ptr);_release(actor);}for(const shape of shapes)_release(shape);throw error;}
   finally{if(pose)P.destroy(pose);_releaseParts(parts);}
 }
 function _addBody(w,pos,geom,o){return _addShapes(w,pos,[{geometry:geom}],o);}
@@ -138,15 +160,15 @@ function _contacts(w,capacity){
     try{
       // Callback arguments and getters are borrowed native views. Copy scalars
       // immediately; never destroy these views or retain their pointers.
-      const h=typeof header==='number'?P.wrapPointer(header,P.PxContactPairHeader):header;
-      const p=typeof pairs==='number'?P.wrapPointer(pairs,P.PxContactPair):pairs;
-      const a=w._actorIds.get(h.get_actors(0).ptr)||0,b=w._actorIds.get(h.get_actors(1).ptr)||0;
+      const h=_view(w,typeof header==='number'?P.wrapPointer(header,P.PxContactPairHeader):header);
+      const p=_view(w,typeof pairs==='number'?P.wrapPointer(pairs,P.PxContactPair):pairs);
+      const a=w._actorIds.get(_view(w,h.get_actors(0)).ptr)||0,b=w._actorIds.get(_view(w,h.get_actors(1)).ptr)||0;
       for(let i=0;i<count;i++){
-        const pair=P.NativeArrayHelpers.prototype.getContactPairAt(p,i),remaining=capacity-state.count;
+        const pair=_view(w,P.NativeArrayHelpers.prototype.getContactPairAt(p,i)),remaining=capacity-state.count;
         if(remaining<=0){state.dropped+=pair.get_contactCount();continue;}
-        const n=pair.extractContacts(buffer.begin(),remaining);state.dropped+=Math.max(0,pair.get_contactCount()-n);
+        const n=pair.extractContacts(_view(w,buffer.begin()),remaining);state.dropped+=Math.max(0,pair.get_contactCount()-n);
         for(let k=0;k<n;k++){
-          const contact=buffer.get(k),at=contact.get_position(),normal=contact.get_normal(),imp=contact.get_impulse(),out=state.points[state.count++];
+          const contact=_view(w,buffer.get(k)),at=_view(w,contact.get_position()),normal=_view(w,contact.get_normal()),imp=_view(w,contact.get_impulse()),out=state.points[state.count++];
           out.a=a;out.b=b;out.x=at.get_x();out.y=at.get_y();out.z=at.get_z();out.nx=normal.get_x();out.ny=normal.get_y();out.nz=normal.get_z();
           out.ix=imp.get_x();out.iy=imp.get_y();out.iz=imp.get_z();out.separation=contact.get_separation();
         }
@@ -171,8 +193,8 @@ function createWorld(opts){
   var sceneFlags=sd.get_flags();sceneFlags.raise(P.PxSceneFlagEnum.eENABLE_CCD);sd.set_flags(sceneFlags);
   sd.set_ccdMaxPasses(ccdP);
   var sh=_shader(opts.contacts===true);P.setupPassThroughFilterShader(sd,sh);
-  var scene=physics.createScene(sd);P.destroy(sd);P.destroy(scale);
-  var w={_physics:physics,_scene:scene,_shader:sh,_dispatcher:dispatcher,_bodies:new Map(),_actorIds:new Map(),_statics:[],_nextId:1,
+  var scene=physics.createScene(sd);P.destroy(sd);P.destroy(scale);_forget(sceneFlags);
+  var w={_physics:physics,_scene:scene,_shader:sh,_dispatcher:dispatcher,_bodies:new Map(),_actorIds:new Map(),_views:new Set(),_viewPointers:new Map(),_statics:[],_nextId:1,
     _fixedStep:fs,_maxSub:maxSub,_acc:0,_disposed:false,
     contacts:{enabled:false,count:0,dropped:0,error:null,points:[]},
     addBox:function(pos,half,o){_alive(this);o=_options(o);_vf(pos,'pos');_vf(half,'half');
@@ -184,7 +206,7 @@ function createWorld(opts){
       if(!Number.isFinite(r)||r<=0)throw new RangeError('r>0');
       if(!Number.isFinite(th)||th<=2*r)throw new RangeError('th>2r');
       var hh=(th-2*r)/2,id=_addBody(this,pos,new P.PxCapsuleGeometry(r,hh),o||{});
-      var lp=_rotZ(Math.PI/2);this._bodies.get(id).shape.setLocalPose(lp);P.destroy(lp);var e=this._bodies.get(id);if(e.type==='dynamic')_mass(e.actor,o);return id;},
+      var lp=_rotZ(Math.PI/2);this._bodies.get(id).shape.setLocalPose(lp);P.destroy(lp);var e=this._bodies.get(id);if(e.type==='dynamic')_mass(this,e.actor,o);return id;},
     addCompound:function(pos,shapes,o){
       _alive(this);o=_options(o);_vf(pos,'pos');if(!Array.isArray(shapes)||!shapes.length)throw new TypeError('compound shapes');
       const specs=shapes.map(s=>{
@@ -207,28 +229,29 @@ function createWorld(opts){
       if(!vertices||!Number.isInteger(vertices.length)||vertices.length<9||vertices.length%3)throw new RangeError('triangle vertices xyz');_vf(vertices,'vertices',vertices.length);
       if(!(Array.isArray(indices)||ArrayBuffer.isView(indices))||!Number.isInteger(indices.length)||indices.length<3||indices.length%3)throw new RangeError('triangle indices');
       for(const i of indices)if(!Number.isInteger(i)||i<0||i>=vertices.length/3)throw new RangeError('triangle index');
-      const owned=[];let mesh=null;
+      const owned=[],views=[];let mesh=null;
       try{
         const points=new P.PxArray_PxVec3(vertices.length/3);owned.push(points);const triangles=new P.PxArray_PxU32(indices.length);owned.push(triangles);
         const v=_v3(0,0,0);owned.push(v);
         for(let i=0;i<vertices.length;i+=3){v.set_x(vertices[i]);v.set_y(vertices[i+1]);v.set_z(vertices[i+2]);points.set(i/3,v);}
         for(let i=0;i<indices.length;i++)triangles.set(i,indices[i]);
         const desc=new P.PxTriangleMeshDesc();owned.push(desc);
-        desc.get_points().set_count(vertices.length/3);desc.get_points().set_stride(12);desc.get_points().set_data(points.begin());
-        desc.get_triangles().set_count(indices.length/3);desc.get_triangles().set_stride(12);desc.get_triangles().set_data(triangles.begin());
+        const pointData=desc.get_points(),triangleData=desc.get_triangles(),pointBegin=points.begin(),triangleBegin=triangles.begin();views.push(pointData,triangleData,pointBegin,triangleBegin);
+        pointData.set_count(vertices.length/3);pointData.set_stride(12);pointData.set_data(pointBegin);
+        triangleData.set_count(indices.length/3);triangleData.set_stride(12);triangleData.set_data(triangleBegin);
         if(!desc.isValid())throw new Error('FPhysX: invalid triangle mesh description');
         const scale=new P.PxTolerancesScale();owned.push(scale);const params=new P.PxCookingParams(scale);owned.push(params);params.set_suppressTriangleMeshRemapTable(false);
         mesh=P.PxTopLevelFunctions.prototype.CreateTriangleMesh(params,desc);
         if(!mesh?.ptr)throw new Error('FPhysX: triangle mesh cooking failed');
         // Cooking can reorder or discard triangles. Hosts attach surface data
         // to their input faces, so queries must return those original indices.
-        const mapping=mesh.getTrianglesRemap(),faceRemap=new Uint32Array(mesh.getNbTriangles());
+        const mapping=mesh.getTrianglesRemap(),faceRemap=new Uint32Array(mesh.getNbTriangles());views.push(mapping);
         for(let i=0;i<faceRemap.length;i++)faceRemap[i]=mapping?.ptr?P.NativeArrayHelpers.prototype.getU32At(mapping,i):i;
         const id=_addBody(this,pos,new P.PxTriangleMeshGeometry(mesh),o);this._bodies.get(id).faceRemap=faceRemap;return id;
-      }finally{if(mesh?.ptr)mesh.release();for(let i=owned.length-1;i>=0;i--)P.destroy(owned[i]);}
+      }finally{if(mesh?.ptr)_release(mesh);for(let i=owned.length-1;i>=0;i--)P.destroy(owned[i]);for(const view of views)_forget(view);}
     },
     remove:function(id){var e=this._bodies.get(id);if(!e)return;
-      this._actorIds.delete(e.actor.ptr);this._scene.removeActor(e.actor,true);e.actor.release();for(const shape of e.shapes)shape.release();this._bodies.delete(id);},
+      this._actorIds.delete(e.actor.ptr);this._scene.removeActor(e.actor,true);_releaseViews(this,e.actor.ptr);_release(e.actor);for(const shape of e.shapes)_release(shape);this._bodies.delete(id);},
     step:function(dt){if(this._disposed)throw new Error('FPhysX: disposed world');
       if(!Number.isFinite(dt)||dt<0)throw new RangeError('dt>=0');if(dt===0)return false;
       this._acc+=dt;var n=0,ok=false;
@@ -238,12 +261,12 @@ function createWorld(opts){
         this._acc-=this._fixedStep;ok=true;n++;if(this.contacts.error)throw new Error('FPhysX contact callback: '+this.contacts.error);}
       if(n>=this._maxSub)this._acc%=this._fixedStep;return ok;},
     readPose:function(id,out=[]){_alive(this);var e=this._bodies.get(id);if(!e)return null;
-      var t=e.actor.getGlobalPose(),p=t.get_p(),q=t.get_q();
+      var t=_view(this,e.actor.getGlobalPose()),p=_view(this,t.get_p()),q=_view(this,t.get_q());
       out[0]=p.get_x();out[1]=p.get_y();out[2]=p.get_z();out[3]=q.get_x();out[4]=q.get_y();out[5]=q.get_z();out[6]=q.get_w();return out;},
     readVelocity:function(id,out=[]){_alive(this);var e=this._bodies.get(id);if(!e||e.type==='static')return null;
-      var v=e.actor.getLinearVelocity();out[0]=v.get_x();out[1]=v.get_y();out[2]=v.get_z();return out;},
+      var v=_view(this,e.actor.getLinearVelocity());out[0]=v.get_x();out[1]=v.get_y();out[2]=v.get_z();return out;},
     readAngularVelocity:function(id,out=[]){_alive(this);var e=this._bodies.get(id);if(!e||e.type==='static')return null;
-      var v=e.actor.getAngularVelocity();out[0]=v.get_x();out[1]=v.get_y();out[2]=v.get_z();return out;},
+      var v=_view(this,e.actor.getAngularVelocity());out[0]=v.get_x();out[1]=v.get_y();out[2]=v.get_z();return out;},
     force:function(id,force,point){_alive(this);var e=this._bodies.get(id);if(!e||e.type!=='dynamic')return;
       _vf(force,'force');if(point!==undefined)_vf(point,'force point');const v=_set(this._scratch.vector,force);
       if(point===undefined)e.actor.addForce(v,P.PxForceModeEnum.eFORCE,true);
@@ -266,15 +289,15 @@ function createWorld(opts){
       const mask=options.mask??0xFFFFFFFF;_uint(mask,'ray mask');const length=Math.hypot(...direction);if(length<1e-12)throw new RangeError('ray direction nonzero');
       out.hit=false;out.distance=Infinity;out.fraction=1;out.x=out.y=out.z=out.nx=out.ny=out.nz=0;out.body=0;out.faceIndex=-1;if(mask===0)return out;
       const s=this._scratch;_set(s.rayOrigin,from);s.rayDirection.set_x(direction[0]/length);s.rayDirection.set_y(direction[1]/length);s.rayDirection.set_z(direction[2]/length);
-      s.rayFilter.get_data().set_word0(mask);s.rayFilter.set_flags(options.staticOnly===false?s.queryAll:s.queryStatic);s.rayResult.clear();
+      _view(this,s.rayFilter.get_data()).set_word0(mask);s.rayFilter.set_flags(options.staticOnly===false?s.queryAll:s.queryStatic);s.rayResult.clear();
       this._scene.raycast(s.rayOrigin,s.rayDirection,distance,s.rayResult,s.hitFlags,s.rayFilter);_qc++;
       // The binding reports touches, even without a custom callback. Its growing
       // result retains capacity; choose the nearest from ALL hits, never 10 only.
       const count=s.rayResult.getNbAnyHits();
       for(let i=0;i<count;i++){
-        const hit=s.rayResult.getAnyHit(i),d=hit.get_distance();if(d>=out.distance)continue;
-        out.hit=true;out.distance=d;out.fraction=d/distance;const p=hit.get_position();out.x=p.get_x();out.y=p.get_y();out.z=p.get_z();
-        const n=hit.get_normal();out.nx=n.get_x();out.ny=n.get_y();out.nz=n.get_z();out.body=this._actorIds.get(hit.get_actor().ptr)||0;
+        const hit=_view(this,s.rayResult.getAnyHit(i)),d=hit.get_distance();if(d>=out.distance)continue;
+        out.hit=true;out.distance=d;out.fraction=d/distance;const p=_view(this,hit.get_position());out.x=p.get_x();out.y=p.get_y();out.z=p.get_z();
+        const n=_view(this,hit.get_normal());out.nx=n.get_x();out.ny=n.get_y();out.nz=n.get_z();out.body=this._actorIds.get(_view(this,hit.get_actor()).ptr)||0;
         const face=hit.get_faceIndex(),map=this._bodies.get(out.body)?.faceRemap;out.faceIndex=face===0xFFFFFFFF?-1:map?map[face]:face;
       }
       return out;
@@ -283,26 +306,26 @@ function createWorld(opts){
       _vf(pose,'pose',7);if(Math.abs(Math.hypot(...pose.slice(3))-1)>1e-5)throw new RangeError('unit quaternion');var t=_pose(pose[0],pose[1],pose[2],pose[3],pose[4],pose[5],pose[6]);
       e.actor.setKinematicTarget(t);P.destroy(t);},
     setStatics:function(list){_alive(this);if(!Array.isArray(list))throw new TypeError('statics array');list=list.map(_box);
-      for(var i=0;i<this._statics.length;i++){this._scene.removeActor(this._statics[i],true);this._statics[i].release();}
+      for(var i=0;i<this._statics.length;i++){this._scene.removeActor(this._statics[i],true);_releaseViews(this,this._statics[i].ptr);_release(this._statics[i]);}
       this._statics=[];if(!list||!list.length)return;
       for(var j=0;j<list.length;j++){var s=list[j];_vf(s.center,'sc');_vf(s.half,'sh');
         if(s.half[0]<=0||s.half[1]<=0||s.half[2]<=0)throw new RangeError('sh>0');
         var g=new P.PxBoxGeometry(s.half[0],s.half[1],s.half[2]);
         var m=this._physics.createMaterial(0.5,0.5,0);
         var sf=new P.PxShapeFlags(P.PxShapeFlagEnum.eSIMULATION_SHAPE|P.PxShapeFlagEnum.eSCENE_QUERY_SHAPE);
-        var shp=this._physics.createShape(g,m,true,sf);P.destroy(sf);P.destroy(g);m.release();
+        var shp=this._physics.createShape(g,m,true,sf);P.destroy(sf);P.destroy(g);_release(m);
         var fd=new P.PxFilterData(0xFFFFFFFF,0xFFFFFFFF,0,0);shp.setSimulationFilterData(fd);fd.set_word1(0);shp.setQueryFilterData(fd);P.destroy(fd);
         var po=_pose(s.center[0],s.center[1],s.center[2]);
         var ac=this._physics.createRigidStatic(po);P.destroy(po);
-        ac.attachShape(shp);shp.release();this._scene.addActor(ac);this._statics.push(ac);}},
+        ac.attachShape(shp);_release(shp);this._scene.addActor(ac);this._statics.push(ac);}},
     dispose:function(){if(this._disposed)return;this._disposed=true;
       var ids=Array.from(this._bodies.keys());for(var i=0;i<ids.length;i++)this.remove(ids[i]);
       this._bodies.clear();
-      for(var j=0;j<this._statics.length;j++){this._scene.removeActor(this._statics[j],true);this._statics[j].release();}
-      this._statics=[];this._scene.release();
+      for(var j=0;j<this._statics.length;j++){this._scene.removeActor(this._statics[j],true);_releaseViews(this,this._statics[j].ptr);_release(this._statics[j]);}
+      this._statics=[];_release(this._scene);
       if(this._contactCallback)P.destroy(this._contactCallback);if(this._contactBuffer)P.destroy(this._contactBuffer);
       if(this._scratch)for(const value of Object.values(this._scratch))P.destroy(value);
-      this._actorIds.clear();P.destroy(this._dispatcher);P.destroy(this._shader);_worlds.delete(this);}
+      _releaseViews(this);this._actorIds.clear();P.destroy(this._dispatcher);P.destroy(this._shader);_worlds.delete(this);}
   };
   const queryStatic=new P.PxQueryFlags(P.PxQueryFlagEnum.eSTATIC),queryAll=new P.PxQueryFlags(P.PxQueryFlagEnum.eSTATIC|P.PxQueryFlagEnum.eDYNAMIC);
   const filter=new P.PxFilterData(0xFFFFFFFF,0,0,0),rayFilter=new P.PxQueryFilterData(filter,queryStatic);P.destroy(filter);

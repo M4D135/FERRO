@@ -1,0 +1,1 @@
+PASS: native selection, explicit GL, initialization failures, activation handoff, one-shot recovery and late cleanup.

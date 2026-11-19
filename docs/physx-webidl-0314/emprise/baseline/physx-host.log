@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "ferro": "0.3.13",
+  "runtime": "5.12.0",
+  "capsuleCentreY": 0.9000002145767212,
+  "ccdCentreX": -0.11000001430511475,
+  "clampedX": -0.251,
+  "nativeSweeps": 1,
+  "otherWorldSurvivesDisposal": true,
+  "scope": "Installed modules and real embedded WASM; no city/game scene, browser or GPU measurement"
+}

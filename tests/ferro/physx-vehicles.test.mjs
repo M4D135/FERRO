@@ -161,6 +161,39 @@ test('reusable pose/velocity outputs and hot-path native temporaries stay bounde
  }finally{w.dispose();}
 });
 
+test('borrowed WebIDL caches stay bounded across varied scene teardown, contacts and cooking',()=>{
+ const classes=['PxVec3','PxTransform','PxQuat','PxRaycastHit','PxBoundedData','PxTriangleMesh','PxContactPair','PxContactPairHeader','PxContactPairPoint','PxRigidDynamic','PxRigidStatic','PxRigidActor','PxActor','PxShape','PxMaterial','PxScene','PxFilterData'];
+ const counts=()=>Object.fromEntries(classes.map(name=>[name,Object.keys(P.getCache(P[name])).length]));
+ const before=counts();
+ for(let round=0;round<72;round++){
+  const w=F.createWorld({contacts:true,fixedStep:1/120,maxSubSteps:1});
+  try{
+   w.addTriangleMesh([-5,0,-5,5,0,-5,-5,0,5,5,0,5],[0,2,1,1,2,3],{group:1});
+   const ids=[];for(let i=0;i<1+round%12;i++)ids.push(w.addBox([i*.1,2+i,0],[.4,.4,.4],body));
+   for(let step=0;step<100;step++){
+    w.step(1/120);w.raycast([0,10,0],[0,-1,0],20,{staticOnly:false});
+    for(const id of ids){w.readPose(id);w.readVelocity(id);w.readAngularVelocity(id);}
+   }
+  }finally{w.dispose();}
+  if((round+1)%24===0){const after=counts();for(const name of classes)assert(after[name]<=before[name],`${name} kept dead native wrappers: ${before[name]} -> ${after[name]}`);}
+ }
+});
+
+test('disposing one scene preserves shared borrowed wrappers still used by another',()=>{
+ const first=F.createWorld(quiet),second=F.createWorld(quiet);
+ try{
+  const a=first.addBox([1,2,3],[.4,.4,.4],body),b=second.addBox([4,5,6],[.4,.4,.4],body);
+  first.readPose(a);second.readPose(b);
+  // The binding's by-value transform getter borrows a native scratch view
+  // shared across calls. Its wrapper is still live for the second world.
+  const shared=second._bodies.get(b).actor.getGlobalPose(),cache=P.getCache(P.PxTransform),pointer=shared.ptr;
+  assert.equal(cache[pointer],shared);first.dispose();assert.equal(cache[pointer],shared);
+  assert.deepEqual([...second.readPose(b)],[4,5,6,0,0,0,1]);
+  second.force(b,[120,0,0]);second.step(1/120);assert(second.readVelocity(b)[0]>.9);
+  second.dispose();assert.notEqual(cache[pointer],shared,'last owner must evict the borrowed wrapper, without destroying native scratch storage');
+ }finally{first.dispose();second.dispose();}
+});
+
 test('invalid geometry/configuration fails explicitly, while existing APIs remain usable',()=>{
  const w=F.createWorld(quiet);
  try{
