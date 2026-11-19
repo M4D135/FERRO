@@ -1,0 +1,45 @@
+name: Qualification FERRO
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verifier le verrou et construire la distribution
+        run: python3 tools/build.py
+      - name: Verifier les contrats canoniques
+        run: node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
+      - name: Verifier les modules et les distributions suivies
+        run: git diff --exit-code -- src/ferro FERRO.lock.json dist
+      - name: Verifier la reproductibilite de l'archive
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, subprocess, sys
+          version = json.loads(pathlib.Path('FERRO.json').read_text())['version']
+          archive = pathlib.Path('dist') / ('FERRO-' + version + '.zip')
+          before = hashlib.sha256(archive.read_bytes()).hexdigest()
+          subprocess.run([sys.executable, 'tools/build.py'], check=True)
+          after = hashlib.sha256(archive.read_bytes()).hexdigest()
+          assert before == after, 'Archive non reproductible'
+          print('Archive reproductible :', version, after)
+          PY

@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.14**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.15**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -13,7 +13,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.14.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.15.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py
@@ -44,6 +44,18 @@ Les preuves de qualification de la version déployée restent dans [docs/ferro-r
 Un TODO physique historique subsiste : le glissement d'un cube après basculement. Les fonctions avancées de ciel, reflets locaux et surface native utilisent WebGL2 ; leur parité WebGPU n'est pas annoncée.
 
 Voir [l'architecture et les API](docs/FERRO-UNIFIED.md) et [la génération des shaders](tools/webgpu-compiler/README.md).
+
+## Cuir et tissu procéduraux 0.3.15
+
+Deux recettes opt-in enrichissent les petits objets : `fineLeather` (28) et `wovenFabric` (29).
+Pores irréguliers, fil fin, rugosité et microrelief sont calculés dans le repère de chaque objet, avec
+filtrage du détail sous-pixel. Aucun fichier de texture, nouvelle passe ou changement de géométrie.
+Les anciens IDs conservent leurs chemins de rendu ; le fragment WGSL est régénéré depuis le GLSL canonique.
+
+La qualification comprend les contrats du moteur, des sondes EGL réelles, la comparaison ciblée
+d'EMPRISE et l'adaptateur cockpit BITUME. Les limites de scène navigateur et de mesure matérielle restent
+explicites dans [la notice 0.3.15](docs/upholstery-0315/README.md). La CI vérifie désormais le verrou,
+la distribution reproductible et la suite Node canonique pour chaque PR.
 
 ## Vues PhysX et scènes successives 0.3.14
 
