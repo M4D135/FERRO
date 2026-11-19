@@ -1,0 +1,113 @@
+TAP version 13
+# \# photoTuile, octets par image : 0.0 (avant correction : 7184.0)
+# Subtest: without ombresPhoto, corrected SSR and opt-in soil shaders are stable and GL calls still equal 0.3.10 for every host
+ok 1 - without ombresPhoto, corrected SSR and opt-in soil shaders are stable and GL calls still equal 0.3.10 for every host
+  ---
+  duration_ms: 573.683571
+  type: 'test'
+  ...
+# Subtest: with ombresPhoto, the world shader gains the four effects once each and the original shadow() stays intact
+ok 2 - with ombresPhoto, the world shader gains the four effects once each and the original shadow() stays intact
+  ---
+  duration_ms: 14.764625
+  type: 'test'
+  ...
+# Subtest: the shadow tile and comparison resources are created with the context, never while drawing
+ok 3 - the shadow tile and comparison resources are created with the context, never while drawing
+  ---
+  duration_ms: 20.562013
+  type: 'test'
+  ...
+# Subtest: fx.ombreProche moves the filmed car out of the sun pass and into the tile; the colour pass keeps every piece and the same calls
+ok 4 - fx.ombreProche moves the filmed car out of the sun pass and into the tile; the colour pass keeps every piece and the same calls
+  ---
+  duration_ms: 14.723124
+  type: 'test'
+  ...
+# Subtest: a host crowd (fx.foule) keeps its own textures on units 8 to 10: no comparison sampler during its calls, the option takes its units back after
+ok 5 - a host crowd (fx.foule) keeps its own textures on units 8 to 10: no comparison sampler during its calls, the option takes its units back after
+  ---
+  duration_ms: 12.5835
+  type: 'test'
+  ...
+# Subtest: fx.contacts sends at most six cars of 24 floats with their settings; zero cars switch the term off
+ok 6 - fx.contacts sends at most six cars of 24 floats with their settings; zero cars switch the term off
+  ---
+  duration_ms: 12.259433
+  type: 'test'
+  ...
+# Subtest: ombresPhoto.pcss false compiles the world shader without the PCSS block; fx.penombre pcss then gives the weather floor
+ok 7 - ombresPhoto.pcss false compiles the world shader without the PCSS block; fx.penombre pcss then gives the weather floor
+  ---
+  duration_ms: 23.792515
+  type: 'test'
+  ...
+# Subtest: fx.contacts sends one sphere that holds the reach of every car, so the shader skips the loop outside it
+ok 8 - fx.contacts sends one sphere that holds the reach of every car, so the shader skips the loop outside it
+  ---
+  duration_ms: 10.172509
+  type: 'test'
+  ...
+# Subtest: the tile partition reuses its two arrays: photoTuile allocates nothing per frame, unlike length=0 then push
+ok 9 - the tile partition reuses its two arrays: photoTuile allocates nothing per frame, unlike length=0 then push
+  ---
+  duration_ms: 26359.456339
+  type: 'test'
+  ...
+# Subtest: fx.penombre: PCSS in full-atlas sun only, the weather floor alone in meteo, nothing without shadows
+ok 10 - fx.penombre: PCSS in full-atlas sun only, the weather floor alone in meteo, nothing without shadows
+  ---
+  duration_ms: 19.00408
+  type: 'test'
+  ...
+# Subtest: precalculerOmbre draws shadow-casting lots once (far versions), reuses its target, and is invalidated or replayed
+ok 11 - precalculerOmbre draws shadow-casting lots once (far versions), reuses its target, and is invalidated or replayed
+  ---
+  duration_ms: 21.903379
+  type: 'test'
+  ...
+# Subtest: prewarm renders the shadow tile with a witness piece, and the race then creates nothing
+ok 12 - prewarm renders the shadow tile with a witness piece, and the race then creates nothing
+  ---
+  duration_ms: 83.220162
+  type: 'test'
+  ...
+# Subtest: precalculerOmbre without a centre fits the shadow-casting lots in the sun frame; the same lot objects keep the map
+ok 13 - precalculerOmbre without a centre fits the shadow-casting lots in the sun frame; the same lot objects keep the map
+  ---
+  duration_ms: 13.487654
+  type: 'test'
+  ...
+# Subtest: optional surfaces retain their original family and indoor/outdoor policy
+ok 14 - optional surfaces retain their original family and indoor/outdoor policy
+  ---
+  duration_ms: 2.754848
+  type: 'test'
+  ...
+# Subtest: mixed surface recipes remain instanced in one primitive batch and preserve their tints
+ok 15 - mixed surface recipes remain instanced in one primitive batch and preserve their tints
+  ---
+  duration_ms: 1.157048
+  type: 'test'
+  ...
+# Subtest: opt-in lot detail keeps the same projected size across FOV and resolution
+ok 16 - opt-in lot detail keeps the same projected size across FOV and resolution
+  ---
+  duration_ms: 0.714172
+  type: 'test'
+  ...
+# Subtest: ordinary lots preserve their thresholds and separate camera queries do not leak state
+ok 17 - ordinary lots preserve their thresholds and separate camera queries do not leak state
+  ---
+  duration_ms: 0.560342
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 27460.848338

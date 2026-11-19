@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.12**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.13**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -13,7 +13,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.12.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.13.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py
@@ -44,6 +44,14 @@ Les preuves de qualification de la version déployée restent dans [docs/ferro-r
 Un TODO physique historique subsiste : le glissement d'un cube après basculement. Les fonctions avancées de ciel, reflets locaux et surface native utilisent WebGL2 ; leur parité WebGPU n'est pas annoncée.
 
 Voir [l'architecture et les API](docs/FERRO-UNIFIED.md) et [la génération des shaders](tools/webgpu-compiler/README.md).
+
+## Contacts PhysX et sols procéduraux 0.3.13
+
+Le wrapper du runtime PhysX WASM expose les maillages statiques, les corps composés de boîtes, sphères et enveloppes convexes, les poses locales des formes, la masse et l'inertie autour du centre de masse. Les forces en un point, couples, vitesses angulaires et contacts sont ceux du solveur natif. Les raycasts filtrent les groupes et rendent l'indice du triangle d'origine malgré le réordonnancement du cooking. Les anciennes API restent disponibles ; les dimensions des voitures, suspensions, pneus et règles de conduite appartiennent aux hôtes. Le runtime PhysX embarqué ne change pas. Contrat et 23 tests sur le vrai WASM : [API PhysX](docs/physx-vehicles/API.md).
+
+La recette explicite `organicSoil` (25) ajoute grain rugueux, petites cavités et brins courts irréguliers, calculés dans le shader sans image ni texture ajoutée. La teinte de l'hôte conserve les biomes et le blanc hivernal ; les détails sont filtrés selon leur taille à l'écran. La grande variation reste lisse pour éviter un aspect de pavage. Les autres matières, l'asphalte et les shaders de reflets gardent leurs chemins existants. Les comparatifs du shader réel sous EGL sont des sondes synthétiques, pas des captures du jeu : [sols procéduraux](docs/sols-proceduraux/README.md).
+
+La suite canonique compte 208 tests réussis, aucun échec et un TODO physique hérité. Le programme WGSL `world` est régénéré et validé avec Naga 30.0.1 verrouillé. EMPRISE est qualifié sur 11 contrôles ciblés : 9 passent et 2 retrouvent leurs échecs déjà présents, avec 88 fichiers JavaScript valides et 34 modules identiques au canon. Son build complet reste bloqué par le blob `city-data.js` indisponible. L'installation BITUME est vérifiée séparément ; aucune performance GPU matérielle n'est déduite du banc logiciel. Provenance, journaux, périmètre et limites : [qualification 0.3.13](docs/physx-sols-0313/README.md).
 
 ## Reflets de flaques 0.3.12
 

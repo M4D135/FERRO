@@ -1,0 +1,14 @@
+{
+  "changedPrograms": [
+    "world"
+  ],
+  "worldVertexUnchanged": true,
+  "uniformLayoutUnchanged": true,
+  "textureLayoutUnchanged": true,
+  "cargoLockUnchanged": true,
+  "sourceSha256": "e3c25710933d620079f765f0f8430402aec9658f334321e23ae63a8075e1bff9",
+  "compilerSha256": "c3a9d9b2501586004514247c99807c124f21130636d269f291bf2213be29a4be",
+  "naga": "30.0.1",
+  "validation": "GLSL compile and WGSL revalidation succeeded via tools/webgpu-shaders.py --only world",
+  "scope": "Offline compilation and validation, no native WebGPU scene executed"
+}

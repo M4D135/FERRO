@@ -1,0 +1,148 @@
+TAP version 13
+# Subtest: 600 kg mass, explicit inertia and centre of mass determine real linear/angular motion
+ok 1 - 600 kg mass, explicit inertia and centre of mass determine real linear/angular motion
+  ---
+  duration_ms: 128.208511
+  type: 'test'
+  ...
+# Subtest: a force at a world point produces the expected torque, without setting velocity or pose
+ok 2 - a force at a world point produces the expected torque, without setting velocity or pose
+  ---
+  duration_ms: 6.008995
+  type: 'test'
+  ...
+# Subtest: oriented static boxes expose their real sloped surface to raycasts
+ok 3 - oriented static boxes expose their real sloped surface to raycasts
+  ---
+  duration_ms: 3.92814
+  type: 'test'
+  ...
+# Subtest: a cooked road triangle mesh supports a dynamic sphere and disappears on removal
+ok 4 - a cooked road triangle mesh supports a dynamic sphere and disappears on removal
+  ---
+  duration_ms: 28.986947
+  type: 'test'
+  ...
+# Subtest: mesh instance position/quaternion are preserved without changing its source vertices
+ok 5 - mesh instance position/quaternion are preserved without changing its source vertices
+  ---
+  duration_ms: 2.405713
+  type: 'test'
+  ...
+# Subtest: cooked raycast faceIndex maps back to input triangles after reordering and removal
+ok 6 - cooked raycast faceIndex maps back to input triangles after reordering and removal
+  ---
+  duration_ms: 10.456225
+  type: 'test'
+  ...
+# Subtest: suspension rays filter ground, exclude dynamic self and find the nearest beyond ten touches
+ok 7 - suspension rays filter ground, exclude dynamic self and find the nearest beyond ten touches
+  ---
+  duration_ms: 6.776097
+  type: 'test'
+  ...
+# Subtest: compound wheel shapes collide and local suspension pose changes do not teleport the chassis
+ok 8 - compound wheel shapes collide and local suspension pose changes do not teleport the chassis
+  ---
+  duration_ms: 2.813706
+  type: 'test'
+  ...
+# Subtest: offset wheel-to-wheel contact generates real vertical impulse and movement
+ok 9 - offset wheel-to-wheel contact generates real vertical impulse and movement
+  ---
+  duration_ms: 9.224524
+  type: 'test'
+  ...
+# Subtest: cooked cylindrical convex wheels preserve width and produce native wheel-to-wheel lift
+ok 10 - cooked cylindrical convex wheels preserve width and produce native wheel-to-wheel lift
+  ---
+  duration_ms: 16.254092
+  type: 'test'
+  ...
+# Subtest: native contact normals point b to a and impulses act on a, with bounded reusable output
+ok 11 - native contact normals point b to a and impulses act on a, with bounded reusable output
+  ---
+  duration_ms: 14.942252
+  type: 'test'
+  ...
+# Subtest: a fast CCD impact exposes its real native impulse without tunnelling
+ok 12 - a fast CCD impact exposes its real native impulse without tunnelling
+  ---
+  duration_ms: 3.571785
+  type: 'test'
+  ...
+# Subtest: reusable pose/velocity outputs and hot-path native temporaries stay bounded
+ok 13 - reusable pose/velocity outputs and hot-path native temporaries stay bounded
+  ---
+  duration_ms: 68.673267
+  type: 'test'
+  ...
+# Subtest: invalid geometry/configuration fails explicitly, while existing APIs remain usable
+ok 14 - invalid geometry/configuration fails explicitly, while existing APIs remain usable
+  ---
+  duration_ms: 1.973785
+  type: 'test'
+  ...
+# Subtest: real embedded WASM initializes once without network access
+ok 15 - real embedded WASM initializes once without network access
+  ---
+  duration_ms: 16.907193
+  type: 'test'
+  ...
+# Subtest: two real scenes simulate gravity, contact, impulse and static removal independently
+ok 16 - two real scenes simulate gravity, contact, impulse and static removal independently
+  ---
+  duration_ms: 116.395137
+  type: 'test'
+  ...
+# Subtest: CCD stops a 600-unit/s body at a 0.02-unit wall, unlike discrete motion
+ok 17 - CCD stops a 600-unit/s body at a 0.02-unit wall, unlike discrete motion
+  ---
+  duration_ms: 6.960634
+  type: 'test'
+  ...
+# Subtest: capsule geometry is vertical and masks can intentionally disable contact
+ok 18 - capsule geometry is vertical and masks can intentionally disable contact
+  ---
+  duration_ms: 5.508564
+  type: 'test'
+  ...
+# Subtest: real box sweep returns distance, normals, initial overlap and zero-motion behavior
+ok 19 - real box sweep returns distance, normals, initial overlap and zero-motion behavior
+  ---
+  duration_ms: 2.866706
+  type: 'test'
+  ...
+# Subtest: fixed timestep, invalid arguments and disposed worlds have explicit behavior
+ok 20 - fixed timestep, invalid arguments and disposed worlds have explicit behavior
+  ---
+  duration_ms: 2.33038
+  type: 'test'
+  ...
+# Subtest: kinematic bodies follow targets and ignore dynamic impulses
+ok 21 - kinematic bodies follow targets and ignore dynamic impulses
+  ---
+  duration_ms: 1.861726
+  type: 'test'
+  ...
+# Subtest: world resources can be repeatedly created and released
+ok 22 - world resources can be repeatedly created and released
+  ---
+  duration_ms: 12.63662
+  type: 'test'
+  ...
+# Subtest: the common kinematic collision path actually executes PhysX sweeps
+ok 23 - the common kinematic collision path actually executes PhysX sweeps
+  ---
+  duration_ms: 2.394487
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1018.241294

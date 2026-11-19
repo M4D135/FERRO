@@ -1,0 +1,149 @@
+{
+  "passed": true,
+  "environment": {
+    "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "version": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+    "egl": "1.5"
+  },
+  "size": [
+    768,
+    512
+  ],
+  "scope": "Production GLSL on synthetic oblique planes, BITUME coast light and input colours; no game/browser/hardware FPS claim.",
+  "sha256": {
+    "before": "c93f4727e4922d176c7bd70f3ebb556c8c4f96538484b48bdb8cdd95ee386982",
+    "after": "d7a14230d0525a03d2874206f458d2edc39fef3542a067d43f693fdec4d5ad41"
+  },
+  "cases": {
+    "port-sable-dry-close": {
+      "meanBefore": [
+        155.54922485351562,
+        168.15758260091147,
+        133.6006317138672
+      ],
+      "meanAfter": [
+        159.75683085123697,
+        168.9060312906901,
+        142.3464101155599
+      ],
+      "edgeEnergyBefore": 0.4967694509228976,
+      "edgeEnergyAfter": 1.2621799756342016,
+      "changedPixels": 294144
+    },
+    "port-sable-wet-close": {
+      "meanBefore": [
+        147.3726043701172,
+        160.12640889485678,
+        130.86261494954428
+      ],
+      "meanAfter": [
+        151.48693084716797,
+        160.86087544759116,
+        138.05847930908203
+      ],
+      "edgeEnergyBefore": 0.41423096915817176,
+      "edgeEnergyAfter": 0.9952542211693997,
+      "changedPixels": 294144
+    },
+    "port-sable-dry-distant": {
+      "meanBefore": [
+        162.2413762410482,
+        174.44836934407553,
+        151.3813501993815
+      ],
+      "meanAfter": [
+        164.30197143554688,
+        176.24112447102866,
+        158.3994572957357
+      ],
+      "edgeEnergyBefore": 0.6849458362775567,
+      "edgeEnergyAfter": 0.0921267777812,
+      "changedPixels": 242688
+    },
+    "winter-white-input": {
+      "meanBefore": [
+        184.29274241129556,
+        192.12051900227866,
+        185.32164255777994
+      ],
+      "meanAfter": [
+        189.70003763834634,
+        194.63720703125,
+        196.60269419352213
+      ],
+      "edgeEnergyBefore": 0.4410499213008261,
+      "edgeEnergyAfter": 0.23177941930603574,
+      "changedPixels": 294144
+    },
+    "desert-sand": {
+      "meanBefore": [
+        182.21817270914713,
+        181.4060287475586,
+        155.7299779256185
+      ],
+      "meanAfter": [
+        186.12731424967447,
+        182.34458923339844,
+        166.08887990315756
+      ],
+      "edgeEnergyBefore": 0.4727338171655892,
+      "edgeEnergyAfter": 1.0083830274248389,
+      "changedPixels": 294144
+    },
+    "volcanic-ground": {
+      "meanBefore": [
+        117.9372329711914,
+        127.63339742024739,
+        123.82369486490886
+      ],
+      "meanAfter": [
+        121.11005401611328,
+        128.11919148763022,
+        131.63849131266275
+      ],
+      "edgeEnergyBefore": 0.4632826971145935,
+      "edgeEnergyAfter": 0.9054155771365735,
+      "changedPixels": 294144
+    }
+  },
+  "unchangedOtherMaterials": {
+    "8-wet0": true,
+    "8-wet1": true,
+    "14-wet0": true,
+    "14-wet1": true,
+    "21-wet0": true,
+    "21-wet1": true,
+    "22-wet0": true,
+    "22-wet1": true,
+    "23-wet0": true,
+    "23-wet1": true,
+    "24-wet0": true,
+    "24-wet1": true,
+    "26-wet0": true,
+    "26-wet1": true,
+    "27-wet0": true,
+    "27-wet1": true
+  },
+  "distantSupersampleDifference": {
+    "meanAbsolute8Bit": 0.6083783477237605,
+    "p95Absolute8Bit": 3.0
+  },
+  "cameraMovement": {
+    "close": {
+      "movementPerFrameMetres": 0.002,
+      "maxMean8Bit": 0.5695631831908469,
+      "maxPixelsAbove20Fraction": 7.443324401344051e-05
+    },
+    "distant": {
+      "movementPerFrameMetres": 0.002,
+      "maxMean8Bit": 0.015978336381551897,
+      "maxPixelsAbove20Fraction": 0.0
+    }
+  },
+  "softwareFrameMedianMs": {
+    "before": 5.30815599631751,
+    "after": 6.303558999206871,
+    "ratio": 1.1875233138551153
+  },
+  "texturesSupplied": 0
+}
