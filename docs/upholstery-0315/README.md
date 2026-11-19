@@ -57,6 +57,14 @@ la recette enrichie, dans cette scène seulement. Ces nombres ne prédisent ni l
 Le jeu complet dans un navigateur, les pixels WebGPU et les performances matérielles ne sont pas
 qualifiés par cette livraison. Les comptes et empreintes de construction sont dans `qualification.json`.
 
+## Vérification de reprise — 19 novembre 2026
+
+La reprise conserve aussi la table d’empreintes historiques du sol et contrôle explicitement les huit profils
+hôtes dans le test d’ombres. Les modules de production restent ceux du candidat qualifié ci-dessus.
+Les 23 contrôles ciblés des ombres et du catalogue réussissent. Une reconstruction retrouve exactement les
+47 fichiers distribués et l’archive déjà produite deux fois à l’identique. Le reçu compact complémentaire est
+`qualification-reprise.json` ; les journaux bruts ne sont pas publiés.
+
 ## Reproduire
 
 ```sh
