@@ -1,9 +1,9 @@
 // FERRO 0.3.11 : option de création ombresPhoto. Contact analytique des voitures (fx.contacts), carte lointaine
 // précalculée (precalculerOmbre), tuile de la voiture filmée (fx.ombreProche) et pénombre selon la distance et la
 // météo (fx.penombre). Le contexte WebGL est un double instrumenté : il enregistre chaque appel sans simuler les
-// shaders ni l'image. Ce qui est vérifié : sans l'option, les mêmes sources de shader et la même suite d'appels GL
-// qu'en 0.3.10 (empreintes ci-dessous), pour les réglages de création de chacun des quatre jeux et d'autres jeux
-// d'options, même quand le jeu passe les nouveaux champs ou une foule (fx.foule) ; avec elle, le contrat des
+// shaders ni l'image. Sans l'option, la suite d'appels GL reste celle de 0.3.10 ; les empreintes de shaders
+// intègrent explicitement la correction SSR de 0.3.12. Chaque jeu d'options est vérifié, même lorsque l'hôte
+// passe les nouveaux champs ou une foule (fx.foule) ; avec l'option, les tests couvrent le contrat des
 // ressources (rien n'est créé en course), la répartition des pièces entre les passes, la foule de l'hôte sur les
 // unités 8 à 10, la variante sans PCSS (ombresPhoto.pcss: false), la sphère des contacts, et la répartition de la
 // tuile sans allocation à l'image (échantillonneur du tas de V8, témoin compris).
@@ -38,6 +38,20 @@ const EMPREINTES_0310={
     foule:'dbd5e911cbed5f5c47f5d7ac2e0d388a4ca71f1c1b68239a9d8a4d55994bef96'},
   'divers':{shaders:'d2d7472d18ad32fb19cad500eb150ba460e7e0133102052b1902a7b1b0b7a059',appels:'7c49a3e21b77624d58dff91b88a0c390ef3d5ff07d098e1766fd408b8ec1b330',
     foule:'a83a9aa94463c55385a6d2ec9338fcacb28d59f4c2fdb3655cce58651b93062d'}
+};
+
+// 0.3.12 intentionally changes only the legacy SSR and its premultiplied
+// composition. Keep the 0.3.10 GL-call fingerprints above; shader fingerprints
+// below now cover the corrected depth precision and bounded screen traversal.
+const SHADERS_SSR_0312={
+  bitume:'d0b1d5db5cdf182ad7574501e3632f3d8c20510aee444ca2623af9e21db9e4a0',
+  defaut:'d0b1d5db5cdf182ad7574501e3632f3d8c20510aee444ca2623af9e21db9e4a0',
+  emprise:'77dafbc73b60c6871e24253dd98477a6a3fe6f5b78b170bdd21a736a5d8b7772',
+  'point-de-rupture':'1885f65b190b661190283acf68efe986ce1a2ae6ba1e87b04d967db2da957b72',
+  metal:'137bc49388c4f72029e149edca6fe55f886d5b0d2dda5a8026472d498de0e07c',
+  composition:'86db8f4c4a46fbadbf58150b075031edb75865d23ea69381a71a7c8a4d19df9b',
+  'reflets-scene':'8bb3c031d2593160b00d98e048242473a6687582ad2a063a5b9f3bb04df590b8',
+  divers:'d0b1d5db5cdf182ad7574501e3632f3d8c20510aee444ca2623af9e21db9e4a0'
 };
 
 function fixture(source,options={}){
@@ -177,11 +191,11 @@ if(process.argv.includes('--empreintes')){
   process.exit(0);
 }
 
-test('without ombresPhoto, shader sources and the full GL call sequence equal FERRO 0.3.10 for every host and option set, even with the new fx fields',()=>{
+test('without ombresPhoto, corrected SSR shaders are stable and the full GL call sequence still equals 0.3.10 for every host',()=>{
   assert.deepEqual(Object.keys(EMPREINTES_0310),CREATIONS.map(c=>c[0]));
   for(const [nom,creation,modules] of CREATIONS){
     const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
-    assert.equal(sans.shaders,EMPREINTES_0310[nom].shaders,nom+' : sources des shaders');
+    assert.equal(sans.shaders,SHADERS_SSR_0312[nom],nom+' : sources des shaders SSR 0.3.12');
     assert.equal(sans.appels,EMPREINTES_0310[nom].appels,nom+' : appels GL');
     assert.equal(avec.shaders,sans.shaders,nom+' : nouveaux champs ignorés (shaders)');
     assert.equal(avec.appels,sans.appels,nom+' : nouveaux champs ignorés (appels GL)');

@@ -1,0 +1,767 @@
+{
+  "repository": "M4D135/emprise",
+  "base_sha": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+  "tree_sha": "8251fffbe0d5d92f6ed65d0810c68c48141614cd",
+  "exact_git_commit": true,
+  "remote_writes": false,
+  "sparse": true,
+  "files": [
+    {
+      "path": "FERRO-REFERENCE.md",
+      "sha1": "bae7a0f2d4d1f40048aa9b91b12811ffaffd29c6",
+      "sha256": "c06fff206a9cba2417397826b8c30867f2eef4987e1898c6a245c822c4e9f1e4",
+      "bytes": 801
+    },
+    {
+      "path": "FERRO.json",
+      "sha1": "d2dafdefd36e7d4b3c3d138ba4562b0fa7417647",
+      "sha256": "1902f907051d06660910f505acabc69de0795483e1fb92cb62960958d0586997",
+      "bytes": 3989
+    },
+    {
+      "path": "FERRO.lock.json",
+      "sha1": "d84a2a465e3cbd0512e05970601befcbee493396",
+      "sha256": "5b8db179e0c1208cd78d1eb26663611a051733875f8e292a4a95fcd35ce857c9",
+      "bytes": 5529
+    },
+    {
+      "path": "README.md",
+      "sha1": "176001f755b436425bbc823b103dae904bc8cdaf",
+      "sha256": "78dfe07671e195e4f363d57f50cbad748c6d025435c1e864bab9abc553bea0e3",
+      "bytes": 17909
+    },
+    {
+      "path": "SIZE.json",
+      "sha1": "e4816572a3ac36c852f084b231cd65ffd1bb590a",
+      "sha256": "5e55f7cf6b78f82f0d3c2636f9d4e804fbd4feeb62a9ec4f32f90dae278fc9be",
+      "bytes": 1622
+    },
+    {
+      "path": "VERSION.json",
+      "sha1": "15d1f0d706c26c0b3e8594d08d5bc9b882701c60",
+      "sha256": "36f3397b84649544ca1ba4d1749fde51058072e5e830a3d8af3f13721ec585af",
+      "bytes": 82
+    },
+    {
+      "path": "build.py",
+      "sha1": "b25877e5713292cf8cba180541dd172da63acb04",
+      "sha256": "508366407850af4db8404f5c0fa1044b642f0d5391a4d0d1661c68bcaa6590a7",
+      "bytes": 2529
+    },
+    {
+      "path": "docs/VERIFICATION.md",
+      "sha1": "ca00d8a858e38ce671474a44365b5ff853b5051e",
+      "sha256": "98e70e1ba83491aafbfcc90d4eeafe01f179177507e63543f589af4c8823e36b",
+      "bytes": 18919
+    },
+    {
+      "path": "docs/WEBGPU.md",
+      "sha1": "7e0c3bf80f6bdcc71cde83b5959fa6894b651629",
+      "sha256": "0b3f781b8cafdf7ac295d2781b0d0f34c5212849ff30aa61206277cccbfb0a5a",
+      "bytes": 23940
+    },
+    {
+      "path": "src/altercations.js",
+      "sha1": "2c4e33c8ea9e2a9b27f12f39c93f3f6f5fff3dca",
+      "sha256": "11125f6db27bd2313230dfd43ac59e30b804be8340dc32eab23fd3159958ada8",
+      "bytes": 11402
+    },
+    {
+      "path": "src/architecture.js",
+      "sha1": "f048713ed9e57c28aaccf5b2bac5adc5a90c6709",
+      "sha256": "6985463b5f9b93d7dabc1e728dc0e0a335c512eff29566e0c3b84073df2e6ff0",
+      "bytes": 8740
+    },
+    {
+      "path": "src/bitume/conduite.js",
+      "sha1": "bd41ba0c677e3e60f819103103d7fcc600427ca6",
+      "sha256": "2c3a866b6324010b6938eeff294d590011c2293e54a630c03f8b066f463b3c37",
+      "bytes": 31984
+    },
+    {
+      "path": "src/bitume/main.js",
+      "sha1": "f564f31dd06857116a044942edca8d5792409291",
+      "sha256": "49e97a7cb481e6c987131148e12e941448c33d280d31bd2af9551d5e1c31f55a",
+      "bytes": 7825
+    },
+    {
+      "path": "src/bitume/son.js",
+      "sha1": "f73cfba96f1bebf111b2e29fa6e65d4ada47eb1a",
+      "sha256": "ac9c91cc8f68c6a6c5ae2b66b4ac86fe970dd1cfb8af7b64be5ab15a2f3e9a88",
+      "bytes": 22162
+    },
+    {
+      "path": "src/bitume/voiture.js",
+      "sha1": "59dedab239566a5137d6639782872980514071d4",
+      "sha256": "54cfc793dc9428059116cfa32213075f2e4c56ee67fdb6aa480dfc2c0da5add3",
+      "bytes": 47476
+    },
+    {
+      "path": "src/body-data.js",
+      "sha1": "6c7877258388e1ef63ae5b65f83611214c3706d3",
+      "sha256": "7eeccbe7ed7746b51921696045808dfe20f4025c7117fdec8f10951a4615d1ad",
+      "bytes": 3116
+    },
+    {
+      "path": "src/boundaries.js",
+      "sha1": "8c309238954cc94eb421b0466ce319bd3de3a5e0",
+      "sha256": "be43849cf73480826fd325621f3a62757ac09857271ada24bb4136ab4da2bd7c",
+      "bytes": 3884
+    },
+    {
+      "path": "src/breach.js",
+      "sha1": "fae01a76cd51913f1b3b5941784b0001614b2b0b",
+      "sha256": "680da7cd183f7a283d867a64cd08c0baddace89f171e17535cbe66783ff0a61e",
+      "bytes": 12746
+    },
+    {
+      "path": "src/business.js",
+      "sha1": "d2dbdbdf8720889e47690b4342a6f5e34de7e613",
+      "sha256": "6a4d21f4703e748179c023c80d2730118a2c3c70a776d2ed940d6e3b5c6801d1",
+      "bytes": 30169
+    },
+    {
+      "path": "src/camera.js",
+      "sha1": "3617fbec1e339ad043af9c046e61dc1e21af905c",
+      "sha256": "39caf713e7cfc53e750d5d50cf751e25b92ac49d0e7b4f0668fe7829099bebd9",
+      "bytes": 3198
+    },
+    {
+      "path": "src/campaign.js",
+      "sha1": "9bbc29d791e46eae0cea347b6f4a49f2038a17fa",
+      "sha256": "e4d93ff869aa4e9e67eec270400324fc6c64b2bc980a617fc72d4d5874403c6a",
+      "bytes": 13983
+    },
+    {
+      "path": "src/city-stream.js",
+      "sha1": "7a1d6a5ed7dcf980fa4ac49d99ba679a0d115037",
+      "sha256": "85ef8069acb4fe76bc3a5582c0e053a541711792d9f8874aff0639d43b470cd1",
+      "bytes": 52129
+    },
+    {
+      "path": "src/clearance.js",
+      "sha1": "fafadeda0c23eb60606725855b3e9230df72a31a",
+      "sha256": "3322edb6f2bca2520e6886e048eb84120fae0e08b250bf8c9712acc55f1e8685",
+      "bytes": 9946
+    },
+    {
+      "path": "src/coast-data.js",
+      "sha1": "2eab7087e88db02e575b42b95698a074f3270425",
+      "sha256": "8bce990ebaac740d9d09f9c737e26384c055153cbb50b84b69ef49cba0b2d784",
+      "bytes": 3990053
+    },
+    {
+      "path": "src/coast.js",
+      "sha1": "a79d40f2c7d79998341fae21258e563316a0df6e",
+      "sha256": "9fc9421ab75e962ce3976badc72ca3f04f1f48114a0c0a417e64ac31756a70b3",
+      "bytes": 4931
+    },
+    {
+      "path": "src/core-heights.js",
+      "sha1": "aa4709bbb143aa2503c9756fbf2d6a3f038a0802",
+      "sha256": "588ba0145880db5d49b6da8953b7b0e4128025442edac074c6aadc93c29c265a",
+      "bytes": 211539
+    },
+    {
+      "path": "src/crowd.js",
+      "sha1": "3439d93607e3083916484b41e483ba84ac753555",
+      "sha256": "6f3245ab96df315922c85c7e2388eda5a77c47315a42b375ec11d94c035ce609",
+      "bytes": 10776
+    },
+    {
+      "path": "src/details.js",
+      "sha1": "d4646977872c8dc750e2e0028488ea08f288f6ec",
+      "sha256": "f57d474f0be6cb99d863beeed0b23820a5be4a4db90d87a0bab39e020196d8ac",
+      "bytes": 11299
+    },
+    {
+      "path": "src/ferro/PROVENANCE.md",
+      "sha1": "b409e3864d503209e07fd95615a698e0725f85da",
+      "sha256": "4725f9b10086598aabeb4b26e4df22c2c6b3826031b084240047856836374db2",
+      "bytes": 13117
+    },
+    {
+      "path": "src/ferro/audio.js",
+      "sha1": "af3bce469bc67ba2c8e50075c1e4c9aed37ef9e1",
+      "sha256": "af0a6173d3c1db12e16c9a570d8aad86788f1dfde06508077cbee402d046f2a0",
+      "bytes": 77233
+    },
+    {
+      "path": "src/ferro/backends.js",
+      "sha1": "d01331e685bb52f26888a4cc8c2116fb7f55b3b2",
+      "sha256": "769e607b8349aa47bae32a8ef9f4747267119de49e7b057c874294049da9ccea",
+      "bytes": 4652
+    },
+    {
+      "path": "src/ferro/brain.js",
+      "sha1": "b9521d890aadc49478e9c23d3d7417219e9957d2",
+      "sha256": "598175891738fbdef6788d2d5e0eee89e279a472837a49e4966ca19e0de7bcf9",
+      "bytes": 8923
+    },
+    {
+      "path": "src/ferro/crowd-webgpu.js",
+      "sha1": "fa513856ddd58860871d5f6f1dabc760e8b18527",
+      "sha256": "bc2719bdbef13f74789bde0caad5d24fea70f44ac52148085a27d448ada9e9f8",
+      "bytes": 17138
+    },
+    {
+      "path": "src/ferro/crowd.js",
+      "sha1": "eb367bf9ca45bc49d82b64f22512253d4121e37f",
+      "sha256": "ee00aa7b358a71a1e8c93ab2779d0edc3d80828f4c4ad32d41900177221ceac9",
+      "bytes": 59966
+    },
+    {
+      "path": "src/ferro/demo.js",
+      "sha1": "af2ea179dc1a0cf16f88687b16d7c0cad6259640",
+      "sha256": "1169679cfa96463222f6343a6f4f3feeadfc7b90cd65d8f1b7ece6e9e0600575",
+      "bytes": 28562
+    },
+    {
+      "path": "src/ferro/destruction.js",
+      "sha1": "d09f2fe0e378df0ed6b604dafab818a484b8afc1",
+      "sha256": "c18d53831b23e55d798d02e698fd7eb670a28dd998de51a5bcd5195fe733eeea",
+      "bytes": 42672
+    },
+    {
+      "path": "src/ferro/effects.js",
+      "sha1": "8cd58ef870cd6a5041731410cb827484c5235bdb",
+      "sha256": "e873e7def347fb205594351fc9f0fd8e08fdb42ced36254ec68f071790bb3b42",
+      "bytes": 20784
+    },
+    {
+      "path": "src/ferro/engine.js",
+      "sha1": "cebe0df731f1f5a0fa7e0a3c03ec16aeae3214c3",
+      "sha256": "8b16877330d775edc88267e335742bc8f5244a3e13324caecb8d26157b7dd8b8",
+      "bytes": 2024
+    },
+    {
+      "path": "src/ferro/fmath.js",
+      "sha1": "a8020d15c3755e0bcdb475c624a76294a539f91f",
+      "sha256": "bb001302bd2d57239c86183615c921563cf21f0490d67eef42586d1fc3457c9f",
+      "bytes": 19961
+    },
+    {
+      "path": "src/ferro/geometry.js",
+      "sha1": "add629f6c14343b2bf8704fa2e3fe5454f263e01",
+      "sha256": "8d0a044069ccb0eb2dec76c5f203ff1b4335a70f34b6d0aa971861cd2262eda7",
+      "bytes": 16443
+    },
+    {
+      "path": "src/ferro/gpu-profile.js",
+      "sha1": "0877284f2fd322dbc6b437dc2c8c8f93c1e78574",
+      "sha256": "513e7cb0523a50f62edb427f2ed563ec98d9bc771a70f357fce8409157faa9c4",
+      "bytes": 2548
+    },
+    {
+      "path": "src/ferro/imuse.js",
+      "sha1": "0a57f3e6189094721dd7d4f4c5aaed61838f4d07",
+      "sha256": "8aa71cb0cdc9a5d0d1a42dab965563bd810d26151745ceb1ad603ab1c0851e16",
+      "bytes": 10260
+    },
+    {
+      "path": "src/ferro/input.js",
+      "sha1": "3f67bb1d56d0f5392c471e88fe26e70060abd1e4",
+      "sha256": "2a7bfcf27c4dede79708882a604fa3264d32615fe3cf513deae807c07e109e68",
+      "bytes": 17991
+    },
+    {
+      "path": "src/ferro/jobs.js",
+      "sha1": "8979c182d19ce19c8212e7d94b1681c8b0e4d52c",
+      "sha256": "c027761f5d29d62ef542e444c95a17c551fececc1cbeb492668c2d35d7b13aa7",
+      "bytes": 5829
+    },
+    {
+      "path": "src/ferro/loop.js",
+      "sha1": "2cd067a98af8fbeeb6fa89fa54b3db94ce17f2d8",
+      "sha256": "f6777ad3141ed9b9dae6b860aded5aa625433c87f3068077a5204324a7c42e2f",
+      "bytes": 7685
+    },
+    {
+      "path": "src/ferro/materials.js",
+      "sha1": "c6780913a1319001822d8ce247147b26cff715e0",
+      "sha256": "fd1789bd21ec43d4cd028d3ebffdb490e5bfe53d8b73fa0f7bdbd44ce7d2a954",
+      "bytes": 1866
+    },
+    {
+      "path": "src/ferro/motion.js",
+      "sha1": "6b12360fca118453e021b1f92e9b6bae5c7395d0",
+      "sha256": "3ea6ff872208b6c133a3f732d51d0706fc36a2d042725c7e6c59fba42ab4df4b",
+      "bytes": 8452
+    },
+    {
+      "path": "src/ferro/music.js",
+      "sha1": "9a5ec62b807489a71c78ec4157a4fdfb635bba58",
+      "sha256": "e59d6d2ed84bb70bf108f54d8d1f8510a02533f36e1d0741ac1d144c8830ea20",
+      "bytes": 61763
+    },
+    {
+      "path": "src/ferro/navigation.js",
+      "sha1": "2ae15c57370395c6f286a21dea3bd40ee890ad21",
+      "sha256": "addfdb9bb3a30cc7a8fe747ca919c72a99d8bc8f79a44162757d6ac8113d0cb6",
+      "bytes": 18607
+    },
+    {
+      "path": "src/ferro/passages.js",
+      "sha1": "8d01f50dc397c571cc28041db55652d796ed799d",
+      "sha256": "16fbe21b2dbd0bc0abf16a2e2c6346940f8703fc9513a9906ab1a38303dacdaa",
+      "bytes": 10190
+    },
+    {
+      "path": "src/ferro/physics-geometry.js",
+      "sha1": "8d40b005d1269d7644de616b5cb9a0a025b462d2",
+      "sha256": "fc73172463262947ced24017cc03ef73a00c113e2a850fab3460bd3c30fcd242",
+      "bytes": 19455
+    },
+    {
+      "path": "src/ferro/physics.js",
+      "sha1": "32f729393d6da2fac74699ed5262c05992b4046d",
+      "sha256": "9a6e3dbd9115b13f6f5daf9d2843f6ffa219f0b2d4c53d2106ac9dec769f175a",
+      "bytes": 81287
+    },
+    {
+      "path": "src/ferro/physx-runtime.js",
+      "sha1": "98a6e986852a3d4d779a84ed15ca3673319cb4ba",
+      "sha256": "0234e97848df3e50d296d6e099d9340abf7f857beaa275276eb9c8c2974c7010",
+      "bytes": 12063280
+    },
+    {
+      "path": "src/ferro/physx.js",
+      "sha1": "c59cf41e662e228a8c9492cf29172f2c7db462bb",
+      "sha256": "7c424d7ff34a14952868d5d2bf2c5fa51a1d6bd65e47a2f687c34c4981cc5b5c",
+      "bytes": 12834
+    },
+    {
+      "path": "src/ferro/recipes.js",
+      "sha1": "3c58902c5d8622d01d384ad058203fb2bdff49ed",
+      "sha256": "761acc958d522bd2873529672fbb7fad22208bf0190ca395622136ac3582953f",
+      "bytes": 10912
+    },
+    {
+      "path": "src/ferro/reflections.js",
+      "sha1": "f6c6677dd57ed0c1916b9e0a2589db12e3ee771d",
+      "sha256": "51467e58cfaabfe6d9f5c7a5ccdf73afd35e33159bddae4778dd5a0bdd43ffbf",
+      "bytes": 11548
+    },
+    {
+      "path": "src/ferro/renderer.js",
+      "sha1": "6c3ed8258ce4b77416b7a29ac3c24f24e1ca9602",
+      "sha256": "074ad6d98542c7f1fff95625d0d49a748ba65f6f89cdae35ab694708bf157748",
+      "bytes": 209041
+    },
+    {
+      "path": "src/ferro/schedule.js",
+      "sha1": "966d538c06bcc5cef3f7b3b63649341318cbb9f9",
+      "sha256": "48a8b7cf0bba9a54ef6cff896110a654195b05606392c2d74ef3a3691edf9d12",
+      "bytes": 4221
+    },
+    {
+      "path": "src/ferro/skies.js",
+      "sha1": "c0355ce177892c53344201604b8a0ccf8878bcbe",
+      "sha256": "bd4b38002c8c800a5f7551a73712c721909ed22ae145d15fbf7f853ff30eddea",
+      "bytes": 23094
+    },
+    {
+      "path": "src/ferro/surface.js",
+      "sha1": "017271a036bec6191a98ee92d8e5ed2004643490",
+      "sha256": "46915edee28daa0408ea1c18abd664babef76e2e6bce52c2990a431f90cee77e",
+      "bytes": 3419
+    },
+    {
+      "path": "src/ferro/vehicle-dynamics.js",
+      "sha1": "fe0f013f0c89bddea87182d55b19aaf6b5f227cc",
+      "sha256": "cd67cf8a8d15250e72a69cf883eeb2793a3f67bc272924b3fd7662ce5f553d8c",
+      "bytes": 3980
+    },
+    {
+      "path": "src/ferro/webgpu-renderer.js",
+      "sha1": "9aeefd54a2ad54ffd98f95ded6bb2a0d59abb004",
+      "sha256": "5416639acac871ef042f953e13e199a98ed07f441023c4bcf7d71d5de2522529",
+      "bytes": 49588
+    },
+    {
+      "path": "src/ferro/webgpu-shaders.js",
+      "sha1": "9d6c262e29f930ac42ce73af523bdb8d86661a94",
+      "sha256": "0be7951f56ce7549cbde57d7c4926cb44f8769a41fb10d9258c7b635611e2a0a",
+      "bytes": 402708
+    },
+    {
+      "path": "src/game.js",
+      "sha1": "44f1e7e61e13aae758175b09ded8ea5ac33ae29c",
+      "sha256": "fb290766d227914e78581dd6e86dfc80fd006ae1bb5b76ad0fe3cddf7e0e09af",
+      "bytes": 68715
+    },
+    {
+      "path": "src/gamepad.js",
+      "sha1": "a4c6b68c6fca17f4d0f6df6086c0278bcb321770",
+      "sha256": "d2154559a7e66ff4f9a349cd3ac1881f0326e985a5c94bfc195733830b07d515",
+      "bytes": 6498
+    },
+    {
+      "path": "src/human-data.js",
+      "sha1": "c520f985d4f66daa37258eb220d9702cf7718939",
+      "sha256": "4477d881c01414c6b89c3d838210172f5b643bca200e869c31e301f4a6a9720e",
+      "bytes": 4559
+    },
+    {
+      "path": "src/human.js",
+      "sha1": "af1f220923e9cf0cbb4353a92521f6a095a605cc",
+      "sha256": "97f7acfd124d428affad60fa93ae861abcdf6b84808952e1b8cd3874f767722c",
+      "bytes": 11378
+    },
+    {
+      "path": "src/index.html",
+      "sha1": "17e6bf4dde18170171819d5b5ea3b03a68d474d0",
+      "sha256": "efbc852b039a304793956b772c25b9a8542ba85367912d4084de07cf3bef9bc7",
+      "bytes": 141485
+    },
+    {
+      "path": "src/injuries.js",
+      "sha1": "d20a15fce0924c8c32aeb5d0e94a92d4597e7ceb",
+      "sha256": "7e05bb43f2103f4fc9d52ba5de8b325387899faad531cccbf7de7e6074fed9c9",
+      "bytes": 14127
+    },
+    {
+      "path": "src/interiors.js",
+      "sha1": "d07e0ccc7e384ff571570da94e42a0626b33b88f",
+      "sha256": "45a1e3d92041f59d74c0a005d7dd3b3a903cbbd9e19ef58ce54e10eb8f817f97",
+      "bytes": 43605
+    },
+    {
+      "path": "src/landmarks.js",
+      "sha1": "eab32f8affb097b8970d3e503a92ff8eb1d6355e",
+      "sha256": "d1fca2bfe67161e4e83bd63dd1a77dacb30aeb57a1ae844a97a8c3b601915c4b",
+      "bytes": 14180
+    },
+    {
+      "path": "src/loot.js",
+      "sha1": "e8c61c2686aa74d5d0dbbe70faba9df6a0978fff",
+      "sha256": "a328e1bc73d452a4b7d698106cb826c8ec9ae2455be36f24d11bf8a2cb31cf73",
+      "bytes": 4622
+    },
+    {
+      "path": "src/marine-water.js",
+      "sha1": "43f1abdc84a6a1aee692ce39356d91094914751e",
+      "sha256": "df343ab3fb8670856a986497148742c28369398e19a6b35b864d1a8d80c22967",
+      "bytes": 1176
+    },
+    {
+      "path": "src/marine.js",
+      "sha1": "cd0e688d5ca1202702878ef810a60ddaff7d64fb",
+      "sha256": "902cc345b6c217372342edbd0a6390dc06f34c398808fe926fc46fbf0021f50d",
+      "bytes": 27350
+    },
+    {
+      "path": "src/materials.js",
+      "sha1": "e8fcaf134f30e747a1f897babf154ce263bb05e1",
+      "sha256": "f4b831015e3a25b6a486b35cc9a8626496dd47587dd3e1ba4a3ae4a69591983e",
+      "bytes": 128
+    },
+    {
+      "path": "src/metal/actors.js",
+      "sha1": "4968d81d48eaf6b9a6ffb50b1a8a8ab75866549c",
+      "sha256": "e1bb0d61ec0002b4f1c74a10a7365a25db6db036399a22d6854e052595335844",
+      "bytes": 27015
+    },
+    {
+      "path": "src/metal/audio-recipes.js",
+      "sha1": "2d3754713239de6c1a3075acadc9e8db5d78b0e5",
+      "sha256": "fd923bfbdceb2fe5fb34fca8d1eea1bf2e86149cf49f61fe78fed24c84f32570",
+      "bytes": 3255
+    },
+    {
+      "path": "src/metal/simulation.js",
+      "sha1": "8be48a07de057d81ec95e20a300b31cf3f2a2edc",
+      "sha256": "98e829dc7d4cefea49d6ea260620cb3bf89e39fbbd327f4e90aa9cafb9a3f25b",
+      "bytes": 221812
+    },
+    {
+      "path": "src/metal/weapon.js",
+      "sha1": "182cc5e9307c34fddf3be3f719655617be458a48",
+      "sha256": "4680b8feaee186c6a90136512ab0bcc35085cddb8eabaf00783542cc9a2ba6fa",
+      "bytes": 8784
+    },
+    {
+      "path": "src/mobile.js",
+      "sha1": "458a6539e8d19f917fdf1c0c62f13998e5b47080",
+      "sha256": "de2dac78e8a9da3ade907460cbecb53679e8210c4c713b096491a345ca404971",
+      "bytes": 7763
+    },
+    {
+      "path": "src/mobility.js",
+      "sha1": "9c980fab9e37826e5d6635a9850f56b26a3c4e39",
+      "sha256": "99bba4798a18902dcc2496eedcfa3ab4ce0f71276ebb27e5d1dd84f61de9169d",
+      "bytes": 30460
+    },
+    {
+      "path": "src/pdr/foule-webgpu.js",
+      "sha1": "ff4c57fb560602fa4fc21ab9b17ea4f1180ed8b4",
+      "sha256": "481c1bc0f3107a4f4a41ddb22e5bf14268a06757908c75d6544330f5a97f8c9b",
+      "bytes": 110
+    },
+    {
+      "path": "src/pdr/foule.js",
+      "sha1": "6d2a08641094a04790dde10824abc7b072af2a04",
+      "sha256": "ad5310ecb003173b772b7655469a5df918b9dbe0fc6c3520b757bf887aab255d",
+      "bytes": 222
+    },
+    {
+      "path": "src/pdr/sim/regles.js",
+      "sha1": "129abfd356c9b3453feb2f64ae9f6a69d4d8355a",
+      "sha256": "9c62f5003461ab693b27d138805a7f75dfd45d8e1059daff4adf3b9cf59dac19",
+      "bytes": 24589
+    },
+    {
+      "path": "src/pdr/ville-reelle.js",
+      "sha1": "7dc75a8b3513ba07239f37e7871024324e8dda9b",
+      "sha256": "f0105e8beddfeab0493e5773f34d8e5545c9f18f1908c555bcdb8d81bba1b251",
+      "bytes": 145445
+    },
+    {
+      "path": "src/pdr/villes/marseille.js",
+      "sha1": "3ae57a817b1426cc969ea2de6e363dd083231355",
+      "sha256": "b2cb276ff41ef5a94a15d90f79f30d68b307f0154e9d728c0490055ee9455f5b",
+      "bytes": 245035
+    },
+    {
+      "path": "src/people.js",
+      "sha1": "a7fecf9a90f7a7026281d02fe48d76f8ffb9063b",
+      "sha256": "8bcb02864a8f9c8e237d3a6031c9e339b0bbca98999c1420c0856c32e738a635",
+      "bytes": 8673
+    },
+    {
+      "path": "src/phone.js",
+      "sha1": "9855c15bf1b9afa3e88f0efb03dc18cc8a3e4c15",
+      "sha256": "c6376271860d77d0ee7efa1cd10e8be4c00b03e02e020e7e79ebb096ce4816c7",
+      "bytes": 15544
+    },
+    {
+      "path": "src/places-data.js",
+      "sha1": "ed7a64f77feaab68d7a5245c8063cea42e8e2eeb",
+      "sha256": "ea8788e620c0adceb5821a4c8c5bf3b03d1c0069aca0344ce5dc73568dff0577",
+      "bytes": 2139770
+    },
+    {
+      "path": "src/places.js",
+      "sha1": "811805608f4ff9471ea3b8ae6bf73db43bdd1a21",
+      "sha256": "72c5bbb9bc96cee4367b573297cebeaf2815f4460bd3a33842a347bfe827f48a",
+      "bytes": 12650
+    },
+    {
+      "path": "src/police.js",
+      "sha1": "4789d8886f29a18c0c4c1eb3f3c9cfd473483f5b",
+      "sha256": "fa72b7832f17844ce647177c93dc157116ac7ebf2e099cbb0b45362a9d9a4d02",
+      "bytes": 15875
+    },
+    {
+      "path": "src/replay.js",
+      "sha1": "45d8ece0a8e7f80c6e15d41d584dac83cb442f13",
+      "sha256": "465c0289e825c9e70284fa07eb7d27e6613a969f72c321cd0fd054c55840396b",
+      "bytes": 2139
+    },
+    {
+      "path": "src/replays.js",
+      "sha1": "d9d0dc6233ba7690949c5755ad109e2ed0b36a9e",
+      "sha256": "ee14d66e261b4dba50c7c1868b3835ae4107d30a8150697a97907046e0d82da7",
+      "bytes": 51916
+    },
+    {
+      "path": "src/session.js",
+      "sha1": "ce0e72df00b829fb4d84163ab56413d3ead223ad",
+      "sha256": "737827fc237dca27ee9ec2c954b7d89dfc75e3bd06d50f627809cdebaf396000",
+      "bytes": 16697
+    },
+    {
+      "path": "src/style.css",
+      "sha1": "8dc8264875d5f23a4826edca04c3f15707b4bc59",
+      "sha256": "32d3799cc46c3f19fb7b64daa83aa22f99ea8fa947adc7995e12fc8b80514996",
+      "bytes": 26051
+    },
+    {
+      "path": "src/traffic.js",
+      "sha1": "817da08192408cb77e858237c799bc95c851bc56",
+      "sha256": "b9b062f05e2456edab2fa889e6afe3d449b35f805df1b8b9b05e4735caea9fd4",
+      "bytes": 31138
+    },
+    {
+      "path": "src/urban.js",
+      "sha1": "1d5ad5651fd4adef86a79969679e8f2954bd1316",
+      "sha256": "afb4c267fd5f9362b96410ffee5e3ab4941581b78c34d6418a4248d8731dc7a5",
+      "bytes": 55171
+    },
+    {
+      "path": "src/vehicles.js",
+      "sha1": "55af6e178e9394b55cc9b3edfb62b8c64c0eb00f",
+      "sha256": "2b7f5baeebb137696e143f7b4be4eb1a42174f965a6bc13c61df2f968de27c22",
+      "bytes": 30230
+    },
+    {
+      "path": "src/weather.js",
+      "sha1": "286311de8b51f857c1a5fa05d40eb1c39a9db119",
+      "sha256": "a764ccb1a79d7602f0b10cc77bbc9e9dfcfce9c9776e63a9ff8542ab8c43a939",
+      "bytes": 6208
+    },
+    {
+      "path": "src/world.js",
+      "sha1": "a6a624385cc6754088542772bf044f5ba01a60e1",
+      "sha256": "87762d802afb367ffc7a1b362805f1840ca397b5d947c224c02f3c4f5d160c3a",
+      "bytes": 29589
+    },
+    {
+      "path": "tests/browser.py",
+      "sha1": "7c1832e4b8d94c66517faae5539e8455fc4f2383",
+      "sha256": "132e204b96d3c832ebf2200ececfc4698fc062e9fdc24167684aca6e3cd8bd9d",
+      "bytes": 196
+    },
+    {
+      "path": "tests/browser_support.py",
+      "sha1": "7518f9f50354d7210ede50f4e3b0e087ffe929b3",
+      "sha256": "316da3adaf15d7036304e0ac842f478d75059fc5ee49802c0611fb2c259bb424",
+      "bytes": 2249
+    },
+    {
+      "path": "tests/day-night.mjs",
+      "sha1": "777bb762af91b405826c9ff9e534aac48b699d6c",
+      "sha256": "cebc532c4e84292ed45018fa3b35c090846c794546940eae19ce44b62c58d14f",
+      "bytes": 3819
+    },
+    {
+      "path": "tests/environment.mjs",
+      "sha1": "c0304a14793c93c180e18991a6c5e8a08aa9fe1e",
+      "sha256": "a4e62502a66d040715544d08b9fcf04b39646bff8e4294da7525e46c4fda9fc5",
+      "bytes": 5188
+    },
+    {
+      "path": "tests/frame-timestamp.mjs",
+      "sha1": "189735bba6d42851e64d5a166f06d5589ef48a2e",
+      "sha256": "ee22d3c76523f9b3dc2b9191917aeaef662cfa6af6283e8854858ac8cf5cc2a3",
+      "bytes": 2982
+    },
+    {
+      "path": "tests/load.mjs",
+      "sha1": "a5996c20ade9c3e93bfbc6121f4e8925ec630794",
+      "sha256": "d2a0ecddf878248029e5fff3a8797c7a478a07a50ccd96bf34a8b4f7f80f6c64",
+      "bytes": 682
+    },
+    {
+      "path": "tests/marine-water.mjs",
+      "sha1": "7429c98780dc722ee84bcc824ee09f1ec8f98317",
+      "sha256": "36c777ffb049057bc54991164e8642916bbe85b44be66574d7cea6ce39206d66",
+      "bytes": 1888
+    },
+    {
+      "path": "tests/render-backends-handoff.mjs",
+      "sha1": "591344d75340e409f4e587d5a2fb0fa0d1d6e050",
+      "sha256": "8a3c76cfbf43eccc794520bff47766d157ae83f474431d95c07ce57d4a1b9154",
+      "bytes": 1738
+    },
+    {
+      "path": "tests/render-backends.mjs",
+      "sha1": "20377294ac623ed99821799b92c4723b0fab867d",
+      "sha256": "9521444465bbcf6c293e39368e7217c55e1422e7084dfef7a8f65eac2ea8ab79",
+      "bytes": 4609
+    },
+    {
+      "path": "tests/render-options.py",
+      "sha1": "9c9d0f8ab92a3f4ef317d1b828cd17224ca200b9",
+      "sha256": "72b8d5f2df3d1bb646dd56652872007fdf068a4ad0ffbfee2afad7f8d50ddf49",
+      "bytes": 8705
+    },
+    {
+      "path": "tests/renderer-chunks.mjs",
+      "sha1": "d8063a69e0fc7be203aecbc4a952360d1b03d639",
+      "sha256": "638c48cabe281211a926ba335bd381cfcf097ff72c92048233312f49cc5fb30e",
+      "bytes": 9161
+    },
+    {
+      "path": "tests/renderer-incremental.mjs",
+      "sha1": "deaab3b4c409d3ff02e55122b473cc351ec82ac4",
+      "sha256": "750fba6f335056514617c0f434f2f60c38b38c2dc2d17b637f9e5bc60563745d",
+      "bytes": 4984
+    },
+    {
+      "path": "tests/renderer-mesh-delta.mjs",
+      "sha1": "25cfcc73a19c7d89af7b43b1d6f85903df0ba802",
+      "sha256": "7abb0a39f5b87602dd2da85db5ed302f757f050c70ea256cbc139c5153573887",
+      "bytes": 8534
+    },
+    {
+      "path": "tests/renderer-overlay.mjs",
+      "sha1": "237c5411c100643d0f68f5ce64a56e33efa199cd",
+      "sha256": "0c5906bc00f34d584c434215017fc4f71590f14ef10943927688f7fb7b89bb10",
+      "bytes": 2373
+    },
+    {
+      "path": "tests/renderer-pack-pool.mjs",
+      "sha1": "aaa7fcc67e4fdc56263ca340774034d3b4404069",
+      "sha256": "bf31834e8cab7abd07b5f2ee7c2bfbe1c782c398b3e71cccbcfa6cb03702abb8",
+      "bytes": 2610
+    },
+    {
+      "path": "tests/renderer-pack.mjs",
+      "sha1": "c00fe265f3ecddd580d46745eacb149ae27c10e6",
+      "sha256": "0c60454df589d2a260fb39096e690e9d8aa3d7106e82c9d411edc3eb42a58cc7",
+      "bytes": 2197
+    },
+    {
+      "path": "tests/renderer-recovery-lifecycle.mjs",
+      "sha1": "69be0b25ff978af489a72032a78f4441b8eef523",
+      "sha256": "46a04b625b6d505912c24cc4153d4bddd40bcebce0824978bbd72f9b911eef37",
+      "bytes": 4990
+    },
+    {
+      "path": "tests/renderer-revisioned.mjs",
+      "sha1": "22ed24d257a72f3cc319d9be4b742f628397bb16",
+      "sha256": "c28c73d282bfe7830ee0d5312f69dfe080ade3417087224d63521a5626639798",
+      "bytes": 5106
+    },
+    {
+      "path": "tests/renderer-sparse-buckets.mjs",
+      "sha1": "a58ca97aa7338849bdcfacc7b2273fa43a95f31c",
+      "sha256": "211996fbbf2e0521bcfc6991e1b40d7f7bdbced9b5ca9309d8e40e3234dc4643",
+      "bytes": 4840
+    },
+    {
+      "path": "tests/scenario.js",
+      "sha1": "5db15fc4ca76347e667e4bc1a8634e4d302ffeac",
+      "sha256": "4abd17fac53f4ee07cbc2ebafa85b3ab6461affef7ac6b1fd8e3e861a245e35d",
+      "bytes": 3438
+    },
+    {
+      "path": "tests/shadow-bias.mjs",
+      "sha1": "bd8c0ae164c921a509aef70df9356db7da62a4a3",
+      "sha256": "ecdd3e515fe008b7b9d44708611524f3fe669b65ca241fdc1abf1bbbe07e0e77",
+      "bytes": 2461
+    },
+    {
+      "path": "tests/weather.mjs",
+      "sha1": "6f3810203afb66f8145053fea1e00a300c6a9654",
+      "sha256": "e70f0ab1f6c8c44f00fb4d34b607b97bf3e00691e8839a875a82baa2f2b1d9be",
+      "bytes": 1455
+    },
+    {
+      "path": "tests/webgpu-renderer.mjs",
+      "sha1": "fe3fb0b12467dd838ac189cad9743629dfdc1d85",
+      "sha256": "2e0319d4155b2ac761a279759e0c0e991c0ce47e550fbea6fc0b634cc5dd59ed",
+      "bytes": 14859
+    },
+    {
+      "path": "tools/check-ferro-lock.py",
+      "sha1": "bd17eb4947b257aba735080c15beb7163422289e",
+      "sha256": "86ffbc1e5e35d869447586584863ea28acfa6685f1f1ec7d3fa657d04c8e0a9d",
+      "bytes": 609
+    }
+  ],
+  "status": "",
+  "missing_required_blobs": [
+    {
+      "path": "src/city-data.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e4da08a8a5984db10b704ec181ecfc82338774b1",
+      "size": 13975402,
+      "url": "https://api.github.com/repos/M4D135/emprise/git/blobs/e4da08a8a5984db10b704ec181ecfc82338774b1"
+    }
+  ],
+  "build_complete_possible": false,
+  "instructions": "Aucun AGENTS.md/CLAUDE.md suivi dans cet arbre. README.md, build.py, FERRO-REFERENCE.md lus."
+}

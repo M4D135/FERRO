@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.11**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Version actuelle : **0.3.12**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -13,7 +13,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.11.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.12.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py
@@ -44,6 +44,23 @@ Les preuves de qualification de la version déployée restent dans [docs/ferro-r
 Un TODO physique historique subsiste : le glissement d'un cube après basculement. Les fonctions avancées de ciel, reflets locaux et surface native utilisent WebGL2 ; leur parité WebGPU n'est pas annoncée.
 
 Voir [l'architecture et les API](docs/FERRO-UNIFIED.md) et [la génération des shaders](tools/webgpu-compiler/README.md).
+
+## Reflets de flaques 0.3.12
+
+Le SSR historique lit désormais sa profondeur avec un échantillonneur `highp`. Sans ce qualificatif, le probe
+GLSL ES reproduit des bandes parallèles sur une route plane, jusque dans une scène sans objet. Le calcul de la
+normale choisit des voisins de la même surface et travaille au centre des texels de profondeur.
+
+Le rayon avance en pixels, avec un pas adapté à la résolution (1 à 4 pixels source), au plus 96 pas et trois
+raffinements de six subdivisions : 122 lectures de profondeur au maximum. Les impacts sont revalidés après
+raffinement ; les zones inconnues gardent le reflet d'environnement existant. La couleur prémultipliée évite les
+liserés noirs pendant l'agrandissement du reflet. Le MSAA, les masques météo et les options de création restent
+identiques ; `sceneReflections` n'est pas activé à la place du SSR historique.
+
+Le shader réel et sa composition sont vérifiés avec EGL sur logiciel : surfaces continues, pièce fine, route
+vide, déplacement de caméra, trois résolutions et mélange d'alpha. Ce contrôle ne constitue pas une validation
+du jeu complet ni une mesure sur Mac/GPU matériel. Le coût logiciel et les limites du reflet des surfaces cachées
+sont conservés dans [docs/reflets-0312/](docs/reflets-0312/README.md).
 
 ## Ombres photo 0.3.11
 

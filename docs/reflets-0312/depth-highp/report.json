@@ -1,0 +1,139 @@
+{
+  "source": "work/reflets-0312/renderer-depth-highp.js",
+  "environment": {
+    "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "version": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+    "egl": "1.5"
+  },
+  "resolution": [
+    768,
+    512
+  ],
+  "cases": {
+    "continuous": {
+      "expected_pixels": 4660,
+      "covered_pixels": 4335,
+      "coverage": 0.9302575107296137,
+      "internal_holes": 0,
+      "interior_holes_excluding_one_pixel_boundary": 0,
+      "hit_pixels": 7668,
+      "outside_physical_mask": 3333,
+      "composition_changed_pixels": 23994,
+      "shifted": {
+        "expected_pixels": 4661,
+        "covered_pixels": 4334,
+        "coverage": 0.9298433812486591,
+        "internal_holes": 0,
+        "interior_holes_excluding_one_pixel_boundary": 0,
+        "hit_pixels": 7630,
+        "outside_physical_mask": 3296,
+        "composition_changed_pixels": 23818
+      }
+    },
+    "thin-wing": {
+      "expected_pixels": 730,
+      "covered_pixels": 0,
+      "coverage": 0.0,
+      "internal_holes": 0,
+      "interior_holes_excluding_one_pixel_boundary": 0,
+      "hit_pixels": 3664,
+      "outside_physical_mask": 3664,
+      "composition_changed_pixels": 7788,
+      "shifted": {
+        "expected_pixels": 730,
+        "covered_pixels": 0,
+        "coverage": 0.0,
+        "internal_holes": 0,
+        "interior_holes_excluding_one_pixel_boundary": 0,
+        "hit_pixels": 3685,
+        "outside_physical_mask": 3685,
+        "composition_changed_pixels": 7876
+      }
+    },
+    "car": {
+      "expected_pixels": 3545,
+      "covered_pixels": 2939,
+      "coverage": 0.8290550070521862,
+      "internal_holes": 0,
+      "interior_holes_excluding_one_pixel_boundary": 0,
+      "hit_pixels": 6637,
+      "outside_physical_mask": 3698,
+      "composition_changed_pixels": 19817,
+      "shifted": {
+        "expected_pixels": 3541,
+        "covered_pixels": 2921,
+        "coverage": 0.8249082180175091,
+        "internal_holes": 4,
+        "interior_holes_excluding_one_pixel_boundary": 1,
+        "hit_pixels": 6629,
+        "outside_physical_mask": 3708,
+        "composition_changed_pixels": 19749
+      }
+    },
+    "environment": {
+      "expected_pixels": 0,
+      "covered_pixels": 0,
+      "coverage": 0.0,
+      "internal_holes": 0,
+      "interior_holes_excluding_one_pixel_boundary": 0,
+      "hit_pixels": 2590,
+      "outside_physical_mask": 2590,
+      "composition_changed_pixels": 2936,
+      "shifted": {
+        "expected_pixels": 0,
+        "covered_pixels": 0,
+        "coverage": 0.0,
+        "internal_holes": 0,
+        "interior_holes_excluding_one_pixel_boundary": 0,
+        "hit_pixels": 2590,
+        "outside_physical_mask": 2590,
+        "composition_changed_pixels": 2936
+      }
+    },
+    "screen-edge": {
+      "expected_pixels": 3173,
+      "covered_pixels": 2806,
+      "coverage": 0.8843365899779388,
+      "internal_holes": 0,
+      "interior_holes_excluding_one_pixel_boundary": 0,
+      "hit_pixels": 5876,
+      "outside_physical_mask": 3070,
+      "composition_changed_pixels": 15980,
+      "shifted": {
+        "expected_pixels": 3170,
+        "covered_pixels": 2819,
+        "coverage": 0.8892744479495268,
+        "internal_holes": 0,
+        "interior_holes_excluding_one_pixel_boundary": 0,
+        "hit_pixels": 5870,
+        "outside_physical_mask": 3051,
+        "composition_changed_pixels": 15951
+      }
+    }
+  },
+  "alpha_edge": {
+    "maximum_error_8bit": 63.67500000000001
+  },
+  "empty_angles": {
+    "0.0": {
+      "expected_pixels": 0,
+      "covered_pixels": 0,
+      "coverage": 0.0,
+      "internal_holes": 0,
+      "interior_holes_excluding_one_pixel_boundary": 0,
+      "hit_pixels": 2590,
+      "outside_physical_mask": 2590,
+      "composition_changed_pixels": 2936
+    },
+    "0.3": {
+      "expected_pixels": 0,
+      "covered_pixels": 0,
+      "coverage": 0.0,
+      "internal_holes": 0,
+      "interior_holes_excluding_one_pixel_boundary": 0,
+      "hit_pixels": 2842,
+      "outside_physical_mask": 2842,
+      "composition_changed_pixels": 2210
+    }
+  }
+}

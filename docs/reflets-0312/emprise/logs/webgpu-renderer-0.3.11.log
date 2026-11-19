@@ -1,0 +1,18 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+128 !== 0
+
+    at file:///workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/compare-0.3.11/tests/webgpu-renderer.mjs:57:95 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 128,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

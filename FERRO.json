@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -149,9 +149,9 @@
     "point-de-rupture"
   ],
   "migrationStatus": {
-    "emprise": "0.3.6 installed in isolated qualification: build and 34/34 lock pass; 8/12 renderer suites pass, four failures reproduce with 0.3.5; not propagated to EMPRISE main. 0.3.11 not requalified in EMPRISE (main still on 0.3.3, suites not run): with EMPRISE creation options and without ombresPhoto, shader sources and GL call sequence equal 0.3.10 (SHA-256 fingerprints, tests/ferro/renderer-ombres-photo.test.mjs)",
+    "emprise": "0.3.12: canonical renderer contracts checked; isolated host qualification pending, not propagated to EMPRISE main.",
     "metal": "0.3.3 previously qualified; 0.3.5 not propagated",
-    "bitume": "0.3.10 installed in BITUME; 0.3.11 (ombresPhoto option, corrected after review) locally qualified in a BITUME worktree, not merged",
+    "bitume": "0.3.11 previously installed; 0.3.12 SSR correction qualified with EGL probes; host propagation pending.",
     "point-de-rupture": "0.3.3 previously qualified; 0.3.5 not propagated"
   },
   "origins": {

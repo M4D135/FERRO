@@ -1,0 +1,679 @@
+{
+  "base_sha": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+  "canonical_sha": "97939de3c8fe71848ae95893ebed2eff1331bb16",
+  "ferro_base": "0.3.3",
+  "ferro_candidate": "0.3.12",
+  "controles": [
+    {
+      "nom": "render-backends",
+      "commande": [
+        "node",
+        "tests/render-backends.mjs"
+      ],
+      "portee": "test EMPRISE non modifi\u00e9",
+      "exit_code": 0,
+      "duree_s": 0.103,
+      "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/render-backends.log"
+    },
+    {
+      "nom": "render-backends-handoff",
+      "commande": [
+        "node",
+        "tests/render-backends-handoff.mjs"
+      ],
+      "portee": "test EMPRISE non modifi\u00e9",
+      "exit_code": 0,
+      "duree_s": 0.082,
+      "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/render-backends-handoff.log"
+    },
+    {
+      "nom": "webgpu-renderer",
+      "commande": [
+        "node",
+        "tests/webgpu-renderer.mjs"
+      ],
+      "portee": "test EMPRISE non modifi\u00e9",
+      "exit_code": 1,
+      "duree_s": 0.13,
+      "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/webgpu-renderer.log"
+    },
+    {
+      "nom": "shadow-bias",
+      "commande": [
+        "node",
+        "tests/shadow-bias.mjs"
+      ],
+      "portee": "test EMPRISE non modifi\u00e9",
+      "exit_code": 0,
+      "duree_s": 0.1,
+      "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/shadow-bias.log"
+    },
+    {
+      "nom": "renderer-overlay",
+      "commande": [
+        "node",
+        "tests/renderer-overlay.mjs"
+      ],
+      "portee": "test EMPRISE non modifi\u00e9",
+      "exit_code": 1,
+      "duree_s": 0.098,
+      "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/renderer-overlay.log"
+    },
+    {
+      "nom": "renderer-recovery-lifecycle",
+      "commande": [
+        "node",
+        "tests/renderer-recovery-lifecycle.mjs"
+      ],
+      "portee": "test EMPRISE non modifi\u00e9",
+      "exit_code": 0,
+      "duree_s": 0.08,
+      "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/renderer-recovery-lifecycle.log"
+    },
+    {
+      "nom": "frame-timestamp",
+      "commande": [
+        "node",
+        "tests/frame-timestamp.mjs"
+      ],
+      "portee": "test EMPRISE non modifi\u00e9",
+      "exit_code": 0,
+      "duree_s": 0.088,
+      "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/frame-timestamp.log"
+    },
+    {
+      "nom": "weather",
+      "commande": [
+        "node",
+        "--experimental-loader",
+        "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/weather-loader.mjs",
+        "tests/weather.mjs"
+      ],
+      "portee": "assertions EMPRISE inchang\u00e9es ; import m\u00e9t\u00e9o r\u00e9el isol\u00e9 de load.mjs, sans donn\u00e9es de ville ni substitut",
+      "exit_code": 0,
+      "duree_s": 0.523,
+      "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/weather.log"
+    },
+    {
+      "nom": "day-night",
+      "commande": [
+        "node",
+        "--experimental-loader",
+        "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/weather-loader.mjs",
+        "tests/day-night.mjs"
+      ],
+      "portee": "assertions EMPRISE inchang\u00e9es ; import m\u00e9t\u00e9o r\u00e9el isol\u00e9 de load.mjs, sans donn\u00e9es de ville ni substitut",
+      "exit_code": 0,
+      "duree_s": 0.229,
+      "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/day-night.log"
+    },
+    {
+      "nom": "options-host",
+      "commande": [
+        "node",
+        "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/options-host.mjs"
+      ],
+      "portee": "handlers et appel draw de game.js ex\u00e9cut\u00e9s dans un contrat sans DOM/GPU",
+      "exit_code": 0,
+      "duree_s": 0.1,
+      "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/options-host.log"
+    },
+    {
+      "nom": "ferro-lock",
+      "commande": [
+        "python3",
+        "tools/check-ferro-lock.py",
+        "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets"
+      ],
+      "portee": "34 modules install\u00e9s v\u00e9rifi\u00e9s",
+      "exit_code": 0,
+      "duree_s": 0.069,
+      "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/ferro-lock.log"
+    }
+  ],
+  "syntaxe": [
+    {
+      "path": "src/altercations.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "11125f6db27bd2313230dfd43ac59e30b804be8340dc32eab23fd3159958ada8"
+    },
+    {
+      "path": "src/architecture.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "6985463b5f9b93d7dabc1e728dc0e0a335c512eff29566e0c3b84073df2e6ff0"
+    },
+    {
+      "path": "src/bitume/conduite.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "2c3a866b6324010b6938eeff294d590011c2293e54a630c03f8b066f463b3c37"
+    },
+    {
+      "path": "src/bitume/main.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "49e97a7cb481e6c987131148e12e941448c33d280d31bd2af9551d5e1c31f55a"
+    },
+    {
+      "path": "src/bitume/son.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "ac9c91cc8f68c6a6c5ae2b66b4ac86fe970dd1cfb8af7b64be5ab15a2f3e9a88"
+    },
+    {
+      "path": "src/bitume/voiture.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "54cfc793dc9428059116cfa32213075f2e4c56ee67fdb6aa480dfc2c0da5add3"
+    },
+    {
+      "path": "src/body-data.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "7eeccbe7ed7746b51921696045808dfe20f4025c7117fdec8f10951a4615d1ad"
+    },
+    {
+      "path": "src/boundaries.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "be43849cf73480826fd325621f3a62757ac09857271ada24bb4136ab4da2bd7c"
+    },
+    {
+      "path": "src/breach.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "680da7cd183f7a283d867a64cd08c0baddace89f171e17535cbe66783ff0a61e"
+    },
+    {
+      "path": "src/business.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "6a4d21f4703e748179c023c80d2730118a2c3c70a776d2ed940d6e3b5c6801d1"
+    },
+    {
+      "path": "src/camera.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "39caf713e7cfc53e750d5d50cf751e25b92ac49d0e7b4f0668fe7829099bebd9"
+    },
+    {
+      "path": "src/campaign.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "e4d93ff869aa4e9e67eec270400324fc6c64b2bc980a617fc72d4d5874403c6a"
+    },
+    {
+      "path": "src/city-stream.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "85ef8069acb4fe76bc3a5582c0e053a541711792d9f8874aff0639d43b470cd1"
+    },
+    {
+      "path": "src/clearance.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "3322edb6f2bca2520e6886e048eb84120fae0e08b250bf8c9712acc55f1e8685"
+    },
+    {
+      "path": "src/coast-data.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "8bce990ebaac740d9d09f9c737e26384c055153cbb50b84b69ef49cba0b2d784"
+    },
+    {
+      "path": "src/coast.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "9fc9421ab75e962ce3976badc72ca3f04f1f48114a0c0a417e64ac31756a70b3"
+    },
+    {
+      "path": "src/core-heights.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "588ba0145880db5d49b6da8953b7b0e4128025442edac074c6aadc93c29c265a"
+    },
+    {
+      "path": "src/crowd.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "6f3245ab96df315922c85c7e2388eda5a77c47315a42b375ec11d94c035ce609"
+    },
+    {
+      "path": "src/details.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "f57d474f0be6cb99d863beeed0b23820a5be4a4db90d87a0bab39e020196d8ac"
+    },
+    {
+      "path": "src/ferro/audio.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "af0a6173d3c1db12e16c9a570d8aad86788f1dfde06508077cbee402d046f2a0"
+    },
+    {
+      "path": "src/ferro/backends.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "769e607b8349aa47bae32a8ef9f4747267119de49e7b057c874294049da9ccea"
+    },
+    {
+      "path": "src/ferro/brain.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "598175891738fbdef6788d2d5e0eee89e279a472837a49e4966ca19e0de7bcf9"
+    },
+    {
+      "path": "src/ferro/crowd-webgpu.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "bc2719bdbef13f74789bde0caad5d24fea70f44ac52148085a27d448ada9e9f8"
+    },
+    {
+      "path": "src/ferro/crowd.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "ee00aa7b358a71a1e8c93ab2779d0edc3d80828f4c4ad32d41900177221ceac9"
+    },
+    {
+      "path": "src/ferro/demo.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "1169679cfa96463222f6343a6f4f3feeadfc7b90cd65d8f1b7ece6e9e0600575"
+    },
+    {
+      "path": "src/ferro/destruction.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "c18d53831b23e55d798d02e698fd7eb670a28dd998de51a5bcd5195fe733eeea"
+    },
+    {
+      "path": "src/ferro/effects.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "e873e7def347fb205594351fc9f0fd8e08fdb42ced36254ec68f071790bb3b42"
+    },
+    {
+      "path": "src/ferro/engine.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "3cb56d0ba2bf98a9b4e62a0b440949751aa71f8ea8bc58ab4953e8baa0053c2f"
+    },
+    {
+      "path": "src/ferro/fmath.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "bb001302bd2d57239c86183615c921563cf21f0490d67eef42586d1fc3457c9f"
+    },
+    {
+      "path": "src/ferro/geometry.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "8d0a044069ccb0eb2dec76c5f203ff1b4335a70f34b6d0aa971861cd2262eda7"
+    },
+    {
+      "path": "src/ferro/gpu-profile.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "513e7cb0523a50f62edb427f2ed563ec98d9bc771a70f357fce8409157faa9c4"
+    },
+    {
+      "path": "src/ferro/imuse.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "8aa71cb0cdc9a5d0d1a42dab965563bd810d26151745ceb1ad603ab1c0851e16"
+    },
+    {
+      "path": "src/ferro/input.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "2a7bfcf27c4dede79708882a604fa3264d32615fe3cf513deae807c07e109e68"
+    },
+    {
+      "path": "src/ferro/jobs.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "c027761f5d29d62ef542e444c95a17c551fececc1cbeb492668c2d35d7b13aa7"
+    },
+    {
+      "path": "src/ferro/loop.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "f6777ad3141ed9b9dae6b860aded5aa625433c87f3068077a5204324a7c42e2f"
+    },
+    {
+      "path": "src/ferro/materials.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "fd1789bd21ec43d4cd028d3ebffdb490e5bfe53d8b73fa0f7bdbd44ce7d2a954"
+    },
+    {
+      "path": "src/ferro/motion.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "3ea6ff872208b6c133a3f732d51d0706fc36a2d042725c7e6c59fba42ab4df4b"
+    },
+    {
+      "path": "src/ferro/music.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "e59d6d2ed84bb70bf108f54d8d1f8510a02533f36e1d0741ac1d144c8830ea20"
+    },
+    {
+      "path": "src/ferro/navigation.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "addfdb9bb3a30cc7a8fe747ca919c72a99d8bc8f79a44162757d6ac8113d0cb6"
+    },
+    {
+      "path": "src/ferro/passages.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "16fbe21b2dbd0bc0abf16a2e2c6346940f8703fc9513a9906ab1a38303dacdaa"
+    },
+    {
+      "path": "src/ferro/physics-geometry.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "fc73172463262947ced24017cc03ef73a00c113e2a850fab3460bd3c30fcd242"
+    },
+    {
+      "path": "src/ferro/physics.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "9a6e3dbd9115b13f6f5daf9d2843f6ffa219f0b2d4c53d2106ac9dec769f175a"
+    },
+    {
+      "path": "src/ferro/physx-runtime.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "0234e97848df3e50d296d6e099d9340abf7f857beaa275276eb9c8c2974c7010"
+    },
+    {
+      "path": "src/ferro/physx.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "7c424d7ff34a14952868d5d2bf2c5fa51a1d6bd65e47a2f687c34c4981cc5b5c"
+    },
+    {
+      "path": "src/ferro/recipes.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "a59e5737e9730594881cb71a60340c64f013bd1c5797618c74efe3b6afc823cd"
+    },
+    {
+      "path": "src/ferro/reflections.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "51467e58cfaabfe6d9f5c7a5ccdf73afd35e33159bddae4778dd5a0bdd43ffbf"
+    },
+    {
+      "path": "src/ferro/renderer.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "c93f4727e4922d176c7bd70f3ebb556c8c4f96538484b48bdb8cdd95ee386982"
+    },
+    {
+      "path": "src/ferro/schedule.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "48a8b7cf0bba9a54ef6cff896110a654195b05606392c2d74ef3a3691edf9d12"
+    },
+    {
+      "path": "src/ferro/skies.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "bd4b38002c8c800a5f7551a73712c721909ed22ae145d15fbf7f853ff30eddea"
+    },
+    {
+      "path": "src/ferro/surface.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "46915edee28daa0408ea1c18abd664babef76e2e6bce52c2990a431f90cee77e"
+    },
+    {
+      "path": "src/ferro/vehicle-dynamics.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "cd67cf8a8d15250e72a69cf883eeb2793a3f67bc272924b3fd7662ce5f553d8c"
+    },
+    {
+      "path": "src/ferro/webgpu-renderer.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "d629b0453b99275420c12a067e53f9b224f366b961186d95e7d6aa732803f1dd"
+    },
+    {
+      "path": "src/ferro/webgpu-shaders.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "3a486aa0be217f7551b0fa985748e169e44724dffbe4682304c8443182756bd1"
+    },
+    {
+      "path": "src/game.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "fb290766d227914e78581dd6e86dfc80fd006ae1bb5b76ad0fe3cddf7e0e09af"
+    },
+    {
+      "path": "src/gamepad.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "d2154559a7e66ff4f9a349cd3ac1881f0326e985a5c94bfc195733830b07d515"
+    },
+    {
+      "path": "src/human-data.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "4477d881c01414c6b89c3d838210172f5b643bca200e869c31e301f4a6a9720e"
+    },
+    {
+      "path": "src/human.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "97f7acfd124d428affad60fa93ae861abcdf6b84808952e1b8cd3874f767722c"
+    },
+    {
+      "path": "src/injuries.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "7e05bb43f2103f4fc9d52ba5de8b325387899faad531cccbf7de7e6074fed9c9"
+    },
+    {
+      "path": "src/interiors.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "45a1e3d92041f59d74c0a005d7dd3b3a903cbbd9e19ef58ce54e10eb8f817f97"
+    },
+    {
+      "path": "src/landmarks.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "d1fca2bfe67161e4e83bd63dd1a77dacb30aeb57a1ae844a97a8c3b601915c4b"
+    },
+    {
+      "path": "src/loot.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "a328e1bc73d452a4b7d698106cb826c8ec9ae2455be36f24d11bf8a2cb31cf73"
+    },
+    {
+      "path": "src/marine-water.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "df343ab3fb8670856a986497148742c28369398e19a6b35b864d1a8d80c22967"
+    },
+    {
+      "path": "src/marine.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "902cc345b6c217372342edbd0a6390dc06f34c398808fe926fc46fbf0021f50d"
+    },
+    {
+      "path": "src/materials.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "f4b831015e3a25b6a486b35cc9a8626496dd47587dd3e1ba4a3ae4a69591983e"
+    },
+    {
+      "path": "src/metal/actors.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "e1bb0d61ec0002b4f1c74a10a7365a25db6db036399a22d6854e052595335844"
+    },
+    {
+      "path": "src/metal/audio-recipes.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "fd923bfbdceb2fe5fb34fca8d1eea1bf2e86149cf49f61fe78fed24c84f32570"
+    },
+    {
+      "path": "src/metal/simulation.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "98e829dc7d4cefea49d6ea260620cb3bf89e39fbbd327f4e90aa9cafb9a3f25b"
+    },
+    {
+      "path": "src/metal/weapon.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "4680b8feaee186c6a90136512ab0bcc35085cddb8eabaf00783542cc9a2ba6fa"
+    },
+    {
+      "path": "src/mobile.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "de2dac78e8a9da3ade907460cbecb53679e8210c4c713b096491a345ca404971"
+    },
+    {
+      "path": "src/mobility.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "99bba4798a18902dcc2496eedcfa3ab4ce0f71276ebb27e5d1dd84f61de9169d"
+    },
+    {
+      "path": "src/pdr/foule-webgpu.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "481c1bc0f3107a4f4a41ddb22e5bf14268a06757908c75d6544330f5a97f8c9b"
+    },
+    {
+      "path": "src/pdr/foule.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "ad5310ecb003173b772b7655469a5df918b9dbe0fc6c3520b757bf887aab255d"
+    },
+    {
+      "path": "src/pdr/sim/regles.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "9c62f5003461ab693b27d138805a7f75dfd45d8e1059daff4adf3b9cf59dac19"
+    },
+    {
+      "path": "src/pdr/ville-reelle.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "f0105e8beddfeab0493e5773f34d8e5545c9f18f1908c555bcdb8d81bba1b251"
+    },
+    {
+      "path": "src/pdr/villes/marseille.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "b2cb276ff41ef5a94a15d90f79f30d68b307f0154e9d728c0490055ee9455f5b"
+    },
+    {
+      "path": "src/people.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "8bcb02864a8f9c8e237d3a6031c9e339b0bbca98999c1420c0856c32e738a635"
+    },
+    {
+      "path": "src/phone.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "c6376271860d77d0ee7efa1cd10e8be4c00b03e02e020e7e79ebb096ce4816c7"
+    },
+    {
+      "path": "src/places-data.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "ea8788e620c0adceb5821a4c8c5bf3b03d1c0069aca0344ce5dc73568dff0577"
+    },
+    {
+      "path": "src/places.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "72c5bbb9bc96cee4367b573297cebeaf2815f4460bd3a33842a347bfe827f48a"
+    },
+    {
+      "path": "src/police.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "fa72b7832f17844ce647177c93dc157116ac7ebf2e099cbb0b45362a9d9a4d02"
+    },
+    {
+      "path": "src/replay.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "465c0289e825c9e70284fa07eb7d27e6613a969f72c321cd0fd054c55840396b"
+    },
+    {
+      "path": "src/replays.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "ee14d66e261b4dba50c7c1868b3835ae4107d30a8150697a97907046e0d82da7"
+    },
+    {
+      "path": "src/session.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "737827fc237dca27ee9ec2c954b7d89dfc75e3bd06d50f627809cdebaf396000"
+    },
+    {
+      "path": "src/traffic.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "b9b062f05e2456edab2fa889e6afe3d449b35f805df1b8b9b05e4735caea9fd4"
+    },
+    {
+      "path": "src/urban.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "afb4c267fd5f9362b96410ffee5e3ab4941581b78c34d6418a4248d8731dc7a5"
+    },
+    {
+      "path": "src/vehicles.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "2b7f5baeebb137696e143f7b4be4eb1a42174f965a6bc13c61df2f968de27c22"
+    },
+    {
+      "path": "src/weather.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "a764ccb1a79d7602f0b10cc77bbc9e9dfcfce9c9776e63a9ff8542ab8c43a939"
+    },
+    {
+      "path": "src/world.js",
+      "exit_code": 0,
+      "stderr": "",
+      "sha256": "87762d802afb367ffc7a1b362805f1840ca397b5d947c224c02f3c4f5d160c3a"
+    }
+  ],
+  "build": {
+    "nom": "build",
+    "commande": [
+      "python3",
+      "build.py"
+    ],
+    "portee": "build complet tent\u00e9 ; city-data.js absent du checkout sparse",
+    "exit_code": 1,
+    "duree_s": 0.111,
+    "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/build.log"
+  },
+  "missing_required_blob": "src/city-data.js (13 975 402 octets, refus/fermeture de transport du connecteur)",
+  "browser_scene_executed": false,
+  "hardware_fps_measured": false,
+  "remote_writes": false
+}

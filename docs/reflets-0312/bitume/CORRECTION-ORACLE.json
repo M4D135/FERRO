@@ -1,0 +1,9 @@
+{
+  "fichier": "verifications/chaussee-visuelle.test.mjs",
+  "avant": "70c9499e5bd81e5daf349aae28c5c0c6db00656156cf2123884607bc6131733b",
+  "apres": "7d412a532c95a5d323261f780dfafba89f9541dee97d42df1b08ddbd4ba3eba8",
+  "test_exit": 0,
+  "controles": 9,
+  "journal": "chaussee-visuelle-oracle-historique.log",
+  "motif": "Oracle été 0.2.46 exécuté explicitement sans les nouveaux repères colorés ; hashes inchangés. Contrôles hiver/neige avec les repères actifs conservés. Aucune modification des sources de production ni du build."
+}

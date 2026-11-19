@@ -1,0 +1,183 @@
+{
+  "cases": {
+    "96": {
+      "continuous": {
+        "expected_pixels": 4660,
+        "covered_pixels": 3825,
+        "coverage": 0.8208154506437768,
+        "internal_holes": 0,
+        "hit_pixels": 3829,
+        "outside_physical_mask": 4,
+        "composition_changed_pixels": 15946
+      },
+      "thin": {
+        "expected_pixels": 730,
+        "covered_pixels": 487,
+        "coverage": 0.6671232876712329,
+        "internal_holes": 0,
+        "hit_pixels": 575,
+        "outside_physical_mask": 88,
+        "composition_changed_pixels": 2477
+      },
+      "car": {
+        "expected_pixels": 3545,
+        "covered_pixels": 2418,
+        "coverage": 0.6820874471086037,
+        "internal_holes": 90,
+        "hit_pixels": 2539,
+        "outside_physical_mask": 121,
+        "composition_changed_pixels": 10795
+      },
+      "empty": {
+        "expected_pixels": 0,
+        "covered_pixels": 0,
+        "coverage": 0.0,
+        "internal_holes": 0,
+        "hit_pixels": 0,
+        "outside_physical_mask": 0,
+        "composition_changed_pixels": 0
+      },
+      "edge": {
+        "expected_pixels": 3173,
+        "covered_pixels": 2767,
+        "coverage": 0.8720453829183737,
+        "internal_holes": 8,
+        "hit_pixels": 2810,
+        "outside_physical_mask": 43,
+        "composition_changed_pixels": 11725
+      }
+    },
+    "128": {
+      "continuous": {
+        "expected_pixels": 4660,
+        "covered_pixels": 3825,
+        "coverage": 0.8208154506437768,
+        "internal_holes": 0,
+        "hit_pixels": 3829,
+        "outside_physical_mask": 4,
+        "composition_changed_pixels": 15946
+      },
+      "thin": {
+        "expected_pixels": 730,
+        "covered_pixels": 487,
+        "coverage": 0.6671232876712329,
+        "internal_holes": 0,
+        "hit_pixels": 599,
+        "outside_physical_mask": 112,
+        "composition_changed_pixels": 2485
+      },
+      "car": {
+        "expected_pixels": 3545,
+        "covered_pixels": 2418,
+        "coverage": 0.6820874471086037,
+        "internal_holes": 90,
+        "hit_pixels": 2539,
+        "outside_physical_mask": 121,
+        "composition_changed_pixels": 10795
+      },
+      "empty": {
+        "expected_pixels": 0,
+        "covered_pixels": 0,
+        "coverage": 0.0,
+        "internal_holes": 0,
+        "hit_pixels": 0,
+        "outside_physical_mask": 0,
+        "composition_changed_pixels": 0
+      },
+      "edge": {
+        "expected_pixels": 3173,
+        "covered_pixels": 2767,
+        "coverage": 0.8720453829183737,
+        "internal_holes": 8,
+        "hit_pixels": 2811,
+        "outside_physical_mask": 44,
+        "composition_changed_pixels": 11736
+      }
+    },
+    "192": {
+      "continuous": {
+        "expected_pixels": 4660,
+        "covered_pixels": 3825,
+        "coverage": 0.8208154506437768,
+        "internal_holes": 0,
+        "hit_pixels": 3829,
+        "outside_physical_mask": 4,
+        "composition_changed_pixels": 15946
+      },
+      "thin": {
+        "expected_pixels": 730,
+        "covered_pixels": 487,
+        "coverage": 0.6671232876712329,
+        "internal_holes": 0,
+        "hit_pixels": 603,
+        "outside_physical_mask": 116,
+        "composition_changed_pixels": 2486
+      },
+      "car": {
+        "expected_pixels": 3545,
+        "covered_pixels": 2418,
+        "coverage": 0.6820874471086037,
+        "internal_holes": 90,
+        "hit_pixels": 2539,
+        "outside_physical_mask": 121,
+        "composition_changed_pixels": 10795
+      },
+      "empty": {
+        "expected_pixels": 0,
+        "covered_pixels": 0,
+        "coverage": 0.0,
+        "internal_holes": 0,
+        "hit_pixels": 0,
+        "outside_physical_mask": 0,
+        "composition_changed_pixels": 0
+      },
+      "edge": {
+        "expected_pixels": 3173,
+        "covered_pixels": 2767,
+        "coverage": 0.8720453829183737,
+        "internal_holes": 8,
+        "hit_pixels": 2811,
+        "outside_physical_mask": 44,
+        "composition_changed_pixels": 11736
+      }
+    }
+  },
+  "timing": {
+    "96": {
+      "median_ms": 2.721717333770357,
+      "samples_ms": [
+        4.588754665746819,
+        2.696406331475979,
+        2.721717333770357,
+        2.8756386673194356,
+        2.6896190004966534,
+        2.491351665715532,
+        2.8927306654319787
+      ]
+    },
+    "128": {
+      "median_ms": 3.266607665864285,
+      "samples_ms": [
+        4.070012333007374,
+        3.942273666325491,
+        3.2259383321312876,
+        3.2829270009339475,
+        3.2064889989366443,
+        3.252006999294584,
+        3.266607665864285
+      ]
+    },
+    "192": {
+      "median_ms": 4.180571665832152,
+      "samples_ms": [
+        6.529956333300409,
+        6.470256999212627,
+        4.235544001858216,
+        4.180571665832152,
+        4.135216666327324,
+        3.829441334043319,
+        3.8212653331963033
+      ]
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "date_utc": "2026-11-19T16:58:03.148622+00:00",
+  "base": "f03a99cc0a5bcbd663a7ff25c887c4ea9ecacd0c",
+  "portee": "39 suites ciblées du lot visuel ; CI complète distincte ; parcours 13A non rejoués",
+  "suites": 39,
+  "reussies": 38,
+  "echecs": [
+    "traces"
+  ],
+  "lois_p13_identiques": 20,
+  "ferro": "0.3.12",
+  "builds": [
+    {
+      "octets": 14089230,
+      "sha256": "db24f69a55bd6ac6778009e9511dbb901f82e62628adfbaab8e11980a467d3a3",
+      "version": "0.2.54"
+    },
+    {
+      "octets": 14089230,
+      "sha256": "db24f69a55bd6ac6778009e9511dbb901f82e62628adfbaab8e11980a467d3a3",
+      "version": "0.2.54"
+    }
+  ],
+  "reproductible": true,
+  "scripts": 54,
+  "sources_stables": true,
+  "webgl_scene_bitume": false,
+  "fps_materiels_mesures": false,
+  "reserves": [
+    "traces : échec hérité, signatures actual/expected strictement identiques à la base"
+  ],
+  "correction_oracle": {
+    "fichier": "verifications/chaussee-visuelle.test.mjs",
+    "avant": "70c9499e5bd81e5daf349aae28c5c0c6db00656156cf2123884607bc6131733b",
+    "apres": "7d412a532c95a5d323261f780dfafba89f9541dee97d42df1b08ddbd4ba3eba8",
+    "test_exit": 0,
+    "controles": 9,
+    "journal": "chaussee-visuelle-oracle-historique.log",
+    "motif": "Oracle été 0.2.46 exécuté explicitement sans les nouveaux repères colorés ; hashes inchangés. Contrôles hiver/neige avec les repères actifs conservés. Aucune modification des sources de production ni du build."
+  },
+  "rapport_brut": "qualification-execution.json",
+  "source_production_inchangee_apres_qualification": true
+}

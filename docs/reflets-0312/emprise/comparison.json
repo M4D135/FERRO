@@ -1,0 +1,30 @@
+[
+  {
+    "test": "webgpu-renderer",
+    "ferro": "0.3.3",
+    "exit_code": 1,
+    "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/webgpu-renderer-0.3.3.log",
+    "tail": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n128 !== 0\n\n    at file:///workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/compare-0.3.3/tests/webgpu-renderer.mjs:57:95 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 128,\n  expected: 0,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n"
+  },
+  {
+    "test": "renderer-overlay",
+    "ferro": "0.3.3",
+    "exit_code": 1,
+    "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/renderer-overlay-0.3.3.log",
+    "tail": "evalmachine.<anonymous>:9\n        gl.clear(gl.DEPTH_BUFFER_BIT);if(overlay.length)renderBatch(packOverlay(overlay,environment,true),overlayBuffer,true);\n                                                        ^\n\nReferenceError: packOverlay is not defined\n    at evalmachine.<anonymous>:9:57\n    at file:///workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/compare-0.3.3/tests/renderer-overlay.mjs:7:71\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n\nNode.js v24.22.3\n"
+  },
+  {
+    "test": "webgpu-renderer",
+    "ferro": "0.3.11",
+    "exit_code": 1,
+    "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/webgpu-renderer-0.3.11.log",
+    "tail": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n128 !== 0\n\n    at file:///workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/compare-0.3.11/tests/webgpu-renderer.mjs:57:95 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 128,\n  expected: 0,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.3\n"
+  },
+  {
+    "test": "renderer-overlay",
+    "ferro": "0.3.11",
+    "exit_code": 1,
+    "log": "/workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/logs/renderer-overlay-0.3.11.log",
+    "tail": "evalmachine.<anonymous>:9\n        gl.clear(gl.DEPTH_BUFFER_BIT);if(overlay.length){const cockpit=photoOverlay||packOverlay(overlay,environment,true);if(cockpit!==photoOverlay)streamUpload(overlayStream,cockpit);renderBatch(cockpit,overlayBuffer,false);}\n                                                                       ^\n\nReferenceError: photoOverlay is not defined\n    at evalmachine.<anonymous>:9:72\n    at file:///workspace/scratch/1b28de5a23b5/emprise-qualif-reflets-evidence/compare-0.3.11/tests/renderer-overlay.mjs:7:71\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n\nNode.js v24.22.3\n"
+  }
+]
