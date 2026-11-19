@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-19",
+  "version": "0.3.15",
+  "canonicalBaseCommit": "85ba941709bb304cbc34f8beb7baab0639321919",
+  "sourceComparison": {
+    "candidateRuntimeMatchesPreviouslyQualifiedRelease": true,
+    "onlySourceDifference": "tests/ferro/renderer-ombres-photo.test.mjs",
+    "reason": "Retain the historical shader oracle and check all eight host profile keys explicitly; production shader programs and GL-call expectations are unchanged."
+  },
+  "canonicalPriorSuite": {
+    "tests": 214,
+    "pass": 213,
+    "fail": 0,
+    "todo": 1,
+    "evidenceSha256": "70e6b7766ebc7712fad51cfbcc2f999fb0be84dabc1e6050c0f911af5186aa5f"
+  },
+  "targetedChecks": {
+    "tests": 23,
+    "pass": 23,
+    "fail": 0,
+    "todo": 0,
+    "scope": [
+      "renderer-ombres-photo",
+      "recipes"
+    ]
+  },
+  "referenceModulesVerified": 34,
+  "build": {
+    "archiveBytes": 6295979,
+    "sha256": "2dc6f47538bc29b1400bbc852654fb8b9f9a88b1f4a0945a4eeb31c7c45797e7",
+    "matchesPreviouslyReproducedArchive": true,
+    "reconstructionMatchesEveryPriorDistribution": true,
+    "distributionFilesVerified": 47,
+    "priorReproducibilityReceiptSha256": "ce72c9df096aca4f625d9ddf1c2f7b7c2ed69b90383b4f98c418ca2665ef3b6d"
+  },
+  "limits": [
+    "No complete game browser scene or hardware FPS measured.",
+    "WebGPU pixels unverified; shader validation preserved.",
+    "EMPRISE comparison retains two previously documented failures; complete build unavailable without city-data.js."
+  ],
+  "publicationPerformed": false
+}
