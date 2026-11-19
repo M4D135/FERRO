@@ -1,0 +1,184 @@
+{
+  "version": "0.3.15",
+  "apiVersion": 1,
+  "base": {
+    "commit": "85ba941709bb304cbc34f8beb7baab0639321919",
+    "tree": "27c2f2dd23c57feedefc748213f22fd165a15635",
+    "version": "0.3.14"
+  },
+  "modules": {
+    "total": 34,
+    "changed": [
+      {
+        "id": "render",
+        "path": "src/ferro/renderer.js",
+        "sha256": "4f1aec57d90908d3d8f7b827861c5962409fa22672800551e35634d1a1e272a8"
+      },
+      {
+        "id": "webgpu-shaders",
+        "path": "src/ferro/webgpu-shaders.js",
+        "sha256": "e2bbd9acc7aa6b5eee46bf82efb6ce3fb920b6300a6d435ae7769b044d376cc7"
+      },
+      {
+        "id": "recipes",
+        "path": "src/ferro/recipes.js",
+        "sha256": "4f1d43f7209a1d398a966a4bb2ddd8f1b8b47bb40328d51257328b6dec8c71cc"
+      },
+      {
+        "id": "host",
+        "path": "src/ferro/engine.js",
+        "sha256": "2742e470aecbd0f0a890c403d72da633012498592bdd9563c9a967b40468f9a6"
+      }
+    ],
+    "unchanged": 30
+  },
+  "canonicalNodeTests": {
+    "tests": 214,
+    "pass": 213,
+    "fail": 0,
+    "todo": 1
+  },
+  "shaderQualification": {
+    "kind": "Production GLSL executed on synthetic planes through EGL/Mesa",
+    "legacyMaterialIdsExactlyEqual": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27
+    ],
+    "nearReliefAndDistantFiltering": true,
+    "objectSpaceAnchoring": true,
+    "vertexAndDepthUnchanged": true,
+    "glCallConfigurationsUnchanged": 8,
+    "wgsl": "Generated and validated by Naga 30.0.1; only world fragment and source checksum changed",
+    "webgpuPixelsVerified": false,
+    "softwareProbe": {
+      "context": {
+        "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "version": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+        "egl": "1.5",
+        "softwareThreads": 1
+      },
+      "width": 512,
+      "unchangedLegacyMaterials": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "recipes": {
+        "leather": {
+          "material": 28,
+          "legacy": 7,
+          "normalEnergy": 6.905862812304206,
+          "filteredNormalEnergy": 0.0,
+          "meanRoughness": 0.6008970301370613,
+          "movementMeanError255": 0.00016558942556846304,
+          "softwareMedianMsBefore": 0.2265,
+          "softwareMedianMsAfter": 0.305038
+        },
+        "fabric": {
+          "material": 29,
+          "legacy": 18,
+          "normalEnergy": 7.656400642807056,
+          "filteredNormalEnergy": 0.0,
+          "meanRoughness": 0.8808414854281308,
+          "movementMeanError255": 0.0036247707223338284,
+          "softwareMedianMsBefore": 0.227111,
+          "softwareMedianMsAfter": 0.298178
+        }
+      }
+    }
+  },
+  "emprise": {
+    "baselineVersion": "0.3.14",
+    "candidateVersion": "0.3.15",
+    "tests": 12,
+    "baselinePassed": 10,
+    "candidatePassed": 10,
+    "inheritedFailures": [
+      {
+        "name": "webgpu-renderer",
+        "identicalLogs": true
+      },
+      {
+        "name": "renderer-overlay",
+        "identicalLogs": true
+      }
+    ],
+    "hostFilesChecked": 79,
+    "changedHostFiles": [],
+    "fullBuildExecuted": false,
+    "reason": "Known unavailable src/city-data.js; no substitute generated",
+    "remotePropagation": false
+  },
+  "bitume": {
+    "adapterControlsWithRecipes": 4,
+    "adapterControlsWithFallback": 4,
+    "geometryIdenticalPoses": 112,
+    "existingCarControls": 33,
+    "legacyIdentityControls": 6,
+    "nativePhysicsControls": 14,
+    "geometryChanged": false,
+    "articulationChanged": false,
+    "propagation": "Official installer after canonical publication; host release qualified separately"
+  },
+  "build": {
+    "version": "0.3.15",
+    "bytes": 6295979,
+    "sha256": "2dc6f47538bc29b1400bbc852654fb8b9f9a88b1f4a0945a4eeb31c7c45797e7",
+    "reproducible": true
+  },
+  "hardwareFpsMeasured": false,
+  "gameBrowserSceneExecuted": false,
+  "historicalArchives": "Preserved in the canonical base tree; no deletion or rewrite",
+  "ci": "Workflow added for lock, build, canonical Node suite, tracked distribution and reproducibility; remote result recorded with the PR."
+}

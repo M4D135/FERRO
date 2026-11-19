@@ -11,9 +11,9 @@ test('LRU is bounded, immutable, and invalidates on procedural parameters',()=>{
 test('history is atomic, bounded, supports undo/redo and branches',()=>{const r=fixture(),h=F.createHistory(r,{limit:3});h.commit({...r,name:'Deux'});h.commit({...r,name:'Trois'});assert.equal(h.undo().name,'Deux');assert.equal(h.redo().name,'Trois');h.undo();h.commit({...r,name:'Branche'});assert.equal(h.canRedo,false);const before=h.current;const bad=fixture();bad.nodes[0].s[0]=0;assert.throws(()=>h.commit(bad));assert.strictEqual(h.current,before);h.commit({...r,name:'Quatre'});h.undo();h.undo();assert.equal(h.current.name,'Deux');assert.equal(h.canUndo,false);assert.throws(()=>{h.current.name='evil';},TypeError);});
 test('exported module reproduces meshes with the reusable runtime',async()=>{const recipe=fixture(),code=F.exportModule(recipe);assert.ok(!code.includes('eval('));const mod=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));assert.deepEqual(plain(mod.default(F)),plain(F.compile(recipe)));assert.deepEqual(plain(mod.default(F,987)),plain(F.compile({...recipe,seed:987})));assert.throws(()=>mod.default(null),/requis/);});
 test('demo roundtrip and existing FERRO WebGL/WebGPU shared instance layout',()=>{vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/ferro/renderer.js'),'utf8'),context);const demo=F.demo(),a=F.compile(demo),b=F.compile(F.decode(F.encode(demo)));assert.deepEqual(a,b);assert.ok(a.meshes.length>20);const packed=context.FRender.shared.pack(a.meshes,{outdoorZones:[]});assert.equal(packed.values.length,a.meshes.length*16);assert.equal(packed.groups.reduce((sum,g)=>sum+g.count,0),a.meshes.length);assert.ok([...packed.values].every(Number.isFinite));});
-test('opt-in natural and weathered surfaces survive authoring, export and instance packing',async()=>{
+test('opt-in natural, weathered and upholstery surfaces survive authoring, export and instance packing',async()=>{
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/ferro/renderer.js'),'utf8'),context);
-  for(const kind of [21,22,23,24,25,26,27]){
+  for(const kind of [21,22,23,24,25,26,27,28,29]){
     const recipe=fixture();recipe.materials[0].kind=kind;
     const decoded=F.decode(F.encode(recipe)),compiled=F.compile(decoded);
     assert(compiled.meshes.every(mesh=>mesh.mat===kind));
@@ -23,6 +23,6 @@ test('opt-in natural and weathered surfaces survive authoring, export and instan
     assert.equal(packed.groups.length,1);
     for(let i=0;i<compiled.meshes.length;i++)assert.equal(packed.values[i*16+3],kind);
   }
-  const invalid=fixture();invalid.materials[0].kind=28;
+  const invalid=fixture();invalid.materials[0].kind=30;
   assert.throws(()=>F.compile(invalid),/procédure de matériau inconnue/);
 });

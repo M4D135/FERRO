@@ -151,3 +151,18 @@ La recette de sol opt-in `organicSoil` (25) calcule un grain rugueux, des cavit�
 ## Cycle de vie PhysX 0.3.14
 
 Les wrappers WebIDL sont retirés de leurs caches après libération native et les vues empruntées sont suivies par monde. Une vue commune reste en cache tant qu’un monde vivant l’utilise ; le dernier propriétaire retire uniquement sa référence JavaScript. Ce nettoyage n’appelle pas de destructeur natif sur les vues empruntées. Les shaders et recettes de la 0.3.13 publiée restent identiques. Voir `docs/physx-webidl-0314/` pour la provenance et les contrôles.
+
+## Matières fines opt-in 0.3.15
+
+`FRender.materials.fineLeather` (28, famille 7) et `wovenFabric` (29, famille 18) ajoutent un relief
+de pores et de fils aux objets. Les fréquences sont exprimées en mètres locaux, orientées et déformées
+pour éviter les taches carrées répétées ; une graine stable issue de la teinte différencie les surfaces.
+Translation et rotation de l'objet emportent le grain. `fwidth` atténue couleur, rugosité et relief avant
+que le détail devienne sous-pixel. Le microrelief affecte seulement les normales, sans changer les sommets,
+les silhouettes ou les collisions. Les deux recettes restent diélectriques.
+
+L'hôte choisit les recettes par le champ `mat` habituel, sans nouvelle texture, passe ni mise en page des
+instances. Les IDs 0 à 27 sont conservés. WebGL2 utilise le GLSL canonique ; le fragment monde WebGPU est
+généré et validé par Naga. Le repli Canvas conserve la teinte sur une surface mate sans microrelief.
+Un hôte compatible avec un ancien moteur peut employer les IDs 7 et 18 quand ces noms sont absents.
+Qualification, coût de la sonde logicielle et limites : `docs/upholstery-0315/README.md`.
