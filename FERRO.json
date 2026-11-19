@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.14",
+  "version": "0.3.15",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -149,9 +149,9 @@
     "point-de-rupture"
   ],
   "migrationStatus": {
-    "emprise": "0.3.14: isolated host qualification and baseline comparison documented in docs/physx-webidl-0314; no propagation to EMPRISE main. Full build still requires the unavailable city-data.js.",
+    "emprise": "0.3.15: isolated host baseline comparison; no propagation to EMPRISE main. Full build requires the unavailable city-data.js.",
     "metal": "0.3.3 previously qualified; 0.3.5 not propagated",
-    "bitume": "0.3.14: canonical modules installed by install-ferro.py; native vehicle and final build qualification are recorded separately in the BITUME repository.",
+    "bitume": "0.3.15: opt-in upholstery adapter qualified separately; propagation uses install-ferro.py after canonical publication.",
     "point-de-rupture": "0.3.3 previously qualified; 0.3.5 not propagated"
   },
   "origins": {
