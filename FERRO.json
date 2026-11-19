@@ -149,9 +149,9 @@
     "point-de-rupture"
   ],
   "migrationStatus": {
-    "emprise": "0.3.6 installed in isolated qualification: build and 34/34 lock pass; 8/12 renderer suites pass, four failures reproduce with 0.3.5; not propagated to EMPRISE main",
+    "emprise": "0.3.6 installed in isolated qualification: build and 34/34 lock pass; 8/12 renderer suites pass, four failures reproduce with 0.3.5; not propagated to EMPRISE main. 0.3.11 not requalified in EMPRISE (main still on 0.3.3, suites not run): with EMPRISE creation options and without ombresPhoto, shader sources and GL call sequence equal 0.3.10 (SHA-256 fingerprints, tests/ferro/renderer-ombres-photo.test.mjs)",
     "metal": "0.3.3 previously qualified; 0.3.5 not propagated",
-    "bitume": "0.3.10 installed in BITUME; 0.3.11 (ombresPhoto option) locally qualified in a BITUME worktree, not merged",
+    "bitume": "0.3.10 installed in BITUME; 0.3.11 (ombresPhoto option, corrected after review) locally qualified in a BITUME worktree, not merged",
     "point-de-rupture": "0.3.3 previously qualified; 0.3.5 not propagated"
   },
   "origins": {

@@ -2,21 +2,42 @@
 // précalculée (precalculerOmbre), tuile de la voiture filmée (fx.ombreProche) et pénombre selon la distance et la
 // météo (fx.penombre). Le contexte WebGL est un double instrumenté : il enregistre chaque appel sans simuler les
 // shaders ni l'image. Ce qui est vérifié : sans l'option, les mêmes sources de shader et la même suite d'appels GL
-// qu'en 0.3.10 (empreintes ci-dessous), même quand le jeu passe les nouveaux champs ; avec elle, le contrat des
-// ressources (rien n'est créé en course) et la répartition des pièces entre les passes.
+// qu'en 0.3.10 (empreintes ci-dessous), pour les réglages de création de chacun des quatre jeux et d'autres jeux
+// d'options, même quand le jeu passe les nouveaux champs ou une foule (fx.foule) ; avec elle, le contrat des
+// ressources (rien n'est créé en course), la répartition des pièces entre les passes, la foule de l'hôte sur les
+// unités 8 à 10, la variante sans PCSS (ombresPhoto.pcss: false), la sphère des contacts, et la répartition de la
+// tuile sans allocation à l'image (échantillonneur du tas de V8, témoin compris).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import inspector from 'node:inspector';
 import vm from 'node:vm';
 
 const SOURCE=readFileSync(new URL('../../src/ferro/renderer.js',import.meta.url),'utf8');
+const MODULE=nom=>readFileSync(new URL('../../src/ferro/'+nom+'.js',import.meta.url),'utf8');
 // Empreintes SHA-256 de FERRO 0.3.10 (39eafee) pour scene() ci-dessous : sources des shaders compilés, puis suite des
-// appels GL de trois images. Elles se recalculent avec `node tests/ferro/renderer-ombres-photo.test.mjs --empreintes
-// <renderer.js>` ; une différence voulue du chemin par défaut doit les remplacer, avec sa raison dans le message.
+// appels GL de trois images, pour chaque jeu d'options de CREATIONS ; foule : les mêmes appels quand l'hôte passe une
+// foule (fx.foule, FOULE ci-dessous). Elles se recalculent avec `node
+// tests/ferro/renderer-ombres-photo.test.mjs --empreintes <renderer.js>` ; une différence voulue du chemin par défaut
+// doit les remplacer, avec sa raison dans le message.
 const EMPREINTES_0310={
-  bitume:{shaders:'d2d7472d18ad32fb19cad500eb150ba460e7e0133102052b1902a7b1b0b7a059',appels:'d7d36b9824392b3a10df726b8cd3f4a3b88706645b43c22ee743379e06ea6a5c'},
-  defaut:{shaders:'d2d7472d18ad32fb19cad500eb150ba460e7e0133102052b1902a7b1b0b7a059',appels:'fe73b32ea56c6041f727150ac4a250583cb87880475a5b9f4ff402da6b503ed4'}
+  'bitume':{shaders:'d2d7472d18ad32fb19cad500eb150ba460e7e0133102052b1902a7b1b0b7a059',appels:'d7d36b9824392b3a10df726b8cd3f4a3b88706645b43c22ee743379e06ea6a5c',
+    foule:'dbfda9ddd5154c905c19e0d5525d29055601b368b4da69a504b821346c9df659'},
+  'defaut':{shaders:'d2d7472d18ad32fb19cad500eb150ba460e7e0133102052b1902a7b1b0b7a059',appels:'fe73b32ea56c6041f727150ac4a250583cb87880475a5b9f4ff402da6b503ed4',
+    foule:'b28a34754aeb7534c28617f9fdcbacf9b272586b8df07baf91dd763201e935aa'},
+  'emprise':{shaders:'2059d821bc0177b9b2c69c2625dff77685641abe13cadaac8eaef33b6ee17239',appels:'7f2df0a0b7702fadbadf7c4880de264accadd3d27a6e8e137a1cbb75c1fc4467',
+    foule:'ee7d7c2b5f742494395fb3ab829578907f9825910a5ec62fa8833f51529abd77'},
+  'point-de-rupture':{shaders:'0221e1667224a592290f1409192ce3a00677f7d721b3a6640471826e25f4ebdf',appels:'cc9f7b0783dd6f285ec5c13d78365c810e5501097cd141e784cb52bf8289e1c2',
+    foule:'f468347705de8f6ff56f5cad9787a8ce68d101a0cc6ed6b7e66f40cb9d304cfe'},
+  'metal':{shaders:'1f8d021d6cc5b02565a42a9cb70cf774ccfd45c48155a0717f2f0e617c2e0c9c',appels:'7745921c207df38ccbef7bd0528d93267300094b6a893653e8b840a617847ef5',
+    foule:'ee163b27a0b8ddeb0537776808028390c130e1fb6bcf4958e7bcce855cb5711a'},
+  'composition':{shaders:'eb38652a983dd37938b2321c59bfcdb893e6298b568e99b20ecb7019569dd6d5',appels:'f8e51511eed6a41529cf7570c70811746641441ead83b59213b518b6b7cb388b',
+    foule:'bb758e4238238053f18722ad1d878e1e52c59299b0eacc241811cc750fab2fd3'},
+  'reflets-scene':{shaders:'f8819776b4e95aa7eb80c609b461022ce4ff307dae5a3811c72fd44d2a01712b',appels:'047a611deacc95fa47052bf510c3c1fd61b9329274f1455e3afb7639a32b2ca9',
+    foule:'dbd5e911cbed5f5c47f5d7ac2e0d388a4ca71f1c1b68239a9d8a4d55994bef96'},
+  'divers':{shaders:'d2d7472d18ad32fb19cad500eb150ba460e7e0133102052b1902a7b1b0b7a059',appels:'7c49a3e21b77624d58dff91b88a0c390ef3d5ff07d098e1766fd408b8ec1b330',
+    foule:'a83a9aa94463c55385a6d2ec9338fcacb28d59f4c2fdb3655cce58651b93062d'}
 };
 
 function fixture(source,options={}){
@@ -25,6 +46,8 @@ function fixture(source,options={}){
   const canvas={width:640,height:360,clientWidth:640,clientHeight:360,getContext:()=>gl,
     addEventListener:(name,f)=>listeners.set(name,f),removeEventListener:name=>listeners.delete(name)};
   const make=kind=>{const h={kind,id:++state.serial};live.set(h.id,h);return h;};
+  // state.releve : chaque dessin garde alors les textures et les échantillonneurs liés à ce moment (copie des tables).
+  const releve=()=>state.releve?{unites:new Map(bindings),echant:new Map(samplers)}:null;
   const remove=h=>{if(h)live.delete(h.id);};
   const raw={
     createFramebuffer:()=>make('Framebuffer'),deleteFramebuffer:remove,createTexture:()=>make('Texture'),deleteTexture:remove,
@@ -45,8 +68,8 @@ function fixture(source,options={}){
     checkFramebufferStatus:()=>gl.FRAMEBUFFER_COMPLETE,
     bindBuffer:(target,h)=>{if(target===gl.ARRAY_BUFFER)state.boundArray=h;},
     useProgram:p=>{state.program=p;},
-    drawElementsInstanced:(mode,count,type,offset,instances)=>draws.push({kind:'instanced',program:state.program,buffer:state.boundArray,target:state.boundDraw,count,offset,instances}),
-    drawElements:(mode,count,type,offset)=>draws.push({kind:'elements',program:state.program,target:state.boundDraw,count,offset}),
+    drawElementsInstanced:(mode,count,type,offset,instances)=>draws.push({kind:'instanced',program:state.program,buffer:state.boundArray,target:state.boundDraw,count,offset,instances,...releve()}),
+    drawElements:(mode,count,type,offset)=>draws.push({kind:'elements',program:state.program,target:state.boundDraw,count,offset,...releve()}),
     getParameter(p){if(p===gl.MAX_SAMPLES)return 4;if(p===gl.MAX_TEXTURE_SIZE||p===gl.MAX_RENDERBUFFER_SIZE)return 8192;if(p===gl.SCISSOR_BOX)return new Int32Array([0,0,640,360]);return 0;},
     isEnabled:()=>false,getExtension:()=>null,getUniformLocation:(program,name)=>({program,name}),
     fenceSync:()=>({id:++state.serial}),clientWaitSync:()=>gl.ALREADY_SIGNALED,deleteSync:()=>{},flush:()=>{},finish:()=>{},
@@ -68,7 +91,9 @@ function fixture(source,options={}){
   }});
   state.unit=gl.TEXTURE0;
   const context=vm.createContext({window:{devicePixelRatio:1,setTimeout,clearTimeout,...options.window}});
-  vm.runInContext(source,context);
+  // Modules facultatifs (ciel physique, reflets de scène, surface native) : chargés avant le moteur, comme une page.
+  for(const nom of options.modules||[])vm.runInContext(MODULE(nom),context,{filename:nom+'.js'});
+  vm.runInContext(source,context,{filename:options.filename||'renderer.js'});
   const renderer=context.FRender.create(canvas,options.creation||{});
   const resources=kind=>Array.from(live.values()).filter(h=>h.kind===kind);
   const depth=format=>resources('Texture').filter(h=>h.storage?.format===format);
@@ -96,6 +121,15 @@ function contacts(n){
 }
 const camera={pos:[0,1.6,4],yaw:0,pitch:-.1,fov:60,far:400,sun:{center:[0,0,-20],extent:100,depth:286}};
 const BITUME={msaa:4,shadowMapScale:2,reflections:true,sea:false,overlayLighting:'world'};
+// Réglages de création des jeux (BITUME, VOILE : BITUME ; EMPRISE : src/game.js ; Point de rupture : REGLAGES_MOTEUR de
+// Jeu/src/jeu.js ; METAL : src/game.js, sans la résolution native ni le rappel de budget), puis d'autres options.
+const CREATIONS=[['bitume',BITUME],['defaut',{}],
+  ['emprise',{msaa:4,shadowMapScale:1,vignette:.9,bloomThreshold:[.9,.99],indexPrimitives:true,preferWebGL2OnSafari:true}],
+  ['point-de-rupture',{sea:false,reflections:false,msaa:4,shadowMapScale:2,vignette:.84,bloomThreshold:[.86,.98]}],
+  ['metal',{sceneReflections:true,advancedSky:true,composition:true,dither:true,resolution:'native',renderScale:1},['skies','reflections','surface']],
+  ['composition',{composition:true,msaa:4,shadowMapScale:2}],
+  ['reflets-scene',{sceneReflections:true,reflections:true,vignette:.4,exactSpecular:true,dither:true,advancedSky:true},['skies','reflections']],
+  ['divers',{renderScale:.8,allShapes:true,overlayLighting:'world',cullMargin:2,msaa:4}]];
 function fxImage(t,extra={}){
   return {time:t,msaa:true,shadowMapScale:2,shadows:true,bloom:true,brightness:1,lights:[],torch:false,sunOnly:true,adaptive:false,frameMs:16,damage:0,flash:0,photo:1,reflections:false,windStrength:1,...extra};
 }
@@ -114,25 +148,47 @@ function scene(f,extra={}){
   return {dynamic,images,lots};
 }
 const sha=text=>createHash('sha256').update(text).digest('hex');
-const empreintes=(source,creation,extra)=>{
-  const f=fixture(source,{creation});const {images}=scene(f,extra);
+const empreintes=(source,creation,extra,modules)=>{
+  const f=fixture(source,{creation,modules});const {images}=scene(f,extra);
   return {f,shaders:sha(f.shaders.map(h=>h.code).join('\n/* --- */\n')),appels:sha(JSON.stringify(images))};
 };
 const NOUVEAUX={contacts:contacts(2),ombreProche:{centre:[0,.4,-8],etendue:3.5,debut:0,fin:5},penombre:'pcss',ombreLoin:true};
+// Foule de l'hôte (fx.foule), comme public.js de BITUME ou crowd.js de FERRO : à chaque appel, ses trois textures sur
+// les unités 8, 9 et 10, puis l'unité 0 active. journal(quand) est appelé avant qu'elle ne lie ses textures.
+function FOULE(journal){
+  let t=null;
+  const lier=(gl,quand)=>{
+    if(!t)t=[gl.createTexture(),gl.createTexture(),gl.createTexture()];
+    journal?.(quand);
+    gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,t[0]);gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,t[1]);
+    gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,t[2]);gl.activeTexture(gl.TEXTURE0);
+    return {appels:1,triangles:2,instances:3};
+  };
+  return {ombre:gl=>lier(gl,'ombre'),couleur:gl=>lier(gl,'couleur'),textures:()=>t};
+}
 
 if(process.argv.includes('--empreintes')){
-  const source=readFileSync(process.argv[process.argv.indexOf('--empreintes')+1],'utf8');
-  for(const [nom,creation] of [['bitume',BITUME],['defaut',{}]]){const e=empreintes(source,creation);console.log(nom,JSON.stringify({shaders:e.shaders,appels:e.appels}));}
+  const source=readFileSync(process.argv[process.argv.indexOf('--empreintes')+1],'utf8'),table={};
+  for(const [nom,creation,modules] of CREATIONS){
+    const e=empreintes(source,creation,undefined,modules),g=empreintes(source,creation,{foule:FOULE()},modules);
+    table[nom]={shaders:e.shaders,appels:e.appels,foule:g.appels};
+  }
+  console.log(JSON.stringify(table,null,1));
   process.exit(0);
 }
 
-test('without ombresPhoto, shader sources and the full GL call sequence equal FERRO 0.3.10, even with the new fx fields',()=>{
-  for(const [nom,creation] of [['bitume',BITUME],['defaut',{}]]){
-    const sans=empreintes(SOURCE,creation),avec=empreintes(SOURCE,creation,NOUVEAUX);
+test('without ombresPhoto, shader sources and the full GL call sequence equal FERRO 0.3.10 for every host and option set, even with the new fx fields',()=>{
+  assert.deepEqual(Object.keys(EMPREINTES_0310),CREATIONS.map(c=>c[0]));
+  for(const [nom,creation,modules] of CREATIONS){
+    const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
     assert.equal(sans.shaders,EMPREINTES_0310[nom].shaders,nom+' : sources des shaders');
     assert.equal(sans.appels,EMPREINTES_0310[nom].appels,nom+' : appels GL');
     assert.equal(avec.shaders,sans.shaders,nom+' : nouveaux champs ignorés (shaders)');
     assert.equal(avec.appels,sans.appels,nom+' : nouveaux champs ignorés (appels GL)');
+    // Foule de l'hôte : sans l'option, rien n'est fait autour de ses appels (mêmes appels qu'en 0.3.10).
+    const foule=empreintes(SOURCE,creation,{foule:FOULE()},modules),fouleAvec=empreintes(SOURCE,creation,{...NOUVEAUX,foule:FOULE()},modules);
+    assert.equal(foule.appels,EMPREINTES_0310[nom].foule,nom+' : appels GL avec une foule de l\'hôte');
+    assert.equal(fouleAvec.appels,foule.appels,nom+' : foule et nouveaux champs');
     assert.equal(sans.f.renderer.stats.ombresPhoto,undefined);assert.equal(sans.f.renderer.precalculerOmbre({centre:[0,0,0],etendue:100}),null);
     assert.equal(sans.f.resources('Sampler').length,0,'aucun échantillonneur sans l\'option');
   }
@@ -200,6 +256,35 @@ test('fx.ombreProche moves the filmed car out of the sun pass and into the tile;
   f.renderer.dispose();
 });
 
+test('a host crowd (fx.foule) keeps its own textures on units 8 to 10: no comparison sampler during its calls, the option takes its units back after',()=>{
+  // BITUME (public.js) lie ses spectateurs aux unités 8 et 9, crowd.js de FERRO aux unités 8, 9 et 10. Avant la
+  // correction, l'échantillonneur de comparaison restait sur 8 et 10 pendant leurs appels (textures de couleur
+  // incomplètes : foule invisible), et la passe de l'habitacle trouvait leurs textures à la place de la tuile.
+  const f=fixture(SOURCE,{creation:{...BITUME,ombresPhoto:{tuile:512,pcss:false}}}),gl=f.gl;
+  const vus=[],foule=FOULE(quand=>vus.push({quand,rang:f.draws.length,s8:f.samplers.get(8)??null,s10:f.samplers.get(10)??null}));
+  const fx={...NOUVEAUX,penombre:'meteo',foule};
+  const {dynamic}=scene(f,fx);
+  f.renderer.precalculerOmbre({centre:[0,0,-40],etendue:300,taille:2048,hauteur:900});
+  const unite=n=>gl['TEXTURE'+n]-gl.TEXTURE0,echantillonneur=f.resources('Sampler')[0];
+  const tuile=f.depth(gl.DEPTH_COMPONENT16).find(h=>h.storage.width===512),loin=f.depth(gl.DEPTH_COMPONENT16).find(h=>h.storage.width===2048);
+  for(let k=0;k<2;k++){
+    vus.length=0;f.draws.length=0;f.state.releve=true;
+    f.renderer.draw(camera,dynamic,fxImage(2+k/60,fx));f.state.releve=false;
+    assert.deepEqual(vus.map(v=>v.quand),['ombre','couleur']);
+    for(const v of vus){assert.equal(v.s8,null,v.quand+' : unité 8 sans échantillonneur');assert.equal(v.s10,null,v.quand+' : unité 10 sans échantillonneur');}
+    const hote=foule.textures(),monde=f.draws.filter(d=>d.program?.shaders?.some(s=>s.code?.includes('float photoSoleil(')));
+    const apres=monde.filter(d=>f.draws.indexOf(d)>=vus[1].rang);
+    assert(monde.length>apres.length&&apres.length>0,'dessins du monde avant et après la foule (habitacle)');
+    for(const d of monde){
+      for(const n of [8,9,10])assert(!hote.includes(d.unites.get(unite(n))),'unité '+n+' : pas de texture de la foule');
+      assert.equal(d.echant.get(8),echantillonneur);assert.equal(d.echant.get(10),echantillonneur);
+      assert.equal(d.unites.get(unite(9)),tuile,'unité 9 : la tuile');assert.equal(d.unites.get(unite(10)),loin,'unité 10 : la carte lointaine');
+    }
+  }
+  assert.deepEqual({...f.renderer.stats.ombresPhoto},{contacts:2,tuile:true,loin:true,penombre:'meteo',loinTaille:2048});
+  f.renderer.dispose();
+});
+
 test('fx.contacts sends at most six cars of 24 floats with their settings; zero cars switch the term off',()=>{
   const f=fixture(SOURCE,{creation:{...BITUME,ombresPhoto:true}});
   const {dynamic}=scene(f);
@@ -212,6 +297,76 @@ test('fx.contacts sends at most six cars of 24 floats with their settings; zero 
   f.renderer.draw(camera,dynamic,fxImage(2,{contacts:{nombre:0,boites:new Float32Array(24)}}));
   assert.equal(f.uniforms.get('uContactCount')[0],0);assert.deepEqual(f.uniforms.get('uContactReglages').slice(0,2),[0,0]);
   f.renderer.dispose();
+});
+
+test('ombresPhoto.pcss false compiles the world shader without the PCSS block; fx.penombre pcss then gives the weather floor',()=>{
+  const monde=f=>f.shaders.find(h=>h.code.includes('uniform vec3 uSunColor;')&&h.code.includes('float shadow(vec3 n,vec3 l,int slot)')).code;
+  const avec=fixture(SOURCE,{creation:{...BITUME,ombresPhoto:{tuile:512}}}),sans=fixture(SOURCE,{creation:{...BITUME,ombresPhoto:{tuile:512,pcss:false}}});
+  const a=monde(avec),b=monde(sans);
+  assert.equal(a.split('float photoPcss(').length-1,1);assert.equal(a.split('uniform highp sampler2DShadow uOmbreComparee;').length-1,1);
+  for(const nom of ['photoPcss','uOmbreComparee','zb','nb>0.'])assert(!b.includes(nom),nom);
+  for(const piece of ['float photoSoleil(vec3 n,vec3 l)','float photoContact(vec3 p,vec3 n)','uniform highp sampler2DShadow uOmbreLoin;','v+=wx[x]*wy[y]*step(z+dot(slope,tap-uv),texture(uShadowMap,tap).r);'])
+    assert.equal(b.split(piece).length-1,1,piece);
+  // Seul le bloc PCSS sépare les deux shaders : sans lui, le reste du texte est le même.
+  const sansBloc=a.replace(/\n  \/\/ PCSS allégé[\s\S]*?\n  }\n  \/\/ Soleil avec l'option/,"\n  // Soleil avec l'option").replace('\n  uniform highp sampler2DShadow uOmbreComparee;','')
+    .replace('\n      if(uPenombre.x>1.5&&full)v=photoPcss(uv,centre,wx,wy,z,slope,texel,p.z,n);\n      else','');
+  assert.equal(sansBloc,b);
+  const {dynamic}=scene(sans);
+  sans.renderer.draw(camera,dynamic,fxImage(2,{penombre:'pcss'}));
+  assert.equal(sans.uniforms.get('uPenombre')[0],1);assert.equal(sans.renderer.stats.ombresPhoto.penombre,'meteo');
+  sans.renderer.draw(camera,dynamic,fxImage(2,{penombre:'meteo'}));assert.equal(sans.uniforms.get('uPenombre')[0],1);
+  avec.renderer.dispose();sans.renderer.dispose();
+});
+
+test('fx.contacts sends one sphere that holds the reach of every car, so the shader skips the loop outside it',()=>{
+  const f=fixture(SOURCE,{creation:{...BITUME,ombresPhoto:true}});
+  const monde=f.shaders.find(h=>h.code.includes('float photoContact(vec3 p,vec3 n)')).code;
+  assert.equal(monde.split('if(dot(e,e)>=uContactSphere.w*uContactSphere.w)return 0.;').length-1,1);
+  const {dynamic}=scene(f);
+  const c=contacts(6);c.marge=1.2;
+  for(let i=0;i<6;i++){c.boites[i*24]=[-30,4,9,0,12,-7][i];c.boites[i*24+2]=[-8,15,-3,40,-22,1][i];c.boites[i*24+7]=1.5+i*.3;}
+  f.renderer.draw(camera,dynamic,fxImage(2,{contacts:c}));
+  const S=f.uniforms.get('uContactSphere');
+  for(let i=0;i<6;i++){
+    const o=i*24,d=Math.hypot(c.boites[o]-S[0],c.boites[o+1]-S[1],c.boites[o+2]-S[2]);
+    assert(d+c.boites[o+7]+1.2<=S[3],'voiture '+i+' : '+(d+c.boites[o+7]+1.2)+' > '+S[3]);
+  }
+  assert(S[3]<60,'sphère bornée : '+S[3]);
+  f.renderer.draw(camera,dynamic,fxImage(2,{contacts:{nombre:0,boites:new Float32Array(24)}}));
+  assert.deepEqual(f.uniforms.get('uContactSphere'),[0,0,0,0]);
+  f.renderer.dispose();
+});
+
+// Octets alloués à l'image par chaque fonction du moteur (renderer.js), mesurés par l'échantillonneur du tas de V8
+// (un relevé tous les 16 octets en moyenne, objets ramassés compris) pendant 1000 images, après 1000 images de
+// chauffe (code optimisé), avec 300 pièces dynamiques de plus que la scène commune.
+async function allocations(source){
+  const f=fixture(source,{creation:{...BITUME,ombresPhoto:{tuile:512}}});
+  const commune=scene(f).dynamic,dynamic=[...commune];
+  for(let i=0;i<60;i++)dynamic.push(...voiture(i%10*3-15,-20-Math.floor(i/10)*6));
+  f.renderer.precalculerOmbre({taille:256,marge:20,dessous:300});
+  const fx=fxImage(2,{contacts:contacts(3),ombreProche:{centre:[0,.4,-8],etendue:3.5,debut:0,fin:5},penombre:'meteo',ombreLoin:true});
+  for(let i=0;i<1000;i++){fx.time=2+i/60;f.renderer.draw(camera,dynamic,fx);}
+  const session=new inspector.Session();session.connect();
+  const post=(m,p={})=>new Promise((ok,ko)=>session.post(m,p,(e,r)=>e?ko(e):ok(r)));
+  await post('HeapProfiler.enable');
+  await post('HeapProfiler.startSampling',{samplingInterval:16,includeObjectsCollectedByMajorGC:true,includeObjectsCollectedByMinorGC:true});
+  for(let i=0;i<1000;i++){fx.time=60+i/60;f.renderer.draw(camera,dynamic,fx);}
+  const {profile}=await post('HeapProfiler.stopSampling');session.disconnect();
+  const octets={};const visiter=n=>{const nom=n.callFrame.functionName||'(anonyme)';if(n.callFrame.url==='renderer.js')octets[nom]=(octets[nom]||0)+n.selfSize/1000;for(const k of n.children)visiter(k);};
+  visiter(profile.head);f.renderer.dispose();
+  return octets;
+}
+test('the tile partition reuses its two arrays: photoTuile allocates nothing per frame, unlike length=0 then push',async()=>{
+  const apres=(await allocations(SOURCE)).photoTuile||0;
+  // Témoin : la répartition de 0.3.11 avant correction (length=0 puis push) rend le stockage des deux tableaux à
+  // chaque image et en alloue un neuf ; l'échantillonneur la voit.
+  const neuf="      let a=0,b=0;\n      for(let i=0;i<list.length;i++){const mesh=list[i];if(mesh.overlay||mesh.fx)continue;if(i>=debut&&i<fin)nearOrdinary[b++]=mesh;else ordinary[a++]=mesh;}\n";
+  const ancien="      ordinary.length=0;nearOrdinary.length=0;let a=0,b=0;\n      for(let i=0;i<list.length;i++){const mesh=list[i];if(mesh.overlay||mesh.fx)continue;(i>=debut&&i<fin?nearOrdinary:ordinary).push(mesh);a=ordinary.length;b=nearOrdinary.length;}\n";
+  assert.equal(SOURCE.split(neuf).length-1,1);
+  const avant=(await allocations(SOURCE.replace(neuf,ancien))).photoTuile||0;
+  console.log(`# photoTuile, octets par image : ${apres.toFixed(1)} (avant correction : ${avant.toFixed(1)})`);
+  assert(apres<64,String(apres));assert(avant>1000,String(avant));
 });
 
 test('fx.penombre: PCSS in full-atlas sun only, the weather floor alone in meteo, nothing without shadows',()=>{

@@ -149,9 +149,9 @@
     "point-de-rupture"
   ],
   "migrationStatus": {
-    "emprise": "0.3.6 installed in isolated qualification: build and 34/34 lock pass; 8/12 renderer suites pass, four failures reproduce with 0.3.5; not propagated to EMPRISE main",
+    "emprise": "0.3.6 installed in isolated qualification: build and 34/34 lock pass; 8/12 renderer suites pass, four failures reproduce with 0.3.5; not propagated to EMPRISE main. 0.3.11 not requalified in EMPRISE (main still on 0.3.3, suites not run): with EMPRISE creation options and without ombresPhoto, shader sources and GL call sequence equal 0.3.10 (SHA-256 fingerprints, tests/ferro/renderer-ombres-photo.test.mjs)",
     "metal": "0.3.3 previously qualified; 0.3.5 not propagated",
-    "bitume": "0.3.10 installed in BITUME; 0.3.11 (ombresPhoto option) locally qualified in a BITUME worktree, not merged",
+    "bitume": "0.3.10 installed in BITUME; 0.3.11 (ombresPhoto option, corrected after review) locally qualified in a BITUME worktree, not merged",
     "point-de-rupture": "0.3.3 previously qualified; 0.3.5 not propagated"
   },
   "origins": {
@@ -187,8 +187,8 @@
       "id": "render",
       "path": "src/ferro/renderer.js",
       "packagePath": "modules/renderer.js",
-      "bytes": 301463,
-      "sha256": "30a27847af37508400bfa6b125a208e7707b9cc8df013419f79acabbabd7fd98"
+      "bytes": 305497,
+      "sha256": "8f609d9df7fffc9178425f3d5b6470464bc0142bf0b26ba4fe1c1766558936ca"
     },
     {
       "id": "webgpu-shaders",
@@ -417,8 +417,8 @@
     {
       "id": "ferro-runtime.js",
       "packagePath": "ferro-runtime.js",
-      "bytes": 13342656,
-      "sha256": "a5371ae6d637ef0270523561c382e6c0426bab3a9efae1a9665d05ba5297ec60"
+      "bytes": 13346690,
+      "sha256": "466a4d1f76141dc5abaa3d0dc3c6e170638b12b80041e083f09c5665a9faa8ee"
     },
     {
       "id": "ferro-music.js",
