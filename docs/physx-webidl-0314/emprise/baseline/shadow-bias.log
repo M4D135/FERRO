@@ -1,0 +1,9 @@
+{
+  "samples": 2448,
+  "oldFullAtlasAcne": 187,
+  "checks": [
+    "Actual shader UV conversions match geometric receiver depth in full/half atlas",
+    "All 9 PCF taps at 17 sub-texel camera phases remain lit without an occluder",
+    "A real nearer occluder still shadows the surface"
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "format": "ferro-lock",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "reference": "M4D135/FERRO:src/ferro",
   "game": "emprise",
   "modules": [
@@ -57,7 +57,7 @@
     {
       "id": "physx",
       "path": "src/ferro/physx.js",
-      "sha256": "90779107e09594ce16796d7804a4f2a56f5c03856bdea22fcfed67016b17f3d2"
+      "sha256": "b273c4ddbf5bd6871ac55bec727274184cbc627a7e1d5a30ca3a95fd3b525638"
     },
     {
       "id": "physics",
@@ -172,7 +172,7 @@
     {
       "id": "host",
       "path": "src/ferro/engine.js",
-      "sha256": "b773d2848eb75cb3f9c0da7a1e85049f4b1bb6eca61948a2b7817221ef9d5d51"
+      "sha256": "05f4e29167a252c0860affde79730cffe7f5615f3849e1d28c2d70dca76a9d5c"
     }
   ]
 }

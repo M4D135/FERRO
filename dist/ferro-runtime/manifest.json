@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -149,9 +149,9 @@
     "point-de-rupture"
   ],
   "migrationStatus": {
-    "emprise": "0.3.13: isolated host qualification 9/11 targeted controls, two inherited failures, 88/88 syntax and 34/34 canonical hashes. Full build blocked by missing city-data.js; not propagated to EMPRISE main.",
+    "emprise": "0.3.14: isolated host qualification and baseline comparison documented in docs/physx-webidl-0314; no propagation to EMPRISE main. Full build still requires the unavailable city-data.js.",
     "metal": "0.3.3 previously qualified; 0.3.5 not propagated",
-    "bitume": "0.3.13: officially installed with install-ferro.py into the isolated BITUME host, 34/34 hashes identical; native vehicle and procedural-ground integration qualified separately in the host. No remote publication recorded here.",
+    "bitume": "0.3.14: canonical modules installed by install-ferro.py; native vehicle and final build qualification are recorded separately in the BITUME repository.",
     "point-de-rupture": "0.3.3 previously qualified; 0.3.5 not propagated"
   },
   "origins": {
@@ -250,8 +250,8 @@
       "id": "physx",
       "path": "src/ferro/physx.js",
       "packagePath": "modules/physx.js",
-      "bytes": 27109,
-      "sha256": "90779107e09594ce16796d7804a4f2a56f5c03856bdea22fcfed67016b17f3d2"
+      "bytes": 29091,
+      "sha256": "b273c4ddbf5bd6871ac55bec727274184cbc627a7e1d5a30ca3a95fd3b525638"
     },
     {
       "id": "physics",
@@ -412,31 +412,31 @@
       "path": "src/ferro/engine.js",
       "packagePath": "modules/engine.js",
       "bytes": 2025,
-      "sha256": "b773d2848eb75cb3f9c0da7a1e85049f4b1bb6eca61948a2b7817221ef9d5d51"
+      "sha256": "05f4e29167a252c0860affde79730cffe7f5615f3849e1d28c2d70dca76a9d5c"
     },
     {
       "id": "ferro-runtime.js",
       "packagePath": "ferro-runtime.js",
-      "bytes": 13374345,
-      "sha256": "b55dd9ad519128030d073925fb892a057e152e3d0f0595415b3985165cf98ac3"
+      "bytes": 13376327,
+      "sha256": "10d9cabed5a2a6c251eae31a19033d9377e620df5c7557c8beaf60ef560cd0ce"
     },
     {
       "id": "ferro-music.js",
       "packagePath": "ferro-music.js",
       "bytes": 72066,
-      "sha256": "ff10acf8b4a9523bc85cdf416bd7ba0d1c998609e83cefe5d116d7230b48d58e"
+      "sha256": "1d3410770b0ffe11a286e6d4125c8951ded1a2c1dcf883afcf44031b14e9a630"
     },
     {
       "id": "ferro-simulation.js",
       "packagePath": "ferro-simulation.js",
       "bytes": 65457,
-      "sha256": "a7ef0e45f4ab1259cb3eafcf7b5825c7d215e42c7339d5bac4f0ef615020dcff"
+      "sha256": "2f1381b077b062d819359436de6fefe777733e43fa0541e0a26e46dd8feb396a"
     },
     {
       "id": "ferro-render-extras.js",
       "packagePath": "ferro-render-extras.js",
       "bytes": 40654,
-      "sha256": "d124e9cc398b7afc0a312206fa33c3bcdeb11d0a12b9dc8657bee45568827ab0"
+      "sha256": "0e65fd72bc248b1fa2bbda467eb2d8329e85afb9ca245fae651730d0e8334716"
     },
     {
       "id": "check-ferro-lock.py",

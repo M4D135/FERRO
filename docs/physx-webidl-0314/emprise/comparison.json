@@ -1,0 +1,20 @@
+{
+  "baselineVersion": "0.3.13",
+  "candidateVersion": "0.3.14",
+  "tests": 12,
+  "baselinePassed": 10,
+  "candidatePassed": 10,
+  "inheritedFailures": [
+    {
+      "name": "webgpu-renderer",
+      "identicalLogs": true
+    },
+    {
+      "name": "renderer-overlay",
+      "identicalLogs": true
+    }
+  ],
+  "changedHostFiles": [],
+  "hostFilesChecked": 89,
+  "moduleCount": 34
+}

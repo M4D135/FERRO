@@ -1,0 +1,1 @@
+PASS real frame clock: stale rAF 200 after last=1000 adds no negative time or debt, next 1016 counts exactly 16 ms, repeated/duplicate stamps are safe, normal fixed-step trajectories unchanged; old code reproduces stall.

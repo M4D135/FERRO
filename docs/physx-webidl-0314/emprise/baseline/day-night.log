@@ -1,0 +1,4 @@
+PASS day/night: 20-minute cycle, smooth dawn/dusk, sun/moon direction, saved-clock continuity, legacy saves, elevated rain/splashes/lightning, roof shelter
+(node:72) ExperimentalWarning: `--experimental-loader` may be removed in the future; instead use `register()`:
+--import 'data:text/javascript,import { register } from "node:module"; import { pathToFileURL } from "node:url"; register("/workspace/scratch/a069c0d9cc6e/ferro/docs/physx-webidl-0314/emprise/weather-loader.mjs", pathToFileURL("./"));'
+(Use `node --trace-warnings ...` to show where the warning was created)

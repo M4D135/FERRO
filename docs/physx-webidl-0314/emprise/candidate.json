@@ -1,0 +1,156 @@
+{
+  "phase": "candidate",
+  "ferro_version": "0.3.14",
+  "tests": 12,
+  "passed": 10,
+  "results": [
+    {
+      "name": "render-backends",
+      "command": [
+        "node",
+        "tests/render-backends.mjs"
+      ],
+      "scope": "Unmodified EMPRISE test",
+      "exit_code": 0,
+      "seconds": 0.082,
+      "log": "candidate/render-backends.log"
+    },
+    {
+      "name": "render-backends-handoff",
+      "command": [
+        "node",
+        "tests/render-backends-handoff.mjs"
+      ],
+      "scope": "Unmodified EMPRISE test",
+      "exit_code": 0,
+      "seconds": 0.064,
+      "log": "candidate/render-backends-handoff.log"
+    },
+    {
+      "name": "webgpu-renderer",
+      "command": [
+        "node",
+        "tests/webgpu-renderer.mjs"
+      ],
+      "scope": "Unmodified EMPRISE test",
+      "exit_code": 1,
+      "seconds": 0.126,
+      "log": "candidate/webgpu-renderer.log"
+    },
+    {
+      "name": "shadow-bias",
+      "command": [
+        "node",
+        "tests/shadow-bias.mjs"
+      ],
+      "scope": "Unmodified EMPRISE test",
+      "exit_code": 0,
+      "seconds": 0.084,
+      "log": "candidate/shadow-bias.log"
+    },
+    {
+      "name": "renderer-overlay",
+      "command": [
+        "node",
+        "tests/renderer-overlay.mjs"
+      ],
+      "scope": "Unmodified EMPRISE test",
+      "exit_code": 1,
+      "seconds": 0.107,
+      "log": "candidate/renderer-overlay.log"
+    },
+    {
+      "name": "renderer-recovery-lifecycle",
+      "command": [
+        "node",
+        "tests/renderer-recovery-lifecycle.mjs"
+      ],
+      "scope": "Unmodified EMPRISE test",
+      "exit_code": 0,
+      "seconds": 0.069,
+      "log": "candidate/renderer-recovery-lifecycle.log"
+    },
+    {
+      "name": "frame-timestamp",
+      "command": [
+        "node",
+        "tests/frame-timestamp.mjs"
+      ],
+      "scope": "Unmodified EMPRISE test",
+      "exit_code": 0,
+      "seconds": 0.068,
+      "log": "candidate/frame-timestamp.log"
+    },
+    {
+      "name": "weather",
+      "command": [
+        "node",
+        "--experimental-loader",
+        "/workspace/scratch/a069c0d9cc6e/ferro/docs/physx-webidl-0314/emprise/weather-loader.mjs",
+        "tests/weather.mjs"
+      ],
+      "scope": "Unmodified assertions; external loader imports actual weather module without unrelated city data",
+      "exit_code": 0,
+      "seconds": 0.429,
+      "log": "candidate/weather.log"
+    },
+    {
+      "name": "day-night",
+      "command": [
+        "node",
+        "--experimental-loader",
+        "/workspace/scratch/a069c0d9cc6e/ferro/docs/physx-webidl-0314/emprise/weather-loader.mjs",
+        "tests/day-night.mjs"
+      ],
+      "scope": "Unmodified assertions; external loader imports actual weather module without unrelated city data",
+      "exit_code": 0,
+      "seconds": 0.207,
+      "log": "candidate/day-night.log"
+    },
+    {
+      "name": "options-host",
+      "command": [
+        "node",
+        "/workspace/scratch/a069c0d9cc6e/ferro/docs/physx-webidl-0314/emprise/options-host.mjs",
+        "/workspace/scratch/a069c0d9cc6e/emprise-ferro-0314"
+      ],
+      "scope": "Production game handlers and draw options, external contract without GPU",
+      "exit_code": 0,
+      "seconds": 0.084,
+      "log": "candidate/options-host.log"
+    },
+    {
+      "name": "physx-host",
+      "command": [
+        "node",
+        "/workspace/scratch/a069c0d9cc6e/ferro/docs/physx-webidl-0314/emprise/physx-host.mjs",
+        "/workspace/scratch/a069c0d9cc6e/emprise-ferro-0314"
+      ],
+      "scope": "Installed public host API and existing sweep bridge, real embedded WASM",
+      "exit_code": 0,
+      "seconds": 0.343,
+      "log": "candidate/physx-host.log"
+    },
+    {
+      "name": "ferro-lock",
+      "command": [
+        "python3",
+        "tools/check-ferro-lock.py",
+        "/workspace/scratch/a069c0d9cc6e/emprise-ferro-0314"
+      ],
+      "scope": "Installed module SHA256 lock",
+      "exit_code": 0,
+      "seconds": 0.075,
+      "log": "candidate/ferro-lock.log"
+    }
+  ],
+  "host_files_outside_installation_checked": 89,
+  "changed_host_files": [],
+  "city_data_present": false,
+  "full_build_attempted": false,
+  "full_build_blocker": "src/city-data.js remains absent; known blocker, no replacement generated",
+  "game_browser_scene": false,
+  "hardware_fps": false,
+  "remote_writes": false,
+  "lock_sha256": "a51283709f59fb3d028c7790ff327162de1918a8c92f042183637c7df175d05c"
+}
