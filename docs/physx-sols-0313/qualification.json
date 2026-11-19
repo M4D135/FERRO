@@ -1,0 +1,136 @@
+{
+  "version": "0.3.13",
+  "scope": "Local canonical build and qualification; remote publication coordinated separately",
+  "publishedBase": {
+    "commit": "a22b738fbe2aa2b36b659fca94527acc2ffcd635",
+    "tree": "c858dea55ae3b38c307910124936394671cfbf74",
+    "localTreeEquivalentCommit": "7bbcb0c6378e113f92599cd1011c24a2e1a8e88f",
+    "exactGitCommitHashVerified": true
+  },
+  "lockSha256": "ad7cce0f6ef3107c962fed0cec8c2301858f132a06d374c58bca47a1d0f58e09",
+  "moduleCount": 34,
+  "changedModules": [
+    {
+      "id": "render",
+      "path": "src/ferro/renderer.js",
+      "sha256": "d7a14230d0525a03d2874206f458d2edc39fef3542a067d43f693fdec4d5ad41",
+      "changedFrom0312": true
+    },
+    {
+      "id": "webgpu-shaders",
+      "path": "src/ferro/webgpu-shaders.js",
+      "sha256": "1228ce07f4db2809c9f498cd465e8984c6fbccdf70e5b46b29411cfc588853a9",
+      "changedFrom0312": true
+    },
+    {
+      "id": "physx",
+      "path": "src/ferro/physx.js",
+      "sha256": "90779107e09594ce16796d7804a4f2a56f5c03856bdea22fcfed67016b17f3d2",
+      "changedFrom0312": true
+    },
+    {
+      "id": "host",
+      "path": "src/ferro/engine.js",
+      "sha256": "b773d2848eb75cb3f9c0da7a1e85049f4b1bb6eca61948a2b7817221ef9d5d51",
+      "changedFrom0312": true
+    }
+  ],
+  "unchangedModules": 30,
+  "embeddedPhysxRuntimeUnchanged": true,
+  "canonicalNodeTests": {
+    "command": "node --test --test-reporter=tap tests/ferro/*.test.mjs tests/recipes.test.cjs",
+    "tests": 209,
+    "passed": 208,
+    "failed": 0,
+    "todo": "Existing FPhysics prototype cube sliding after tipping",
+    "skipped": 0,
+    "log": "tests-node.log"
+  },
+  "physx": {
+    "tests": 23,
+    "passed": 23,
+    "failed": 0,
+    "runtime": "Real PhysX 5.12.0 WASM",
+    "report": "../physx-vehicles/qualification.json"
+  },
+  "soil": {
+    "eglPassed": true,
+    "report": "../sols-proceduraux/report.json",
+    "contractsPassed": 17,
+    "wgsl": "../sols-proceduraux/wgsl.json",
+    "nativeWebgpuSceneExecuted": false,
+    "gameScreenshot": false
+  },
+  "build": {
+    "command": "python3 tools/build.py",
+    "exitCode": 0,
+    "log": "build.log",
+    "manifestFiles": 43,
+    "modulesAndArchiveMatchLock": true,
+    "artifacts": [
+      {
+        "path": "dist/FERRO-0.3.13.zip",
+        "bytes": 6288645,
+        "sha256": "4928b64c4634ba53a41fcb3d6e1e3d640920ff78d63588a56cef514574fb05d4"
+      },
+      {
+        "path": "dist/ferro-editor.html",
+        "bytes": 912729,
+        "sha256": "6a864b8449dd0228e616e40a071eae9b68f11625feb5ec55ea372a8376308b0f"
+      },
+      {
+        "path": "dist/ferro-runtime/manifest.json",
+        "bytes": 13861,
+        "sha256": "146eaddb95f737184746a36841b1824cb91c30762637cb864e0864cac8872d59"
+      },
+      {
+        "path": "dist/ferro-runtime/ferro-music.js",
+        "bytes": 72066,
+        "sha256": "ff10acf8b4a9523bc85cdf416bd7ba0d1c998609e83cefe5d116d7230b48d58e"
+      },
+      {
+        "path": "dist/ferro-runtime/ferro-render-extras.js",
+        "bytes": 40654,
+        "sha256": "d124e9cc398b7afc0a312206fa33c3bcdeb11d0a12b9dc8657bee45568827ab0"
+      },
+      {
+        "path": "dist/ferro-runtime/ferro-runtime.js",
+        "bytes": 13374345,
+        "sha256": "b55dd9ad519128030d073925fb892a057e152e3d0f0595415b3985165cf98ac3"
+      },
+      {
+        "path": "dist/ferro-runtime/ferro-simulation.js",
+        "bytes": 65457,
+        "sha256": "a7ef0e45f4ab1259cb3eafcf7b5825c7d215e42c7339d5bac4f0ef615020dcff"
+      }
+    ]
+  },
+  "emprise": {
+    "base": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+    "installedModulesIdentical": 34,
+    "targetedControls": 11,
+    "passed": 9,
+    "failed": [
+      "webgpu-renderer",
+      "renderer-overlay"
+    ],
+    "inheritedFailuresIdenticalTo0312": true,
+    "syntaxFiles": 88,
+    "syntaxPassed": 88,
+    "fullBuildExecuted": false,
+    "reason": "src/city-data.js (13 975 402 octets, refus/fermeture de transport du connecteur)",
+    "browserSceneExecuted": false,
+    "qualification": "emprise/qualification.json",
+    "comparison": "emprise/comparison.json",
+    "optionsHostLabelNote": "The archived success message still says 0.3.12; the executed assertion checks FERRO.version === 0.3.13."
+  },
+  "bitume": {
+    "installedWith": "tools/install-ferro.py",
+    "installedModulesIdentical": 34,
+    "reportedBy": "BITUME integrator /root",
+    "hostPhysicsAndBuildQualification": "Recorded separately by the BITUME repository; no final test totals asserted here"
+  },
+  "historicalArchivesPolicy": "Preserved, no historical release rewritten",
+  "hardwareFpsMeasured": false,
+  "remoteWrites": false
+}

@@ -1,0 +1,31 @@
+{
+  "scope": "Canonical organicSoil recipe qualification, included in FERRO 0.3.13",
+  "rendererSha256": "d7a14230d0525a03d2874206f458d2edc39fef3542a067d43f693fdec4d5ad41",
+  "nodeTests": {
+    "passed": 17,
+    "failed": 0,
+    "command": "node --test tests/ferro/renderer-surfaces.test.mjs tests/ferro/renderer-ombres-photo.test.mjs"
+  },
+  "egl": {
+    "passed": true,
+    "report": "report.json"
+  },
+  "unchangedPrograms": {
+    "VERT": true,
+    "DEPTH_FRAG": true,
+    "POST_VERT": true,
+    "SKY_FRAG": true,
+    "SSR_FRAG": true,
+    "POST_FRAG": true
+  },
+  "sha256": {
+    "src/ferro/renderer.js": "d7a14230d0525a03d2874206f458d2edc39fef3542a067d43f693fdec4d5ad41",
+    "tests/ferro/renderer-soil-egl.py": "1fb0ee559a84943c365ca02928fc6482cf3b9eaf8ab95d0286011d65227f4f6f",
+    "tests/ferro/renderer-ombres-photo.test.mjs": "0b14ba56c6b24af316494e8e51467e5cab7277467ae76a50f2629666eb9b52cc"
+  },
+  "wgsl": {
+    "passed": true,
+    "report": "wgsl.json"
+  },
+  "releaseQualification": "../physx-sols-0313/qualification.json"
+}

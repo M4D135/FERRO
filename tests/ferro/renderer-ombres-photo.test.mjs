@@ -2,7 +2,7 @@
 // précalculée (precalculerOmbre), tuile de la voiture filmée (fx.ombreProche) et pénombre selon la distance et la
 // météo (fx.penombre). Le contexte WebGL est un double instrumenté : il enregistre chaque appel sans simuler les
 // shaders ni l'image. Sans l'option, la suite d'appels GL reste celle de 0.3.10 ; les empreintes de shaders
-// intègrent explicitement la correction SSR de 0.3.12. Chaque jeu d'options est vérifié, même lorsque l'hôte
+// intègrent explicitement la correction SSR de 0.3.12 et le sol procédural opt-in 25. Chaque jeu d'options est vérifié, même lorsque l'hôte
 // passe les nouveaux champs ou une foule (fx.foule) ; avec l'option, les tests couvrent le contrat des
 // ressources (rien n'est créé en course), la répartition des pièces entre les passes, la foule de l'hôte sur les
 // unités 8 à 10, la variante sans PCSS (ombresPhoto.pcss: false), la sphère des contacts, et la répartition de la
@@ -40,18 +40,18 @@ const EMPREINTES_0310={
     foule:'a83a9aa94463c55385a6d2ec9338fcacb28d59f4c2fdb3655cce58651b93062d'}
 };
 
-// 0.3.12 intentionally changes only the legacy SSR and its premultiplied
-// composition. Keep the 0.3.10 GL-call fingerprints above; shader fingerprints
-// below now cover the corrected depth precision and bounded screen traversal.
-const SHADERS_SSR_0312={
-  bitume:'d0b1d5db5cdf182ad7574501e3632f3d8c20510aee444ca2623af9e21db9e4a0',
-  defaut:'d0b1d5db5cdf182ad7574501e3632f3d8c20510aee444ca2623af9e21db9e4a0',
-  emprise:'77dafbc73b60c6871e24253dd98477a6a3fe6f5b78b170bdd21a736a5d8b7772',
-  'point-de-rupture':'1885f65b190b661190283acf68efe986ce1a2ae6ba1e87b04d967db2da957b72',
-  metal:'137bc49388c4f72029e149edca6fe55f886d5b0d2dda5a8026472d498de0e07c',
-  composition:'86db8f4c4a46fbadbf58150b075031edb75865d23ea69381a71a7c8a4d19df9b',
-  'reflets-scene':'8bb3c031d2593160b00d98e048242473a6687582ad2a063a5b9f3bb04df590b8',
-  divers:'d0b1d5db5cdf182ad7574501e3632f3d8c20510aee444ca2623af9e21db9e4a0'
+// The opt-in soil recipe changes FRAG only. Its EGL comparison verifies exact
+// images for the eight other material paths; SSR/POST remain byte-identical to
+// 0.3.12. Keep the original GL-call fingerprints: no GPU resource/pass is added.
+const SHADERS_SOIL={
+  bitume:'48da691adec97bfc9e28bbe15b10ac9264df161a6d1521d7de386d90ab44bc55',
+  defaut:'48da691adec97bfc9e28bbe15b10ac9264df161a6d1521d7de386d90ab44bc55',
+  emprise:'b75658a8727d3e3fd1fff41c55a3e7caaf50bb61fdf07dd03df3e0a48261b289',
+  'point-de-rupture':'02f8c2129099f99e1b6c6a60eeb606a32a321276bb94adb0fd77457ba81f03db',
+  metal:'afd903c17cf27864d8004b4cb7b8943841b0ca0211a6173e0da996ccbfeddef3',
+  composition:'f3a062ca438fb55469e3e73cc2eee65b264f9d863556fff97822d5dccb0d5e2c',
+  'reflets-scene':'61e28644a92f596d2fb43df74c42162b9dab8e9f9158df85905483520ac51648',
+  divers:'48da691adec97bfc9e28bbe15b10ac9264df161a6d1521d7de386d90ab44bc55'
 };
 
 function fixture(source,options={}){
@@ -191,11 +191,11 @@ if(process.argv.includes('--empreintes')){
   process.exit(0);
 }
 
-test('without ombresPhoto, corrected SSR shaders are stable and the full GL call sequence still equals 0.3.10 for every host',()=>{
+test('without ombresPhoto, corrected SSR and opt-in soil shaders are stable and GL calls still equal 0.3.10 for every host',()=>{
   assert.deepEqual(Object.keys(EMPREINTES_0310),CREATIONS.map(c=>c[0]));
   for(const [nom,creation,modules] of CREATIONS){
     const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
-    assert.equal(sans.shaders,SHADERS_SSR_0312[nom],nom+' : sources des shaders SSR 0.3.12');
+    assert.equal(sans.shaders,SHADERS_SOIL[nom],nom+' : sources des shaders SSR corrigé et sol 25');
     assert.equal(sans.appels,EMPREINTES_0310[nom].appels,nom+' : appels GL');
     assert.equal(avec.shaders,sans.shaders,nom+' : nouveaux champs ignorés (shaders)');
     assert.equal(avec.appels,sans.appels,nom+' : nouveaux champs ignorés (appels GL)');

@@ -1,0 +1,18 @@
+{
+  "scope": "Canonical PhysX vehicle API, real embedded WASM; included in FERRO 0.3.13 local release qualification",
+  "runtime": "PhysX 5.12.0 embedded WASM",
+  "verification": {
+    "command": "node --test tests/ferro/physx-vehicles.test.mjs tests/ferro/physx.test.mjs",
+    "tests": 23,
+    "passed": 23,
+    "failed": 0,
+    "environment": "Node browser-like VM; real embedded WASM"
+  },
+  "sha256": {
+    "src/ferro/physx.js": "90779107e09594ce16796d7804a4f2a56f5c03856bdea22fcfed67016b17f3d2",
+    "tests/ferro/physx-vehicles.test.mjs": "9c3528a22626d97368b7c7a37283097a9cf1c57ce773a440f215aa6c65b376bd",
+    "docs/physx-vehicles/API.md": "0fd5a1f1ebdb74f5e4d9bcd09dde7f756829c70c75bc480c5055dbb14d3dd773",
+    "docs/physx-vehicles/tests-wasm.log": "b1eb745c1e25a855f215738907d8a25059a50da1a08b9a11fe4cd7bcdf73c402"
+  },
+  "releaseQualification": "../physx-sols-0313/qualification.json"
+}
