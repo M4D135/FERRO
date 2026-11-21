@@ -1,0 +1,319 @@
+✔ Safari detection accepts Apple Safari and excludes other browser tokens (2.522549ms)
+✔ opted-in auto Safari selects GL before creating a GPU or replacing the canvas (3.93026ms)
+✔ auto still selects WebGPU on every excluded browser and unknown UA (9.4838ms)
+✔ Safari hosts without explicit boolean opt-in retain WebGPU by default (1.548048ms)
+✔ explicit WebGPU and WebGL2 override the Safari auto preference (1.756757ms)
+✔ advanced GL-only profiles retain their prior precedence and reason (3.302813ms)
+✔ provider UA overrides navigator UA for deterministic host tests (1.033208ms)
+✔ forced Safari GPU still performs normal failure recovery (0.693145ms)
+✔ forced Safari GPU retains buffered device-loss handoff exactly once (0.841043ms)
+✔ exact unions remove tile seams, preserve steps, holes and material boundaries (11.021684ms)
+✔ a fast capsule stops at a 12 cm wall without time sampling (3.748131ms)
+✔ capsule uses rounded corners and rotated body surfaces (1.837166ms)
+✔ sphere and arbitrarily oriented capsule distance, stationary overlap and invalid input (3.54413ms)
+✔ character slides, steps up a crate and does not climb a tall wall or cross a ceiling (2.733591ms)
+✔ dynamic support velocity, restore and changed geometry remain consistent (8.056581ms)
+✔ sliding across 24 tiles matches the single slab exactly at three speeds (50.956618ms)
+✔ partial coplanar seams are masked while exposed edges stay solid after removal (5.842438ms)
+✔ awake governor sleeps supported slow islands, never objects falling through the air (45.898235ms)
+✔ a grazing, slow contact does not wake a sleeping neighbour (1.211551ms)
+✔ a character may leave a pre-existing overlap but cannot move farther into it (0.456454ms)
+✔ local seam updates match a fresh reconstruction after reorder, insertion and removal (63.676148ms)
+✔ two metre cable keeps length through thirty seconds and resumes exactly (195.045982ms)
+✔ six ball links remain finite and connected at mass ratio ten (1130.603261ms)
+✔ hinge rotates around its axis within limits while weld holds orientation (7.694245ms)
+✔ break impulse drops a suspended load and invalid joint restore is atomic (11.300968ms)
+✔ body rays test oriented boxes, sphere and capsule rather than their enclosing box (9.461096ms)
+✔ removal invalidates old handles, contact cache and query results across restore (47.452974ms)
+✔ collision events are bounded, finite and report an energetic impact only once per body pair (11.664976ms)
+✔ a local static change wakes the affected stack without waking a remote prop (7.994369ms)
+✔ P01 Chargement : un seul global FPhysics, matières gelées, chargement vm (33.615076ms)
+✔ P02 Source : motifs interdits, membres de Math, blocs TRIG (83.819332ms)
+ℹ src/physics.js : 81287 octets
+ℹ 1 bloc(s) TRIG, 124 appels à Math vérifiés
+✔ P03 Angles : quaternions unitaires, matrice du jeu, aller-retour, blocage de cardan (11.452572ms)
+ℹ 1 000 triplets : |q| - 1 ≤ 3.33e-16, matrice ≤ 8.88e-16, aller-retour ≤ 4.22e-15
+ℹ blocage de cardan ry = 1.5708 : matrice 1.66e-16, aller-retour 1.49e-8
+ℹ blocage de cardan ry = -1.5708 : matrice 1.66e-16, aller-retour 1.11e-16
+✔ P04 Création : validation, réglages par défaut, empreinte (119.939485ms)
+ℹ 58 jeux d'options invalides refusés par TypeError
+ℹ empreinte par défaut sur B64 : 04031f9d ; 49 réglages, chacun change l'empreinte
+✔ P05 Chute libre exacte (8.363605ms)
+ℹ après 120 sous-pas : y = 3.950000000000008, vy = -11.999999999999973 (attendu 3,95 et -12, Euler semi-implicite)
+✔ P06 Repos (10.18693ms)
+ℹ au bout de 2 s : y = 0.394672 (enfoncement 5.33 mm), endormie au sous-pas 63
+✔ P07 Rebond (7.328404ms)
+ℹ après le premier choc, le centre remonte à 0.2982, soit 0.0982 m au-dessus de 0,2 ; endormie au sous-pas 167 (1.39 s)
+▶ P08 Pentes
+  ✔ (a) slopeX 0,5 (3.28062ms)
+  ✔ (b) slopeX 1 (17.493442ms)
+  ✔ (c) slopeZ 0,5 (2.230017ms)
+  ✔ (d) endormie après 3 s, axe Y sur la normale (0.639124ms)
+  ⚠ (d) déplacement depuis le premier contact < 0,1 m (0.699484ms) # le cube glisse après son basculement (solveur du prototype, voir le diagnostic)
+✔ P08 Pentes (30.275509ms)
+ℹ (a) slopeX 0,5 : déplacement 0.0082 m (dx -0.0032, dz 0.0002) après 3 s ; endormie
+ℹ (b) slopeX 1 : déplacement 1.6213 m (dx -1.1427, dz 0.0001) après 1 s ; éveillée
+ℹ (c) slopeZ 0,5 : déplacement 0.0081 m (dx 0.0000, dz -0.0031) après 3 s ; endormie
+ℹ (d) premier contact au sous-pas 34 ; après 3 s : endormie, axe Y à 9.91e-4 de la normale ; depuis le premier contact, l'arête du premier contact a bougé de 1.3885 m et le centre de 1.5585 m (le seul basculement sur la face déplace le centre de 0,195 m)
+✔ P09 Sphère qui roule (16.029668ms)
+ℹ à 1 s : vx = 1.2272, ωz = -4.1273, |vx + 0,3 ωz| / |vx| = 8.98e-3 ; centre ≥ 0.29466 ; endormie à 7.38 s après 3.730 m
+✔ P10 Capsules (12.620458ms)
+ℹ (a) au sol : y = 0.14460 après 3 s, |axe·Y| = 2.85e-7, endormie
+ℹ (b) sur la boîte : y = 0.64460 après 3 s, |axe·Y| = 2.32e-7, endormie
+ℹ (c) croisées : la haute se pose à y = 0.43856 (attendu ≈ 0,439), la basse à 0.14422 ; toutes deux dorment au sous-pas 100
+ℹ (d) sphère sur la caisse : centre final (0.1000, 1.0391, -0.0000), jamais sous 1.03909
+✔ P11 Pile de 10 (stack10) (143.306371ms)
+ℹ NOSLEEP : dérive 30.69 mm à 1 s, 16.83 mm à 5 s, 23.39 mm à 10 s (seuil 30 mm ; prototype sur dalle 30,7 / 16,8 / 23,4)
+ℹ tassement du sommet à 10 s : 86.06 mm (attendu ≈ 85 mm)
+ℹ plus bas sommet : -9.24 mm de 1 s à 10 s (sous-pas 1113) ; -23.56 mm sur tout l'essai (sous-pas 21, chute initiale)
+ℹ réglages par défaut : toute la pile dort au sous-pas 123 (1.025 s)
+✔ P12 Pyramide de 55 (pyramid55) (735.956463ms)
+ℹ NOSLEEP : dérive 9.63 mm à 1 s, 16.39 mm à 5 s, 19.39 mm à 10 s (seuil 20 mm ; prototype sur dalle 9,6 / 16,4 / 19,4)
+ℹ plus bas sommet : -11.73 mm de 1 s à 10 s (sous-pas 195) ; -13.71 mm sur tout l'essai (sous-pas 16, chute initiale)
+ℹ réglages par défaut : tout dort au sous-pas 87 (0.725 s)
+✔ P19 Traversées (boîtes) : 800 tirs contre un mur de 12 cm à 120 Hz (529.304122ms)
+ℹ 14 m/s : 0/200 traversées ; centre le plus avancé à x = 4.9205 (face du mur à 5)
+ℹ 24 m/s : 0/200 traversées ; centre le plus avancé à x = 4.8785 (face du mur à 5)
+ℹ 30 m/s : 0/200 traversées ; centre le plus avancé à x = 4.9098 (face du mur à 5)
+ℹ 40 m/s : 0/200 traversées ; centre le plus avancé à x = 4.8276 (face du mur à 5)
+✔ P19 Traversées (sphère) : 1 000 tirs à 24 m/s contre le mur de 12 cm (316.328253ms)
+ℹ 0/1000 traversées ; centre le plus avancé pendant les tirs : x = 4.8350 (rayon 0,17 : contact à 4,83)
+✔ P32 Ascenseur (10.513262ms)
+ℹ après la mise en place : boîte à 0.59477 (endormie) ; en haut : ascenseur à 1.1, boîte à 1.59466 ; écart boîte - ascenseur pendant la montée : 0.4868 à 0.4947
+ℹ sans nouvelle cible : ascenseur à 1.1, boîte endormie 0.67 s plus tard, à y = 1.59477
+✔ P33 Couches (9.880738ms)
+ℹ X à y = 0.39467, Y à y = 0.39477 : Y a traversé X (groupe 2 contre masque 1 : la règle exige les deux sens)
+✔ P41 Même processus : chaque chaîne calculée deux fois est identique (1611.490157ms)
+ℹ stack10 à 600 sous-pas : 5af686dc/283b179e
+ℹ pyramid55 à 600 sous-pas : f1a824a1/6a47467f
+ℹ rubble300 à 300 sous-pas : e9d0d0c3/3975d516
+ℹ blast200 à 300 sous-pas : 01b0c057/70fd66db
+✔ P45 Aller-retour JSON (1732.332297ms)
+ℹ stack10 à 100 sous-pas (10 éveillés) : b219608d, puis 283b179e des deux côtés 300 sous-pas plus tard ; instantané de 7022 caractères, cache de 40 entrées
+ℹ pyramid55 à 1200 sous-pas (0 éveillés) : 6a47467f, puis 6a47467f des deux côtés 300 sous-pas plus tard ; instantané de 44043 caractères, cache de 492 entrées
+ℹ rubble300 à 240 sous-pas (298 éveillés) : 91d8970c, puis 9704212d des deux côtés 300 sous-pas plus tard ; instantané de 233899 caractères, cache de 1548 entrées
+ℹ blast200 à 300 sous-pas (199 éveillés) : bf7010a0, puis c24f1549 des deux côtés 300 sous-pas plus tard ; instantané de 120227 caractères, cache de 525 entrées
+ℹ formes rondes à 40 sous-pas : 4091f823 des deux côtés 300 sous-pas plus tard ; cache de 3 entrées
+ℹ ascenseur entre setKinematic et step : 98917686 des deux côtés 300 sous-pas plus tard
+✔ P46 snapshot ne modifie rien (145.179524ms)
+ℹ stack10 : 283b179e après 300 sous-pas, avec ou sans instantanés ; chaîne b4d9490c/283b179e
+ℹ pyramid55 : 6a47467f après 300 sous-pas, avec ou sans instantanés ; chaîne 0d00077d/6a47467f
+✔ Étape 2a — corps : description, poignées, body() (2.175884ms)
+✔ Étape 2a — attente, création endormie, réveil différé (13.102704ms)
+ℹ le dormeur est réveillé au sous-pas 30 par la caisse qui tombe ; réveils : 1
+✔ Étape 2a — setStatics : boîtes, dalle, empreinte, réveil (8.60478ms)
+ℹ caisse posée sur la boîte statique : y = 1.39466 ; sans le bit 1 du masque : y = -22.78
+✔ Étape 2a — pas de temps : erreurs, accumulateur, découpage (77.324112ms)
+ℹ step(0.2) : 8 sous-pas, 16 sous-pas jetés
+ℹ stack10, 300 sous-pas par 1/60, 1/120 et 1/30 : 283b179e, 283b179e, 283b179e
+✔ Étape 2a — restore refusé sans rien changer, zéros négatifs (19.949747ms)
+ℹ 13 instantanés corrompus refusés, hachage inchangé (b219608d)
+✔ Étape 2a — pose, matrix, chronométrage (19.605809ms)
+ℹ phaseMs avec une horloge factice : 15, 15, 15, 30
+ℹ stack10 à 60 sous-pas : 40 points, 10 paires, 10 tests, 10 éveillés
+✔ Étape 2b — impulse et setVelocity : un seul corps réveillé, vitesse gardée en attente, bornes (4.948279ms)
+ℹ impulsion (0, 6, 0) au coin de la barre : dv = 0, 0.5, 0 ; dw = -2.4000, 0.0000, 2.4000
+✔ Étape 2b — blast de base, sans occultation : portée, direction, plafond, réveil (12.855694ms)
+ℹ corps 0 : point le plus proche à 0.6000 m, |dv| = 14.0000 m/s
+ℹ corps 1 : point le plus proche à 2.6000 m, |dv| = 9.4444 m/s
+ℹ corps 3 : point le plus proche à 2.4807 m, |dv| = 9.7758 m/s
+✔ Étape 2b — scènes rubble300 et blast200 : construction, chute, souffle (1034.487118ms)
+ℹ rubble300 : tout dort à la fin du sous-pas 587 (4.89 s ; prototype 11,93 s) ; pic de 300 éveillés ; centre le plus bas 0.0395 ; 0 pièce(s) hors de la cour ; plus bas sommet au repos -12.77 mm
+ℹ blast200 : 29 barils, 171 cubes
+ℹ souffle : 198 corps poussés, 2 hors de portée ; tout dort 4.38 s après ; plus bas sommet -48.67 mm pendant les 15 s (P29, étape 7 : ≥ -15 mm)
+✔ Étape 2b — découpage du temps sur rubble300 (P44, première partie) (1096.910012ms)
+ℹ rubble300, 300 sous-pas par 1/60, 1/120 et 1/30 : 3975d516, 3975d516, 3975d516
+✔ Étape 3 — formes et corps cinématiques : description, tailles, masses, body() (2.123449ms)
+ℹ sphère metal r 0,2 : 2.1782 kg ; capsule wood r 0,1 h 0,6 : 0.1340 kg ; capsule fine : taille 0.04, 0.52, 0.04
+✔ Étape 3 — sols plats et en pente : surfaces, matières, refus (12.334264ms)
+ℹ caisse sur le sol plat : y = 0.89466 ; cube sur la rampe : déplacement 0.00549 m en 3 s
+✔ Étape 3 — setKinematic : cible exacte, attente, bornes, arrêt, ni décor ni autre cinématique (10.688881ms)
+ℹ plateau : la caisse a suivi de 0.5583 m (plateau 0,6 m) ; palette : caisse poussée à x = 1.3948
+✔ Étape 3 — amortissement de roulement : sphère au contact seulement (2.30651ms)
+ℹ spin vertical après 0,5 s : sphère au sol 1.799821 (attendu 1.799821), sphère en l'air 4.852264, cube en l'air 4.852264 (attendu 4.852264)
+✔ Étape 3 — blast sur une sphère et une capsule (1.892949ms)
+ℹ sphère : dv = 1.4775, 0.2586, 0.0000 ; capsule : dv = -4.8692, 1.1361, 0.0000 ; centre dans la sphère : dv = -3.8461, 13.4613, 0.0000
+✔ Étape 3 — formes rondes entre elles : sphères empilées, capsules parallèles (5.908564ms)
+ℹ sphère sur sphère : basse à 0.29451, haute à 0.78901
+ℹ capsule courte sur la longue (longue créée en premier) : y = 0.43866, |axe·Y| = 1.12e-4
+ℹ capsule courte sur la longue (courte créée en premier) : y = 0.43867, |axe·Y| = 6.37e-5
+✔ Étape 3 — restore : formes rondes et corps cinématiques, refus sans rien changer (3.233179ms)
+ℹ 15 instantanés corrompus refusés, hachage inchangé (26fcb4e4) ; restauration valide : 9112cd86 des deux côtés 120 sous-pas plus tard
+✔ empty and distant scenes preserve the requested motion (6.726284ms)
+✔ continuous box sweeps stop on either side of a thin wall (0.51428ms)
+✔ a touching box can move away or tangentially, never into the wall (0.329176ms)
+✔ floor and ceiling stop vertical movement without corrupting horizontal motion (0.347804ms)
+✔ initial overlap is resolved geometrically and remains stable (0.277721ms)
+✔ constrained depenetration stays on the actual rail (0.228358ms)
+✔ multiple walls select the nearest impact regardless of iteration order (4.384912ms)
+✔ a removed wall no longer blocks motion (0.26343ms)
+✔ 600 kg mass, explicit inertia and centre of mass determine real linear/angular motion (88.876914ms)
+✔ a force at a world point produces the expected torque, without setting velocity or pose (19.909274ms)
+✔ oriented static boxes expose their real sloped surface to raycasts (16.066262ms)
+✔ a cooked road triangle mesh supports a dynamic sphere and disappears on removal (55.329208ms)
+✔ mesh instance position/quaternion are preserved without changing its source vertices (0.876676ms)
+✔ cooked raycast faceIndex maps back to input triangles after reordering and removal (25.154668ms)
+✔ suspension rays filter ground, exclude dynamic self and find the nearest beyond ten touches (2.470753ms)
+✔ compound wheel shapes collide and local suspension pose changes do not teleport the chassis (5.243082ms)
+✔ offset wheel-to-wheel contact generates real vertical impulse and movement (11.80413ms)
+✔ cooked cylindrical convex wheels preserve width and produce native wheel-to-wheel lift (19.560498ms)
+✔ native contact normals point b to a and impulses act on a, with bounded reusable output (21.743405ms)
+✔ a fast CCD impact exposes its real native impulse without tunnelling (5.095863ms)
+✔ reusable pose/velocity outputs and hot-path native temporaries stay bounded (87.049728ms)
+✔ borrowed WebIDL caches stay bounded across varied scene teardown, contacts and cooking (785.101518ms)
+✔ disposing one scene preserves shared borrowed wrappers still used by another (1.148137ms)
+✔ invalid geometry/configuration fails explicitly, while existing APIs remain usable (1.534779ms)
+✔ real embedded WASM initializes once without network access (0.948402ms)
+✔ two real scenes simulate gravity, contact, impulse and static removal independently (26.822213ms)
+✔ CCD stops a 600-unit/s body at a 0.02-unit wall, unlike discrete motion (4.109776ms)
+✔ capsule geometry is vertical and masks can intentionally disable contact (8.526505ms)
+✔ real box sweep returns distance, normals, initial overlap and zero-motion behavior (1.087788ms)
+✔ fixed timestep, invalid arguments and disposed worlds have explicit behavior (1.146876ms)
+✔ kinematic bodies follow targets and ignore dynamic impulses (0.792021ms)
+✔ world resources can be repeatedly created and released (7.863495ms)
+✔ the common kinematic collision path actually executes PhysX sweeps (1.1027ms)
+✔ ground-cover subsets keep exact original triangle order, attributes and ordinary indices (4.004209ms)
+✔ unmatched rows, unsupported forms and non-opt-in lots retain the original path (1.636509ms)
+✔ selection drops only fully extinguished ranks, stays conservative at transition boundaries, and reuses runs (148.41257ms)
+✔ contiguous instances coalesce and changed custom geometry immediately disables the optimisation (2.315032ms)
+✔ nominal beacon power stabilizes steady light membership and primary ranks throughout a flash (71.532632ms)
+✔ omitted, invalid, negative or zero selection power preserves ordinary selection (1.051915ms)
+✔ nominal rank never lowers actual power, respects the shared cap, and preserves ties in input order (1.769306ms)
+✔ nominal emitters still obey validity, distance, source-count and output budgets (0.675879ms)
+✔ local wind is absent by default, bounded to four GPU sources and reuses its storage (60.518789ms)
+✔ a simulation timestamp advances emitters once, independent of camera order (25.686124ms)
+✔ speed drives a smooth bounded force and stopping/removal releases it gradually (26.466433ms)
+✔ changing the fourth/fifth rank fades the departing contribution without a jump (18.216611ms)
+✔ five equidistant emitters retain local wind instead of all fading to zero (2.487197ms)
+✔ teleports, invalid data and rewind cannot leave an unbounded trail or nonfinite uniform (1.02136ms)
+✔ only explicit short-vegetation flags react; packing and conservative bounds preserve old meshes (0.750089ms)
+✔ generated WebGPU world/depth retain the canonical vertex deformation and bounded uniform layout (0.630963ms)
+✔ lots share one allocation-free distance/LOD preparation between depth and colour (44.731149ms)
+✔ initial revisioned index omits all value snapshots and preserves packed bytes and queries (390.3709ms)
+✔ revised pose, material and color rebuild complete metadata without snapshots (8.571002ms)
+✔ sparse mesh deltas omit snapshots for inserted entries and retain exact order (6.298462ms)
+✔ switching from strict to revisioned releases old snapshots even with an empty delta (8.141296ms)
+✔ a first explicit delta releases strict snapshots without rereading retained mesh fields (6.339122ms)
+✔ returning to strict mode detects unrevisioned mutations, then keeps strict checking (9.240911ms)
+✔ revisioned duplicate, reorder, scene replacement and invalid-delta fallbacks stay exact (6.398899ms)
+✔ world and background partitions both support the initial opt-in contract (1.059195ms)
+# photoTuile, octets par image : 0.0 (avant correction : 7184.0)
+✔ without ombresPhoto, SSR and opt-in soil/upholstery/opacity shaders are stable and GL calls still equal 0.3.10 for every host (591.354712ms)
+✔ with ombresPhoto, the world shader gains the four effects once each and the original shadow() stays intact (31.957645ms)
+✔ the shadow tile and comparison resources are created with the context, never while drawing (43.636592ms)
+✔ fx.ombreProche moves the filmed car out of the sun pass and into the tile; the colour pass keeps every piece and the same calls (31.479629ms)
+✔ a host crowd (fx.foule) keeps its own textures on units 8 to 10: no comparison sampler during its calls, the option takes its units back after (42.621791ms)
+✔ fx.contacts sends at most six cars of 24 floats with their settings; zero cars switch the term off (24.802748ms)
+✔ ombresPhoto.pcss false compiles the world shader without the PCSS block; fx.penombre pcss then gives the weather floor (69.534658ms)
+✔ fx.contacts sends one sphere that holds the reach of every car, so the shader skips the loop outside it (24.169492ms)
+✔ the tile partition reuses its two arrays: photoTuile allocates nothing per frame, unlike length=0 then push (23790.908316ms)
+✔ fx.penombre: PCSS in full-atlas sun only, the weather floor alone in meteo, nothing without shadows (11.847551ms)
+✔ precalculerOmbre draws shadow-casting lots once (far versions), reuses its target, and is invalidated or replayed (12.805436ms)
+✔ prewarm renders the shadow tile with a witness piece, and the race then creates nothing (53.822512ms)
+✔ precalculerOmbre without a centre fits the shadow-casting lots in the sun frame; the same lot objects keep the map (12.506104ms)
+✔ opaque opacity keeps the 16-float layout, tint, material, emission and default bytes (2.571922ms)
+✔ dynamic, shadow-split and static packers agree and reused pools restore opaque markers (3.412154ms)
+✔ opaque coverage never changes the translucent FX alpha contract (0.5619ms)
+✔ generated WebGPU world, depth and FX describe the exact production GLSL (17.754488ms)
+✔ prewarm traces every lot buffer near and far in the sun and colour passes, each grass subset and every nappe, under a one-pixel scissor (64.058973ms)
+✔ prewarm creates the targets of every reachable variant, retains them, and the race then creates nothing (91.582243ms)
+✔ prewarm leaves the next draw identical to a draw without it (full GL trace) and restores the scissor (153.837691ms)
+✔ the GPU fence is polled on later frames without blocking; timeout, failure, absence and loss fall back honestly (136.645419ms)
+✔ retain(true) keeps the optional targets past 120 unused renders; retain(false) restores the release (62.49408ms)
+✔ an empty spatial index builds no cell key and no caster array in the query, the view selection or the shadow passes (29.987963ms)
+✔ a lot flagged ombre:false is skipped in the sun pass only (8.859909ms)
+✔ stats.creations counts every GL object made inside draw, nothing else; prewarm and resetStats reset it (27.74654ms)
+✔ initialize submits every compile and link before the first status read and compiles each shared shader once (35.056632ms)
+✔ per-frame instance streams send their useful bytes with the store, never clear a capacity, and count only growth past the largest size (70.780771ms)
+✔ the full sweep runs once per target (pass, format, samples); later variants of a target trace one lot, one subset and one nappe (62.632185ms)
+✔ default variants switch features off, never on: a light profile creates and retains neither atlas, MSAA nor reflections (66.801808ms)
+✔ prewarm advances none of the game clocks: governor, local wind, motion tracking, view cache and GPU profiler (80.65567ms)
+✔ a frame without shadows right after prewarm sends the same shadow matrices as without it (47.397692ms)
+✔ prewarm hands back the light plan of actorFilter and the lamp caster selections: the next draw reuses them as without it (121.779807ms)
+✔ prewarm fallbacks: a context lost while rendering reports lost, a throwing option rejects and restores retention, early exits reset creations (49.98049ms)
+✔ the software renderer exposes the same signatures with immediate answers (16.120162ms)
+✔ WebGPU prewarm traces every lot near and far, skips ombre:false lots in the sun pass and waits for the queue (29.567922ms)
+✔ WebGPU default variants switch features off, never on (14.951975ms)
+✔ optional surfaces retain their original family and indoor/outdoor policy (1.001861ms)
+✔ mixed surface recipes remain instanced in one primitive batch and preserve their tints (0.975102ms)
+✔ opt-in lot detail keeps the same projected size across FOV and resolution (0.408594ms)
+✔ ordinary lots preserve their thresholds and separate camera queries do not leak state (0.198264ms)
+✔ GL submits indexed live-rank runs once per view and reuses buffers through colour, sun and restoration (51.298148ms)
+✔ GL uses the colour camera for every vegetation pass and clears opt-in controls on the next view (13.752982ms)
+✔ ground-cover lot LOD and distance changes reuse static instance buffers (9.229765ms)
+✔ MSAA and SSR capabilities reserve no optional targets before use, including Medium draws (23.692907ms)
+✔ High allocates on first use and quality changes release targets without recreating the context (11.689721ms)
+✔ alternating views reuse optional targets, sustained inactivity releases them and reactivation works (35.5796ms)
+✔ without an explicit MSAA request, no bloom and Low preserve the legacy allocation policy (32.822805ms)
+✔ explicit MSAA without bloom resolves the rendered scene to the screen, including Low (54.606519ms)
+✔ MSAA resolves to the scene target before bloom or composition and still respects creation limits (64.514317ms)
+✔ shadow resolution changes at draw time without resetting colour targets, geometry or context (18.998287ms)
+✔ shadows can override Low, are off immediately, and release their cached atlas after prolonged inactivity (26.491585ms)
+✔ shadow scale obeys creation capability and texture limits; failed allocations are not repeated (64.848891ms)
+✔ shadow texture limits are cached across frames and refreshed when the context is restored (30.22848ms)
+✔ unsupported MSAA and incomplete SSR targets are cleaned up and not retried every frame (58.557641ms)
+✔ context restoration discards old target handles and resumes lazy allocation (15.246179ms)
+✔ current weather drives identical wind in sun, lamp, torch and colour passes (12.417318ms)
+✔ local wind uploads identical bounded sources to GL colour and all depth passes without instance uploads (19.807823ms)
+✔ leather and fabric are separate opt-in recipes with unchanged family policy (5.630804ms)
+✔ changing upholstery changes only the material slot of an existing instance batch (4.953464ms)
+✔ Canvas fallback keeps the dyed neutral surface without using the water palette (136.84263ms)
+✔ vegetation controls reuse storage, scale with projected size, and reset between views (15.082898ms)
+✔ all eight blade ranks are balanced and stay stable inside their local cell (7.334293ms)
+✔ ground-cover lots switch only after density fade and keep their full conservative range (0.43249ms)
+✔ shear is opt-in, survives both packers and world reconciliation, and expands bounds (1.438947ms)
+✔ canonical generated shaders expose matching coverage and night without another pass (1.80628ms)
+✔ software environment changes relight cached faces without reading or rebuilding their geometry (34.03017ms)
+✔ WebGPU submits the same live-rank subsets to colour and sun without instance uploads (37.137152ms)
+✔ WebGPU submits the current weather to all depth and colour uniform blocks (46.468774ms)
+✔ WebGPU shares vegetation coverage camera across colour/shadows and resets it for another view (21.138761ms)
+✔ WebGPU writes identical local wind to every generated depth and colour block, with stable multi-view time (19.630742ms)
+✔ WebGL setWorld(empty) releases old chunk index and frame references immediately (8.975168ms)
+✔ WebGL clears references even while its context is lost and skips the GPU upload (2.122588ms)
+✔ WebGPU setWorld(empty) synchronously rebuilds an empty chunk plan and drops frame references (1.755235ms)
+✔ distributed modules match the canonical source and the package manifest (48.9727ms)
+✔ a fresh non-browser host loads without EMPRISE and compiles deterministic recipes (147.912641ms)
+✔ merged physics exposes geometry, joints and reusable reads in the standalone bundle (197.291632ms)
+✔ the optional synthesized music transport can be loaded after the core (25.985727ms)
+✔ METAL capsule queries preserve EMPRISE oriented static geometry (101.116428ms)
+✔ optional simulation services load without a game namespace (8.981398ms)
+✔ GL-only features select the capable backend without losing requested features (14.963141ms)
+✔ deterministic expansion, source ownership and seed isolation (3.125851ms)
+✔ nested groups and repeats preserve deterministic branch-local variation (2.356504ms)
+✔ canonical roundtrip strips unknown properties without losing operations (0.819101ms)
+✔ invalid identifiers, references and cycles, including unreachable components (0.718342ms)
+✔ numeric bounds, expansion budget and import byte budget (4.36928ms)
+✔ LRU is bounded, immutable, and invalidates on procedural parameters (1.416244ms)
+✔ history is atomic, bounded, supports undo/redo and branches (1.642638ms)
+✔ exported module reproduces meshes with the reusable runtime (7.364498ms)
+✔ demo roundtrip and existing FERRO WebGL/WebGPU shared instance layout (12.539238ms)
+✔ opt-in natural, weathered and upholstery surfaces survive authoring, export and instance packing (11.549184ms)
+ℹ tests 218
+ℹ suites 0
+ℹ pass 217
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 1
+ℹ duration_ms 25497.093064
+
+✖ failing tests:
+
+test at tests/ferro/fphysics.test.mjs:328:11
+⚠ (d) déplacement depuis le premier contact < 0,1 m (0.699484ms) # le cube glisse après son basculement (solveur du prototype, voir le diagnostic)
+  AssertionError [ERR_ASSERTION]: moved 1.5584957685663867 (centre), 1.3885176850582925 (edge)
+      at TestContext.<anonymous> (file:///workspace/scratch/d7204cc07e3b/FERRO/tests/ferro/fphysics.test.mjs:329:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at TestContext.test (node:internal/test_runner/test:400:20)
+      at TestContext.<anonymous> (file:///workspace/scratch/d7204cc07e3b/FERRO/tests/ferro/fphysics.test.mjs:328:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -1,0 +1,15 @@
+baseline: frame-timestamp.mjs: PASS
+baseline: render-backends-handoff.mjs: PASS
+baseline: render-backends.mjs: PASS
+baseline: renderer-overlay.mjs: FAIL
+baseline: renderer-recovery-lifecycle.mjs: PASS
+baseline: shadow-bias.mjs: PASS
+baseline: webgpu-renderer.mjs: FAIL
+candidate: frame-timestamp.mjs: PASS
+candidate: render-backends-handoff.mjs: PASS
+candidate: render-backends.mjs: PASS
+candidate: renderer-overlay.mjs: FAIL
+candidate: renderer-recovery-lifecycle.mjs: PASS
+candidate: shadow-bias.mjs: PASS
+candidate: webgpu-renderer.mjs: FAIL
+{"allHostTestsPassed": false, "noNewFailures": true}

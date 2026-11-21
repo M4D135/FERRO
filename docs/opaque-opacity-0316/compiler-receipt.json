@@ -1,0 +1,15 @@
+{
+  "repository": "M4D135/bitume",
+  "run": 44954420488,
+  "artifact": 14727116953,
+  "commit": "6ae63b80a9997bef462902bef99f0fc84c356bca",
+  "conclusion": "success",
+  "artifactSha256": "424b9a54f6539ff5518b6de3448d1c99be06729ef96fb36355e14d487443fe76",
+  "compilerSha256": "0e32d1e5e1a1819d15737eba5493e1f5beeb2750f033da8c8d23f90868f07e23",
+  "sourceFilesIdenticalToCanonical": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "src/main.rs"
+  ],
+  "source": "already available local artifact verified against GitHub metadata; no network compilation"
+}

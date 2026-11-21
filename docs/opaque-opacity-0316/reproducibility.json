@@ -1,0 +1,18 @@
+{
+  "identical": true,
+  "filesCompared": 12,
+  "sha256": {
+    "src/ferro/webgpu-shaders.js": "174197d81a0e2a559fa94ce11f0dcafb275c88f3c5fcdd71699ae8391764afca",
+    "FERRO.lock.json": "4982ba66dc3a0079cb2be331d4975ea1e4d4940768402beaf1fdd68ad04ea697",
+    "dist/FERRO-0.3.16.zip": "252fed9ea1e999302981aab01b9b0deadb8dcc76a78e613ef1760aa751e0997a",
+    "dist/ferro-editor.html": "44d08077f68c26abec1dac9e3927cd3ef0ea185ee0776015e1104b91fc43449f",
+    "dist/ferro-runtime/ferro-music.js": "a80446e12a9ff2d2e5046f89ca6533ea845cbc7836c139bb28eec4468c2a47f9",
+    "dist/ferro-runtime/ferro-render-extras.js": "195daa5343d1998c9736a503fd138ec7d5b387c42bf11c99f8638628933ffb22",
+    "dist/ferro-runtime/ferro-runtime.js": "154b1343359a5f01d645862c5826334f647b537e303943205ddb1746aee321f7",
+    "dist/ferro-runtime/ferro-simulation.js": "761a172a2f4108653583eda78127ee2594225d5df7488d7879742ead40226a38",
+    "dist/ferro-runtime/manifest.json": "a5a413ed9ea6b42a60118a3c772a8da1cf18810bf46b10fcab541b3b435fd88e",
+    "dist/ferro-runtime/modules/engine.js": "d21aab84567081e08bdbb70393cc99baaa627daf76c936f686c2c24109d4cb2c",
+    "dist/ferro-runtime/modules/renderer.js": "eef34e287a5467b3ae967b0eed07c2bc14bd6788c602e11f07d1ebefafed2ac9",
+    "dist/ferro-runtime/modules/webgpu-shaders.js": "174197d81a0e2a559fa94ce11f0dcafb275c88f3c5fcdd71699ae8391764afca"
+  }
+}

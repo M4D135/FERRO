@@ -1,0 +1,31 @@
+{
+  "candidate": "582f246967192715ad3d7f6fa93ee8ba508453a6",
+  "tree": "4c49ca255f0dcc812b0b8b0116129cf0220303e0",
+  "branch": "codex/ferro-opacity-reception-20261121",
+  "sourceFilesVerified": 18,
+  "runs": [
+    {
+      "id": 44954517813,
+      "jobId": 136999546384,
+      "workflow": "Qualification FERRO opaque opacity",
+      "conclusion": "failure",
+      "runnerId": 0,
+      "executedSteps": 0
+    },
+    {
+      "id": 44954517780,
+      "jobId": 136999546060,
+      "workflow": "Qualification FERRO",
+      "conclusion": "failure",
+      "runnerId": 0,
+      "executedSteps": 0
+    }
+  ],
+  "artifactCount": 0,
+  "generatedFilesImported": [],
+  "reasonObservedInGithubUI": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+  "evidenceUrl": "https://github.com/M4D135/FERRO/actions/runs/44954517813",
+  "status": "blocked before runner allocation; no generated candidate available",
+  "sourceMutations": [],
+  "externalMutations": []
+}

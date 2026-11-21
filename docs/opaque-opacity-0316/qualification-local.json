@@ -1,0 +1,90 @@
+{
+  "version": "0.3.16",
+  "sourceCandidate": "582f246967192715ad3d7f6fa93ee8ba508453a6",
+  "sourceTree": "4c49ca255f0dcc812b0b8b0116129cf0220303e0",
+  "baseline": "7de089805ba04465d48684085a79a84fa6160b26",
+  "rendererSha256": "eef34e287a5467b3ae967b0eed07c2bc14bd6788c602e11f07d1ebefafed2ac9",
+  "generatedShaderSha256": "174197d81a0e2a559fa94ce11f0dcafb275c88f3c5fcdd71699ae8391764afca",
+  "lockSha256": "4982ba66dc3a0079cb2be331d4975ea1e4d4940768402beaf1fdd68ad04ea697",
+  "frozenSourceFilesVerified": 18,
+  "sourceAdjustmentAfterCandidate": {
+    "path": "tests/ferro/renderer-ombres-photo.test.mjs",
+    "reason": "Add .16 shader fingerprints after 120 exact default EGL comparisons and equality of all 8 GL/crowd baseline traces; preserve every old oracle and call assertion."
+  },
+  "localQualification": {
+    "naga": {
+      "version": "30.0.1",
+      "programs": [
+        "world",
+        "depth",
+        "fx"
+      ],
+      "postPortWgslValidation": "passed",
+      "compilerReceipt": "compiler-receipt.json"
+    },
+    "build": {
+      "command": "python3 tools/build.py",
+      "passed": true,
+      "lockedModules": 34
+    },
+    "canonicalContracts": {
+      "command": "node --test tests/ferro/*.test.mjs tests/recipes.test.cjs",
+      "exitCode": 0,
+      "tests": 218,
+      "passed": 217,
+      "failed": 0,
+      "todo": 1,
+      "historicalTodo": "fphysics.test.mjs P08(d): existing prototype slope drift"
+    },
+    "egl": {
+      "legacyDefaultComparisons": 120,
+      "opacityCases": 28,
+      "passed": true,
+      "colourDepthCoverageIdentical": true,
+      "survivingColoursExact": true,
+      "objectAnchored": true
+    },
+    "hostPilot": {
+      "repository": "M4D135/emprise",
+      "commit": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+      "baselineAndCandidatePassed": 5,
+      "baselineAndCandidateFailed": 2,
+      "noNewFailures": true,
+      "allHostTestsPassed": false,
+      "detail": "emprise-report.json"
+    },
+    "reproducibility": {
+      "passed": true,
+      "generatedFilesCompared": 12,
+      "archiveSha256": "252fed9ea1e999302981aab01b9b0deadb8dcc76a78e613ef1760aa751e0997a"
+    }
+  },
+  "githubActions": {
+    "run": 44954517813,
+    "status": "blocked before runner allocation by account billing/spending limit",
+    "artefacts": 0,
+    "localCompilerReused": true,
+    "newJobToBypassQuota": false
+  },
+  "limits": [
+    "No native WebGPU hardware execution claim; generated WGSL validated by locked Naga.",
+    "EGL uses a procedural plane and software Mesa, not gameplay or FPS.",
+    "EMPRISE pilot uses isolated original host hooks; two old harness failures remain explicit; no full city build.",
+    "BITUME animal screenshots are a separate host reception.",
+    "No external mutation, branch merge or deployment by this qualification."
+  ],
+  "receipts": {
+    "compiler-receipt.json": "e46589039c00906811647e8dac08188b1a56c2d939e26cc1baa9fc10c3c80e93",
+    "egl-metrics.json": "c08cfe1d080d5e3a8ae44c56e09fe9b438b902a310562c4204b60b55b103f48c",
+    "continuity.png": "0d42234f0ed737d4a4a9a021f6c5fb837c463e2a4642b20669a9821c75dab4a1",
+    "canonical-contracts.log": "55c97b314a26731446aab115fb88e256ca3664b4a77d0b2fd02b006d2f326a2f",
+    "emprise-report.json": "9d73e89f60107750a83d102031dc7a4ccc3c8a9a3a354cac4a06916d5d26fe36",
+    "emprise-contracts.log": "d43ccbb95a5e4f769e74f48126c335e0ccc6b7e9352dc3079970713417c953d6",
+    "reproducibility.json": "6ffc6dc72135a91519e66d9c2ff7d744232a05920d8e782e7854e432a8c658f1",
+    "gl-baseline.json": "e0ad65164d99d84edfff63b6860f9d29507b2c92b142fa8e18c1ae7c9244d84a",
+    "gl-candidate.json": "21b156814c28b5ecd44bb982c2efb9319a6d67e54dda1a4ada6d429b537fc3ed",
+    "build.log": "b2a720e7c7724874b77ca359670240d95d7af03224dbbf9c3babb8fde95aba6c",
+    "github-generation-blocked.json": "084c86af889ac113ba1fbe5bcfe91e6e6c8823063d5b8adbe66f4b32a135595b",
+    "generated-files.json": "d5e139874b9778adf41e7eba15f562bcaf118bbe0034c96197f189627460c4a8"
+  }
+}

@@ -2,7 +2,8 @@
 // précalculée (precalculerOmbre), tuile de la voiture filmée (fx.ombreProche) et pénombre selon la distance et la
 // météo (fx.penombre). Le contexte WebGL est un double instrumenté : il enregistre chaque appel sans simuler les
 // shaders ni l'image. Sans l'option, la suite d'appels GL reste celle de 0.3.10 ; les empreintes de shaders
-// intègrent explicitement la correction SSR de 0.3.12, le sol procédural opt-in 25 et les matières 28/29 de 0.3.15. Chaque jeu d'options est vérifié, même lorsque l'hôte
+// intègrent explicitement la correction SSR de 0.3.12, le sol procédural opt-in 25, les matières 28/29 de 0.3.15
+// et la couverture opaque facultative de 0.3.16. Chaque jeu d'options est vérifié, même lorsque l'hôte
 // passe les nouveaux champs ou une foule (fx.foule) ; avec l'option, les tests couvrent le contrat des
 // ressources (rien n'est créé en course), la répartition des pièces entre les passes, la foule de l'hôte sur les
 // unités 8 à 10, la variante sans PCSS (ombresPhoto.pcss: false), la sphère des contacts, et la répartition de la
@@ -71,6 +72,24 @@ const SHADERS_UPHOLSTERY_0315={
   composition:'fc83758cae3e480ffb7713751879b43566ce0740c4cd72a76d0eda9e8d615f3f',
   'reflets-scene':'7f48301ab3babf18db5f716f36c7a2136588970dfaa73d61288414ba10853ceb',
   divers:'b2a4813f9262990486960fbb75d8fa11ef8f4f7c192cb95bba3b8b491e3990b0'
+};
+
+// 0.3.16 adds optional opaque coverage to the shared vertex and colour/depth
+// shaders. Default packing remains bit-identical; no resource or pass is added.
+// renderer-opacity-egl.py first compared all 30 materials, day/night, tinted or
+// plain against canonical 0.3.15: 120 exact default colour/depth comparisons,
+// plus 28 fading cases with unchanged surviving colours. --empreintes confirmed
+// all eight baseline/candidate GL and host-crowd traces are identical before
+// recording these source hashes. Keep every historical oracle above unchanged.
+const SHADERS_OPACITY_0316={
+  bitume:'2da9e4948acd2a75e805a6a960bd933c24b99d495aba0ee9074169fb2416c04e',
+  defaut:'2da9e4948acd2a75e805a6a960bd933c24b99d495aba0ee9074169fb2416c04e',
+  emprise:'0a4d4537ca8483e0edb2a83bb1a1c66a7bbda064d50f76e83089752b7e4d8a3b',
+  'point-de-rupture':'80ba139e9d351813198ec2d8d505c857474384b19a67c38609635b0b9b91a67e',
+  metal:'1ca9d37f93e3d4820c4956de683d320cfa226372b54efed30402362d69c1f79e',
+  composition:'f96cf7e3bff0398b21bfb25ed4b0733d448e9cf832bc6f4bb1801d675a5e6ecb',
+  'reflets-scene':'d1ee084221f4b280dc44f28c93ac67c87f9a385d087fc32ee0e75d0681d91e1b',
+  divers:'2da9e4948acd2a75e805a6a960bd933c24b99d495aba0ee9074169fb2416c04e'
 };
 
 function fixture(source,options={}){
@@ -210,13 +229,14 @@ if(process.argv.includes('--empreintes')){
   process.exit(0);
 }
 
-test('without ombresPhoto, SSR and opt-in soil/upholstery shaders are stable and GL calls still equal 0.3.10 for every host',()=>{
+test('without ombresPhoto, SSR and opt-in soil/upholstery/opacity shaders are stable and GL calls still equal 0.3.10 for every host',()=>{
   assert.deepEqual(Object.keys(EMPREINTES_0310),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(SHADERS_SOIL),Object.keys(SHADERS_UPHOLSTERY_0315));
   assert.deepEqual(Object.keys(SHADERS_UPHOLSTERY_0315),CREATIONS.map(c=>c[0]));
+  assert.deepEqual(Object.keys(SHADERS_OPACITY_0316),CREATIONS.map(c=>c[0]));
   for(const [nom,creation,modules] of CREATIONS){
     const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
-    assert.equal(sans.shaders,SHADERS_UPHOLSTERY_0315[nom],nom+' : sources des shaders SSR, sol 25 et matières 28/29');
+    assert.equal(sans.shaders,SHADERS_OPACITY_0316[nom],nom+' : sources des shaders SSR, sol 25, matières 28/29 et couverture opaque');
     assert.equal(sans.appels,EMPREINTES_0310[nom].appels,nom+' : appels GL');
     assert.equal(avec.shaders,sans.shaders,nom+' : nouveaux champs ignorés (shaders)');
     assert.equal(avec.appels,sans.appels,nom+' : nouveaux champs ignorés (appels GL)');
