@@ -1,0 +1,117 @@
+name: Qualification FERRO opaque opacity
+
+on:
+  push:
+    branches: ['codex/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualification-opacity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generation-and-qualification:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[qualification-opacity]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      BASELINE_REF: 7de089805ba04465d48684085a79a84fa6160b26
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LP_NUM_THREADS: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/webgpu-compiler-target
+          key: ${{ runner.os }}-naga30-${{ hashFiles('tools/webgpu-compiler/Cargo.lock', 'tools/webgpu-compiler/src/main.rs') }}
+      - name: Prepare exact baseline and provenance
+        run: |
+          mkdir -p build/qualification-opacity build/opacity-baseline/src/ferro
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          root = pathlib.Path('.')
+          ref = os.environ['BASELINE_REF']
+          modules = ['renderer.js', 'backends.js', 'webgpu-shaders.js', 'webgpu-renderer.js']
+          for name in modules:
+              data = subprocess.check_output(['git', 'show', ref + ':src/ferro/' + name])
+              (root / 'build/opacity-baseline/src/ferro' / name).write_bytes(data)
+          report = {'baseline': ref, 'candidate': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+                    'tree': subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip(),
+                    'scope': 'Naga-generated WGSL, canonical contracts, real Mesa GLSL pixels and pinned EMPRISE render hooks; no gameplay/FPS claim.'}
+          (root / 'build/qualification-opacity/source.json').write_text(json.dumps(report, indent=2) + '\n')
+          PY
+      - name: Install EGL test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libgl1-mesa-dri
+          python3 -m venv build/opacity-venv
+          build/opacity-venv/bin/pip install numpy==2.3.5 Pillow==12.0.0
+      - name: Generate and validate world depth FX WGSL with locked Naga
+        run: python3 -u tools/webgpu-shaders.py --only world,depth,fx 2>&1 | tee build/qualification-opacity/naga.log
+      - name: Regenerate canonical lock and build complete distribution
+        run: |
+          python3 -u tools/install-ferro.py emprise . 2>&1 | tee build/qualification-opacity/lock.log
+          python3 -u tools/build.py 2>&1 | tee build/qualification-opacity/build.log
+      - name: Qualify canonical contracts
+        run: node --test tests/ferro/*.test.mjs tests/recipes.test.cjs 2>&1 | tee build/qualification-opacity/contracts.log
+      - name: Qualify pinned EMPRISE pilot renderer hooks
+        run: python3 -u tools/qualification-opacity-emprise.py --baseline build/opacity-baseline --output build/qualification-opacity/emprise 2>&1 | tee build/qualification-opacity/emprise.log
+      - name: Qualify real colour and shadow pixels on EGL Mesa
+        run: build/opacity-venv/bin/python -u tests/ferro/renderer-opacity-egl.py --baseline build/opacity-baseline/src/ferro/renderer.js --output build/qualification-opacity/egl 2>&1 | tee build/qualification-opacity/egl.log
+      - name: Verify reproducible complete distribution
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, subprocess, sys
+          version = json.loads(pathlib.Path('FERRO.json').read_text())['version']
+          archive = pathlib.Path('dist') / ('FERRO-' + version + '.zip')
+          before = hashlib.sha256(archive.read_bytes()).hexdigest()
+          subprocess.run([sys.executable, 'tools/build.py'], check=True)
+          after = hashlib.sha256(archive.read_bytes()).hexdigest()
+          report = {'version': version, 'beforeSha256': before, 'afterSha256': after, 'identical': before == after}
+          pathlib.Path('build/qualification-opacity/reproducibility.json').write_text(json.dumps(report, indent=2) + '\n')
+          assert report['identical'], 'Archive non reproductible'
+          print(json.dumps(report))
+          PY
+      - name: Record exact generated files for reimport
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, subprocess
+          root = pathlib.Path('.')
+          output = root / 'build/qualification-opacity'
+          output.mkdir(parents=True, exist_ok=True)
+          paths = ['src/ferro/webgpu-shaders.js', 'FERRO.lock.json']
+          paths += [str(p) for p in (root / 'dist').rglob('*') if p.is_file()]
+          files = {p: {'sha256': hashlib.sha256((root / p).read_bytes()).hexdigest(), 'bytes': (root / p).stat().st_size}
+                   for p in sorted(paths) if (root / p).is_file()}
+          report = {'candidate': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+                    'files': files, 'changedPaths': subprocess.check_output(['git', 'diff', '--name-only'], text=True).splitlines()}
+          (output / 'generated-files.json').write_text(json.dumps(report, indent=2) + '\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ferro-opacity-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            build/qualification-opacity/
+            build/webgpu-shaders/
+            src/ferro/webgpu-shaders.js
+            FERRO.lock.json
+            dist/

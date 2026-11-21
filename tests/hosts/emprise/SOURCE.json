@@ -1,0 +1,25 @@
+{
+  "repository": "M4D135/emprise",
+  "commit": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+  "tree": "8251fffbe0d5d92f6ed65d0810c68c48141614cd",
+  "tests": [
+    "frame-timestamp.mjs",
+    "render-backends-handoff.mjs",
+    "render-backends.mjs",
+    "renderer-overlay.mjs",
+    "renderer-recovery-lifecycle.mjs",
+    "shadow-bias.mjs",
+    "webgpu-renderer.mjs"
+  ],
+  "files": {
+    "src/game.js": "44f1e7e61e13aae758175b09ded8ea5ac33ae29c",
+    "tests/frame-timestamp.mjs": "189735bba6d42851e64d5a166f06d5589ef48a2e",
+    "tests/render-backends-handoff.mjs": "591344d75340e409f4e587d5a2fb0fa0d1d6e050",
+    "tests/render-backends.mjs": "20377294ac623ed99821799b92c4723b0fab867d",
+    "tests/renderer-overlay.mjs": "237c5411c100643d0f68f5ce64a56e33efa199cd",
+    "tests/renderer-recovery-lifecycle.mjs": "69be0b25ff978af489a72032a78f4441b8eef523",
+    "tests/shadow-bias.mjs": "bd8c0ae164c921a509aef70df9356db7da62a4a3",
+    "tests/webgpu-renderer.mjs": "fe3fb0b12467dd838ac189cad9743629dfdc1d85"
+  },
+  "scope": "Original EMPRISE renderer lifecycle/backend/overlay/shadow hooks in an isolated host. No EMPRISE main mutation and no complete city/gameplay claim."
+}
