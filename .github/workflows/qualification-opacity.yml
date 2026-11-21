@@ -1,0 +1,165 @@
+name: Qualification FERRO opaque opacity
+
+on:
+  push:
+    branches: ['codex/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualification-opacity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualification:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[qualify-opacity]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      EGL_PLATFORM: surfaceless
+      CARGO_TERM_COLOR: never
+      BASELINE_COMMIT: 7de089805ba04465d48684085a79a84fa6160b26
+      BASELINE_RENDERER_SHA256: 4f1aec57d90908d3d8f7b827861c5962409fa22672800551e35634d1a1e272a8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Preparer les preuves et la reference 0.3.15
+        id: baseline
+        run: |
+          mkdir -p build/opacity-logs build/baseline
+          git show "$BASELINE_COMMIT:src/ferro/renderer.js" > build/baseline/renderer-0.3.15.js
+          python3 - <<'PY'
+          import hashlib, os, pathlib
+          source = pathlib.Path('build/baseline/renderer-0.3.15.js')
+          actual = hashlib.sha256(source.read_bytes()).hexdigest()
+          assert actual == os.environ['BASELINE_RENDERER_SHA256'], 'Reference 0.3.15 incorrecte'
+          print('Reference 0.3.15:', os.environ['BASELINE_COMMIT'], actual)
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparer Rust stable et Mesa EGL
+        id: dependencies
+        run: |
+          {
+            rustup toolchain install stable --profile minimal
+            rustup default stable
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libegl1 libgl1 libgl1-mesa-dri
+            python3 -m pip install numpy Pillow
+            rustc --version
+            cargo --version
+            node --version
+            python3 --version
+          } 2>&1 | tee build/opacity-logs/dependencies.log
+      - name: Regenerer les shaders de production avec Naga verrouille
+        id: regenerate
+        run: |
+          python3 tools/webgpu-shaders.py --only world,depth,fx 2>&1 | tee build/opacity-logs/webgpu.log
+      - name: Regenerer le verrou et construire les distributions
+        id: build
+        run: |
+          {
+            python3 tools/install-ferro.py emprise .
+            python3 tools/build.py
+          } 2>&1 | tee build/opacity-logs/build.log
+      - name: Verifier tous les contrats canoniques
+        id: contracts
+        if: ${{ !cancelled() && steps.regenerate.outcome == 'success' && steps.build.outcome == 'success' }}
+        run: |
+          node --test tests/ferro/*.test.mjs tests/recipes.test.cjs 2>&1 | tee build/opacity-logs/contracts.log
+      - name: Verifier les pixels et la profondeur avec le GLSL de production
+        id: egl
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.baseline.outcome == 'success' }}
+        run: |
+          python3 tests/ferro/renderer-opacity-egl.py \
+            --baseline build/baseline/renderer-0.3.15.js \
+            --output build/qualification-opacity 2>&1 | tee build/opacity-logs/egl.log
+      - name: Verifier la reconstruction et les fichiers sources
+        id: reproduce
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 - <<'PY' 2>&1 | tee build/opacity-logs/reproducibility.log
+          import hashlib, json, pathlib, subprocess, sys
+          def hashes():
+              paths = [pathlib.Path('FERRO.lock.json'), pathlib.Path('src/ferro/webgpu-shaders.js')]
+              paths += sorted(pathlib.Path('dist').rglob('*'))
+              return {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths if p.is_file()}
+          before = hashes()
+          subprocess.run([sys.executable, 'tools/build.py'], check=True)
+          after = hashes()
+          assert before == after, 'La reconstruction modifie le verrou, les shaders ou les distributions'
+          subprocess.run(['git', 'diff', '--exit-code', '--', 'src/ferro/renderer.js', 'FERRO.json', 'tools', 'tests'], check=True)
+          report = {'passed': True, 'files': before}
+          pathlib.Path('build/opacity-logs/reproducibility.json').write_text(json.dumps(report, indent=2)+'\n')
+          print('Reconstruction identique:', len(before), 'fichiers')
+          PY
+      - name: Rassembler les fichiers exacts, journaux et empreintes
+        if: always()
+        env:
+          BASELINE_OUTCOME: ${{ steps.baseline.outcome }}
+          DEPENDENCIES_OUTCOME: ${{ steps.dependencies.outcome }}
+          REGENERATE_OUTCOME: ${{ steps.regenerate.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          CONTRACTS_OUTCOME: ${{ steps.contracts.outcome }}
+          EGL_OUTCOME: ${{ steps.egl.outcome }}
+          REPRODUCE_OUTCOME: ${{ steps.reproduce.outcome }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil
+          root = pathlib.Path('.')
+          target = root/'build/opacity-artifact'
+          target.mkdir(parents=True, exist_ok=True)
+          version = json.loads((root/'FERRO.json').read_text())['version']
+          selections = ['src/ferro/renderer.js', 'src/ferro/webgpu-shaders.js', 'src/ferro/engine.js', 'FERRO.json',
+                        'FERRO.lock.json', 'dist/ferro-runtime', 'dist/ferro-editor.html', 'dist/FERRO-'+version+'.zip',
+                        'build/qualification-opacity', 'build/opacity-logs',
+                        'build/baseline/renderer-0.3.15.js', 'build/webgpu-shaders',
+                        'tools/webgpu-compiler/Cargo.toml', 'tools/webgpu-compiler/Cargo.lock',
+                        'build/webgpu-compiler-target/release/ferro-webgpu-compiler',
+                        'tests/ferro/renderer-opacity.test.mjs', 'tests/ferro/renderer-opacity-egl.py']
+          missing = []
+          for relative in selections:
+              source, dest = root/relative, target/relative
+              if not source.exists():
+                  missing.append(relative)
+                  continue
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              if source.is_dir():
+                  shutil.copytree(source, dest, dirs_exist_ok=True)
+              else:
+                  shutil.copy2(source, dest)
+          outcomes = {name.lower(): os.environ[name+'_OUTCOME'] for name in
+                      ['BASELINE', 'DEPENDENCIES', 'REGENERATE', 'BUILD', 'CONTRACTS', 'EGL', 'REPRODUCE']}
+          receipt = {'commit': os.environ['GITHUB_SHA'], 'run': os.environ['GITHUB_RUN_ID'],
+                     'attempt': os.environ['GITHUB_RUN_ATTEMPT'], 'ref': os.environ['GITHUB_REF'],
+                     'baselineCommit': os.environ['BASELINE_COMMIT'],
+                     'baselineRendererSha256': os.environ['BASELINE_RENDERER_SHA256'],
+                     'qualified': all(value == 'success' for value in outcomes.values()),
+                     'outcomes': outcomes, 'missing': missing,
+                     'scope': 'Canonical contracts, generated WGSL validation, software EGL pixels/depth and reproducible distributions; no host browser or hardware FPS claim.'}
+          (target/'qualification.json').write_text(json.dumps(receipt, indent=2)+'\n')
+          hashes = {str(p.relative_to(target)): hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in sorted(target.rglob('*')) if p.is_file()}
+          (target/'SHA256SUMS.json').write_text(json.dumps(hashes, indent=2)+'\n')
+          print(json.dumps(receipt, indent=2))
+          PY
+      - name: Conserver les distributions et les preuves meme en echec
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ferro-opacity-${{ github.sha }}
+          path: build/opacity-artifact/
+          if-no-files-found: error
+          retention-days: 30
