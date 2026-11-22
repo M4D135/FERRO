@@ -176,3 +176,9 @@ La mire de `tests/ferro/renderer-terrain-tint.py` compare le rendu WebGL2 avec u
 ## Indexation des formes de jeu
 
 Depuis la version 0.3.18, la création d’un moteur avec `indexRegisteredShapes: true` réutilise les sommets de formes enregistrées dont les six attributs float32 ont les mêmes bits. WebGL2 et WebGPU gardent l’ordre des triangles, des faces et des normales. La recherche se borne à la même forme et profite du cache de sommets des dessins indexés. Les formes mutables retrouvent leurs indices développés avant `updateShape`, y compris dans les sous-ensembles de prairie.
+
+## Projection des lots et des nappes
+
+Avec FERRO 0.3.19, chaque vue WebGL2 ou WebGPU calcule une fois les deux facteurs qui projettent le rayon des sphères sur les côtés du champ. Les vues couleur les réutilisent pour le décor statique, les lots et les nappes. Les passes d’ombre qui emploient une autre projection gardent leurs propres paramètres.
+
+Les lots consécutifs qui partagent une focale ou une hauteur de référence réutilisent le facteur de projection correspondant. Le centre, le rayon et la distance de bascule restent propres à chaque lot. Les facteurs sont recalculés pour chaque caméra et chaque taille de vue.
