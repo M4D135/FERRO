@@ -203,3 +203,11 @@ restent soumis individuellement. La restauration du contexte relit la disponibil
 les tampons. Le compteur `drawCalls` comptabilise les appels adressés à WebGL.
 
 Les lots consécutifs qui partagent une focale ou une hauteur de référence réutilisent le facteur de projection correspondant. Le centre, le rayon et la distance de bascule restent propres à chaque lot. Les facteurs sont recalculés pour chaque caméra et chaque taille de vue.
+
+## Lots progressifs et surfaces continues en 0.3.21
+
+WebGL2 et WebGPU acceptent `setLots(lots, {progressif:true})`. Le moteur enregistre les limites spatiales et charge les instances au premier passage visible. Un hôte peut anticiper ce travail avec `preparerLot(index, loinSeul=false)`, en utilisant l'index du lot fourni à `setLots`. Les buffers inutilisés depuis plusieurs centaines de vues peuvent être libérés puis reconstruits.
+
+Un lot peut différer ses listes d’instances via `preparerDetail()` et fournir séparément son niveau lointain via `preparerLoin()`. Pour la passe d’ombre lointaine WebGL2, `objetsOmbreLointaine()` peut fournir les seules silhouettes nécessaires. Les lots `detailProcheSeul` complètent la géométrie à proximité de la caméra.
+
+Les surfaces de BITUME utilisent des teintes interpolées et des matériaux de sol dédiés pour les transitions entre herbe, sol nu et roche. Le shader WGSL du monde est généré à partir du GLSL canonique.
