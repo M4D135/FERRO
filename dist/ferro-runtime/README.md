@@ -221,3 +221,9 @@ Pour les lots déclarés à bornes fixes, WebGL2 garde en cache les configuratio
 WebGPU conserve l’image du monde avant l’habitacle lorsque les reflets en ont besoin. La dernière passe d’une cible multisample ne conserve que l’image résolue pour son prochain lecteur. WebGL2 peut également libérer le contenu des attachements multisample après leur dernière lecture.
 
 Sur WebGL2, les reflets d’écran historiques et le halo partagent la couleur finale en vue sans superposition. Avec anticrénelage multisample, une seule résolution fournit la couleur et la profondeur. Avec un habitacle superposé, l’instantané des reflets est pris avant de dessiner celui-ci.
+
+## Cockpit et reflets d’écran en 0.3.23
+
+L’option de création `cullRigidOverlay: true` sélectionne les pièces rigides de l’habitacle qui peuvent entrer dans la vue. La sphère de chaque forme englobe ses sommets transformés. Une modification de géométrie invalide ses bornes. Le compteur `stats.overlayCulled` donne le nombre de pièces écartées de la couleur. La tuile d’ombre proche WebGL2 peut dessiner toutes les pièces depuis le même tampon d’instances.
+
+Le halo mémorise dans son canal alpha les groupes de pixels qui peuvent recevoir un reflet après dessin du cockpit. Quand la largeur et la hauteur sont divisibles par quatre, le parcours SSR commence uniquement si un de ces groupes peut contribuer au résultat du filtrage. Les autres formats utilisent le parcours complet. WebGL2 et WebGPU reprennent la profondeur déjà lue lors du raffinement de l’intersection. Le parcours garde sa limite de 96 pas.

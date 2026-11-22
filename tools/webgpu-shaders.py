@@ -10,7 +10,7 @@ NODE=os.environ.get('NODE') or shutil.which('node') or str(Path.home()/'.local/n
 COMPILER=Path(os.environ.get('FERRO_WEBGPU_COMPILER',ROOT/'build/webgpu-compiler-target/release/ferro-webgpu-compiler'))
 UNIFORM=re.compile(r'\buniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\])?\s*;')
 IO=re.compile(r'(?P<layout>layout\s*\([^)]*\)\s*)?(?P<flat>flat\s+)?(?P<way>in|out)\s+(?P<type>\w+)\s+(?P<name>\w+)\s*;')
-RT={'uShadowMap','uDepth','uColor','uScene','uBloom','uReflection','uPdrOmbre'}
+RT={'uShadowMap','uDepth','uColor','uScene','uBloom','uReflection','uReceiverTiles','uPdrOmbre'}
 DEPTH={'uShadowMap','uDepth','uPdrOmbre'}
 def source_programs():
  script="""const fs=require('fs'),vm=require('vm');let source=fs.readFileSync('src/ferro/renderer.js','utf8');source=source.replace('globalThis.FRender=', 'globalThis.__ferroShaders={VERT,FRAG,FX_VERT,FX_FRAG,DEPTH_FRAG,POST_VERT,SKY_FRAG,SSR_FRAG,POST_FRAG,PDR_GLSL};globalThis.FRender=');vm.runInThisContext(source);const s=globalThis.__ferroShaders;const result={world:{vertex:s.VERT,fragment:s.FRAG},depth:{vertex:s.VERT,fragment:s.DEPTH_FRAG},sky:{vertex:s.POST_VERT,fragment:s.SKY_FRAG},fx:{vertex:s.FX_VERT,fragment:s.FX_FRAG},post:{vertex:s.POST_VERT,fragment:s.POST_FRAG},ssr:{vertex:s.POST_VERT,fragment:s.SSR_FRAG}};console.log(JSON.stringify(result));"""
