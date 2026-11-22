@@ -222,6 +222,10 @@ WebGPU conserve l’image du monde avant l’habitacle lorsque les reflets en on
 
 Sur WebGL2, les reflets d’écran historiques et le halo partagent la couleur finale en vue sans superposition. Avec anticrénelage multisample, une seule résolution fournit la couleur et la profondeur. Avec un habitacle superposé, l’instantané des reflets est pris avant de dessiner celui-ci.
 
+## Terrain et ombres en 0.3.24
+
+Les nappes rigides compatibles utilisent 40 octets par sommet sur WebGL2 et WebGPU. Le choix du format se fait par nappe et conserve la géométrie, les matières et les déformations spécialisées. L’option WebGL2 `cullRigidSunCasters` réduit les plages d’instances rigides envoyées à la carte d’ombre du soleil en conservant les objets qui peuvent projeter dans son volume. La projection de la petite carte d’ombre du cockpit est limitée au voisinage du véhicule, avec la profondeur et le calage sur les texels de la projection réelle. Les filtres de pénombre restent applicables à toutes les surfaces concernées.
+
 ## Cockpit et reflets d’écran en 0.3.23
 
 L’option de création `cullRigidOverlay: true` sélectionne les pièces rigides de l’habitacle qui peuvent entrer dans la vue. La sphère de chaque forme englobe ses sommets transformés. Une modification de géométrie invalide ses bornes. Le compteur `stats.overlayCulled` donne le nombre de pièces écartées de la couleur. La tuile d’ombre proche WebGL2 peut dessiner toutes les pièces depuis le même tampon d’instances.

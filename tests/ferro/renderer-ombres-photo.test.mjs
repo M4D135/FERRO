@@ -427,15 +427,15 @@ async function allocations(source){
   visiter(profile.head);f.renderer.dispose();
   return octets;
 }
-test('the tile partition reuses its two arrays: photoTuile allocates nothing per frame, unlike length=0 then push',async()=>{
-  const apres=(await allocations(SOURCE)).photoTuile||0;
-  // Témoin : la répartition de 0.3.11 avant correction (length=0 puis push) rend le stockage des deux tableaux à
-  // chaque image et en alloue un neuf ; l'échantillonneur la voit.
-  const neuf="      let a=0,b=0;\n      for(let i=0;i<list.length;i++){const mesh=list[i];if(mesh.overlay||mesh.fx)continue;if(i>=debut&&i<fin)nearOrdinary[b++]=mesh;else ordinary[a++]=mesh;}\n";
-  const ancien="      ordinary.length=0;nearOrdinary.length=0;let a=0,b=0;\n      for(let i=0;i<list.length;i++){const mesh=list[i];if(mesh.overlay||mesh.fx)continue;(i>=debut&&i<fin?nearOrdinary:ordinary).push(mesh);a=ordinary.length;b=nearOrdinary.length;}\n";
+test('the tile partition reuses its two arrays: partitionDynamic avoids allocating new backing stores per frame',async()=>{
+  const apres=(await allocations(SOURCE)).partitionDynamic||0;
+  // Témoin : vider les deux mêmes tableaux au début de chaque image force leur réallocation
+  // pendant la répartition commune. La scène, les entrées et les seuils restent identiques.
+  const neuf="    function partitionDynamic(dynamic,tile){";
+  const ancien=neuf+"\n      ordinary.length=0;nearOrdinary.length=0;";
   assert.equal(SOURCE.split(neuf).length-1,1);
-  const avant=(await allocations(SOURCE.replace(neuf,ancien))).photoTuile||0;
-  console.log(`# photoTuile, octets par image : ${apres.toFixed(1)} (avant correction : ${avant.toFixed(1)})`);
+  const avant=(await allocations(SOURCE.replace(neuf,ancien))).partitionDynamic||0;
+  console.log(`# partitionDynamic, octets par image : ${apres.toFixed(1)} (avec réallocation : ${avant.toFixed(1)})`);
   assert(apres<64,String(apres));assert(avant>1000,String(avant));
 });
 
