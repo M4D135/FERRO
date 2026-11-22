@@ -181,4 +181,25 @@ Depuis la version 0.3.18, la création d’un moteur avec `indexRegisteredShapes
 
 Avec FERRO 0.3.19, chaque vue WebGL2 ou WebGPU calcule une fois les deux facteurs qui projettent le rayon des sphères sur les côtés du champ. Les vues couleur les réutilisent pour le décor statique, les lots et les nappes. Les passes d’ombre qui emploient une autre projection gardent leurs propres paramètres.
 
+Depuis FERRO 0.3.20, `renderer.setLots(lots, { staticBounds: true })` indique que les sphères des lots
+(`centre` et `rayon`) restent fixes jusqu’au prochain `setLots`. Sur WebGL2 et WebGPU, une hiérarchie
+de sphères contenant les volumes complets permet de rejeter des groupes de lots avant le calcul des
+distances et des niveaux de détail. Les vues couleur et les rétroviseurs utilisent leur propre champ.
+Le soleil interroge son volume orthographique et conserve les projeteurs hors écran. Les lots retenus
+sont dessinés dans l’ordre d’entrée. Les portées, bascules et réglages de prairie sont relus à chaque vue.
+
+Après avoir déplacé un lot ou modifié son rayon, rappeler `setLots` avec la liste et la même option.
+La forme `setLots(lots)` continue d’accepter les sphères modifiées entre deux images. Le
+préchauffage des tampons et la carte d’ombre lointaine travaillent sur tous les lots concernés.
+`stats.lotDistanceTests` compte les calculs de distance réalisés pour la vue, communs à ses passes.
+
+La passe couleur WebGL2 regroupe également les sections visibles des nappes qui partagent le même mode de teinte
+par sommet. Elle conserve leur ordre d’indices. Lorsqu’une plage suit immédiatement la précédente dans le même
+tampon et à une frontière de triangle, un seul `drawElements` suffit. Si le contexte fournit
+`WEBGL_multi_draw`, plusieurs plages disjointes du même groupe sont envoyées par un seul
+`multiDrawElementsWEBGL`. Le chemin WebGL2 de base utilise `drawElements` par plage contiguë.
+Un changement de teinte termine le groupe courant. Les offsets qui dépassent la plage signée de l’extension
+restent soumis individuellement. La restauration du contexte relit la disponibilité de l’extension et recharge
+les tampons. Le compteur `drawCalls` comptabilise les appels adressés à WebGL.
+
 Les lots consécutifs qui partagent une focale ou une hauteur de référence réutilisent le facteur de projection correspondant. Le centre, le rayon et la distance de bascule restent propres à chaque lot. Les facteurs sont recalculés pour chaque caméra et chaque taille de vue.
