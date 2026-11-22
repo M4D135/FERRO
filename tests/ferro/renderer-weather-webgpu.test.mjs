@@ -47,6 +47,7 @@ async function fixture(options={}){
         const data=ArrayBuffer.isView(input)?new Uint8Array(input.buffer,input.byteOffset,input.byteLength):new Uint8Array(input);
         new Uint8Array(buffer.data).set(data,offset);
         if(buffer.label==='FERRO instances')instanceUploads.push(data.byteLength);
+        options.observeBuffer?.(buffer,offset);
       }
     }
   };
@@ -61,7 +62,7 @@ async function fixture(options={}){
   for(const file of ['renderer.js','webgpu-shaders.js','webgpu-renderer.js'])
     vm.runInContext(readFileSync(new URL('../../src/ferro/'+file,import.meta.url),'utf8'),context);
   options.register?.(context.FRender);
-  const renderer=await context.FRenderWebGPU.create(canvas,{msaa:0,reflections:false});
+  const renderer=await context.FRenderWebGPU.create(canvas,{msaa:0,reflections:false,...options.creation});
   renderer.resize('high');
   renderer.setWorld([{shape:'box',p:[0,0,-8],s:[1,2,1],mat:27}],
     [{p:[0,4,-5],color:[1,1,1],power:8,range:20}],{wind:.2});
@@ -127,4 +128,31 @@ test('WebGPU writes identical local wind to every generated depth and colour blo
   renderer.setWorld([],[],null);winds.length=0;renderer.draw(camera,[],{time:2,shadows:false,bloom:false});
   assert.equal(winds.at(-1).count,0);assert(winds.at(-1).positions.every(x=>x===0));assert(winds.at(-1).motions.every(x=>x===0));
   renderer.dispose();
+});
+
+test('WebGPU toggles the entire index buffer and restores original meadow slots on update',async()=>{
+  let source,ordinary,indices,full,changed=false;
+  const f=await fixture({creation:{indexRegisteredShapes:true},register(R){
+    groundCoverFixture(R);source=R.shared.geometry();ordinary=R.shared.groundCoverGeometry(source);
+    full=source.ranges['qa-cover-near'];
+  },observeBuffer(buffer){
+    if(buffer.label==='FERRO indices')indices=new Uint32Array(buffer.data,0,ordinary.indices.length);
+    if(changed&&buffer.label==='FERRO geometry'){
+      for(const r of [full,...ordinary.records.get('qa-cover-near').ranges]){
+        const i=r.offset/4;
+        assert.deepEqual(Array.from(indices.subarray(i,i+r.count)),Array.from(ordinary.indices.subarray(i,i+r.count)));
+      }
+    }
+  }});
+  const compact=indices.slice();
+  assert.ok(f.renderer.stats.primitiveIndexStats.registered.reused>0);
+  f.renderer.setPrimitiveIndexing(false);
+  assert.deepEqual(Array.from(indices),Array.from(ordinary.indices),'expanded base and every subset');
+  f.renderer.setPrimitiveIndexing(true);assert.deepEqual(indices,compact);
+  const a=full.offset/4,values=source.vertices.slice(a*6,(a+full.count)*6);
+  for(let i=0;i<full.count;i++)values[i*6]+=.02*i;
+  changed=true;f.renderer.updateShape('qa-cover-near',values);
+  const afterEdit=indices.slice();f.renderer.setPrimitiveIndexing(false);
+  f.renderer.setPrimitiveIndexing(true);assert.deepEqual(indices,afterEdit);
+  f.renderer.dispose();
 });

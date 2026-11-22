@@ -1,4 +1,4 @@
-# FERRO 0.3.11 — moteur procédural de référence
+# FERRO — moteur procédural de référence
 
 Décision de David, 16 novembre 2026 : moteur commun prioritaire, EMPRISE pilote, éditeur secondaire. Aucun plafond de taille des sources, du moteur ou des builds. La taille est mesurée ; elle ne décide pas des fonctionnalités.
 
@@ -172,3 +172,7 @@ Qualification, coût de la sonde logicielle et limites : `docs/upholstery-0315/R
 Depuis la version 0.3.17, une nappe opaque passée à `setNappes` peut définir `vertexTint: "smooth"`. Le moteur interpole alors les trois canaux de teinte des sommets en perspective, sur WebGL2 et WebGPU. Le format reste de treize flottants par sommet. Le matériau et ses paramètres continuent à provenir de son canal existant. Une nappe sans option conserve la teinte uniforme de chaque triangle. La propriété peut varier entre nappes d’un même appel.
 
 La mire de `tests/ferro/renderer-terrain-tint.py` compare le rendu WebGL2 avec une version de référence et inverse la diagonale d’un quad pour vérifier l’interpolation.
+
+## Indexation des formes de jeu
+
+Depuis la version 0.3.18, la création d’un moteur avec `indexRegisteredShapes: true` réutilise les sommets de formes enregistrées dont les six attributs float32 ont les mêmes bits. WebGL2 et WebGPU gardent l’ordre des triangles, des faces et des normales. La recherche se borne à la même forme et profite du cache de sommets des dessins indexés. Les formes mutables retrouvent leurs indices développés avant `updateShape`, y compris dans les sous-ensembles de prairie.

@@ -1,0 +1,27 @@
+{
+  "formes": 460,
+  "geometrieMs": 266.8,
+  "indexMs": {
+    "origine": [
+      2.453,
+      2.621,
+      2.617,
+      2.102
+    ],
+    "prototype": [
+      24.098,
+      21.407,
+      20.002,
+      38.28
+    ]
+  },
+  "surcoutMedianMs": 20.22,
+  "stats": {
+    "shapes": 418,
+    "references": 1768503,
+    "reused": 1069694
+  },
+  "referencesPresQualifiees": 1029168,
+  "erreursAttributs": 0,
+  "allocationTemporaireOctets": 8192
+}

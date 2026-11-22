@@ -1,4 +1,4 @@
-/* FERRO 0.3.17 — procedural engine. */
+/* FERRO 0.3.18 — procedural engine. */
 /* FERRO — FMath: sin, cos, atan, atan2 and hypot identical on every platform.
  *
  * A plain-JavaScript port of fdlibm 5.3 as adapted by V8 (src/base/ieee754.cc):
@@ -1959,7 +1959,39 @@
   // Reuse only bit-identical primitive vertices. Keep expanded vertex storage,
   // triangle order and public geometry snapshots intact: updateShape() can
   // restore a primitive's original index range before editing any occurrence.
-  function indexPrimitiveVertices(source){
+  // Keep the editable vertex stream expanded. A bounded direct-mapped cache
+  // finds recent equal rows without allocating a string or a record per vertex.
+  function indexRegisteredShapes(source, indices, words, byName){
+    const slots=new Int32Array(1024),last=new Int32Array(1024);
+    const stats={shapes:0,references:0,reused:0};
+    for(const name of FORMES_LIBRES.keys()){
+      const range=source.ranges[name];if(!range?.count)continue;
+      const first=range.offset/INDEX_OCTETS,end=first+range.count;
+      let reused=0;
+      for(let i=first;i<end;i++){
+        const vertex=source.indices[i],at=vertex*6;
+        let hash=words[at];
+        for(let k=1;k<6;k++)hash=Math.imul(hash^words[at+k],0x01000193);
+        hash=Math.imul(hash^(hash>>>16),0x85ebca6b);
+        const slot=(hash^(hash>>>13))&1023,prior=slots[slot],p=prior*6;
+        // last stores i+1. A previous shape can never provide a reference.
+        if(last[slot]>first && i-last[slot]<128 &&
+          words[p]===words[at] && words[p+1]===words[at+1] && words[p+2]===words[at+2] &&
+          words[p+3]===words[at+3] && words[p+4]===words[at+4] && words[p+5]===words[at+5]){
+          indices[i]=prior;reused++;
+        }else slots[slot]=vertex;
+        last[slot]=i+1;
+      }
+      if(reused){
+        byName.set(name,{offset:range.offset,indices:source.indices.subarray(first,end),active:true});
+        stats.shapes++;stats.reused+=reused;
+      }
+      stats.references+=range.count;
+    }
+    return stats;
+  }
+
+  function indexPrimitiveVertices(source,registered=false){
     const indices=new Uint32Array(source.indices),words=new Uint32Array(source.vertices.buffer,source.vertices.byteOffset,source.vertices.length),ranges=new Map(),byName=new Map();
     const stats={shapes:0,references:0,vertices:0,restored:0};
     for(const name of ['box','sphere','foliage','cylinder','octa','ring','bevel','wedge']){
@@ -1974,6 +2006,7 @@
       record={offset:range.offset,indices:original,active:changed};ranges.set(key,record);byName.set(name,record);
       stats.shapes+=changed?1:0;stats.references+=original.length;stats.vertices+=seen.size;
     }
+    if(registered)stats.registered=indexRegisteredShapes(source,indices,words,byName);
     return {indices,stats,restore(name){const record=byName.get(name);if(!record?.active)return null;record.active=false;indices.set(record.indices,record.offset/INDEX_OCTETS);stats.restored++;return record;}};
   }
 
@@ -2005,8 +2038,38 @@
       range.offset=offset*INDEX_OCTETS;
       for(let t=0;t<ranks.length;t++)if(ranks[t]<=k)for(let j=0;j<3;j++)indices[offset++]=baseIndices[first+t*3+j];
     }
+    function rewriteSubsets(record,base,upload){
+      const shape=source.ranges[record.name], first=shape.offset/INDEX_OCTETS;
+      // The subset layout belongs to the original shape. Read the cells before
+      // any mutable vertex is written. Inactive ranges have already been restored.
+      for(let k=0;k<8;k++){
+        const range=record.ranges[k];
+        if(!range.count||range.count===shape.count)continue;
+        let out=range.offset/INDEX_OCTETS;
+        for(let i=first;i<first+shape.count;i+=3){
+          const p=source.indices[i]*6,x=Math.floor(Math.fround(source.vertices[p]+.5)*32);
+          const z=Math.floor(Math.fround(source.vertices[p+2]+.5)*32);
+          if(((x*13+z*7)%8+8)%8<=k){indices[out++]=base[i];indices[out++]=base[i+1];indices[out++]=base[i+2];}
+        }
+        if(upload)upload(range.offset,indices.subarray(range.offset/INDEX_OCTETS,out));
+      }
+    }
     return {indices,records,stats:{shapes:records.size,indexBytes:indices.byteLength,additionalIndexBytes:additional*INDEX_OCTETS},
-      invalidate(name){const record=records.get(name);if(record)record.active=false;}};
+      select(base){
+        if(!additional)return base;
+        indices.set(base);
+        for(const record of records.values())if(record.active)rewriteSubsets(record,base);
+        return indices;
+      },
+      invalidate(name,restored,upload){
+        const record=records.get(name);
+        if(restored){
+          if(indices!==baseIndices)indices.set(restored.indices,restored.offset/INDEX_OCTETS);
+          if(upload)upload(restored.offset,restored.indices);
+          if(record?.active)rewriteSubsets(record,source.indices,upload);
+        }
+        if(record)record.active=false;
+      }};
   }
 
   // Pair only static, identical instance rows, with matching near/far groups.
@@ -3223,7 +3286,7 @@
       out.distance=distance;out.tilt=tilt;return out;
     }
     const config=settings(options.sceneReflections?{...options,msaa:0}:options),worldFrag=options.ombresPhoto?photoFragment(worldFragment(config),options.ombresPhoto.pcss!==false):worldFragment(config),postFrag=postFragment(config);
-    const source=geometry(),primitiveIndex=indexPrimitiveVertices(source),groundIndex=groundCoverGeometry(source,primitiveIndex.indices),view=new Float32Array(16),projection=new Float32Array(16),vp=new Float32Array(16),overlayProjection=new Float32Array(16),overlayVP=new Float32Array(16);
+    const source=geometry(),primitiveIndex=indexPrimitiveVertices(source,options.indexRegisteredShapes===true),groundIndex=groundCoverGeometry(source,primitiveIndex.indices),view=new Float32Array(16),projection=new Float32Array(16),vp=new Float32Array(16),overlayProjection=new Float32Array(16),overlayVP=new Float32Array(16);
     const shadowView=new Float32Array(16),shadowProjection=new Float32Array(16),shadowMatrix=new Float32Array(16),shadowMatrices=new Float32Array(48);
     const lightPositions=new Float32Array(36),lightColors=new Float32Array(36),lightRanges=new Float32Array(12),lightDirections=new Float32Array(36),lightCones=new Float32Array(24);
     // BITUME : l’indexation EMPRISE est aussi utilisée sur WebGL2 ; formes libres inchangées.
@@ -3677,13 +3740,14 @@
     // BITUME : désindexer seulement la primitive modifiée ; les anciennes occurrences restent indépendantes.
     function updateShape(name,vertices){
       const range=source.ranges[name];if(!range||vertices.length!==range.count*6)throw new Error('Shape vertex count changed: '+name);
-      groundIndex.invalidate(name);
-      const restored=primitiveIndex.restore(name),start=source.indices[range.offset/INDEX_OCTETS]*6;source.vertices.set(vertices,start);
-      if(restored)groundIndex.indices.set(restored.indices,restored.offset/INDEX_OCTETS);
-      if(!stats.contextLost){
-        if(restored){gl.bindVertexArray(vao);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,restored.offset,restored.indices);}
-        gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferSubData(gl.ARRAY_BUFFER,start*4,vertices);
-      }
+      const restored=primitiveIndex.restore(name), start=source.indices[range.offset/INDEX_OCTETS]*6;
+      if(restored&&!stats.contextLost){gl.bindVertexArray(vao);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);}
+      groundIndex.invalidate(name,restored,stats.contextLost?null:uploadShapeIndices);
+      source.vertices.set(vertices,start);
+      if(!stats.contextLost){gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferSubData(gl.ARRAY_BUFFER,start*4,vertices);}
+    }
+    function uploadShapeIndices(offset,indices){
+      gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,offset,indices);
     }
     let chunks=new Map();const chunkCategories=new WeakMap(),chunkState={index:null,epoch:0};
     function rebuildChunks(){
@@ -4676,7 +4740,8 @@ async function create(canvas,options={}){
  }
  function freeTexture(t){if(t){textures.delete(t.texture);t.texture.destroy();}}
  function sampler(kind='linear'){if(!samplers.has(kind))samplers.set(kind,device.createSampler(kind==='pbr'?{addressModeU:'repeat',addressModeV:'repeat',magFilter:'linear',minFilter:'linear',mipmapFilter:'linear',maxAnisotropy:8}:kind==='nearest'?{magFilter:'nearest',minFilter:'nearest',mipmapFilter:'nearest'}:{magFilter:'linear',minFilter:'linear',mipmapFilter:'linear'}));return samplers.get(kind);}
- const primitiveIndexing=options.indexPrimitives===true?S.indexPrimitiveVertices(source):null;
+ const registeredIndexing=options.indexRegisteredShapes===true;
+ const primitiveIndexing=options.indexPrimitives===true||registeredIndexing?S.indexPrimitiveVertices(source,registeredIndexing):null;
  stats.primitiveIndexing=!!primitiveIndexing;stats.primitiveIndexStats=primitiveIndexing?.stats||null;
  const groundIndex=S.groundCoverGeometry(source,primitiveIndexing?.indices||source.indices);stats.groundCoverIndex=groundIndex.stats;
  const vbo=buffer(source.vertices,GPUBufferUsage.VERTEX,'FERRO geometry'),ibo=buffer(groundIndex.indices,GPUBufferUsage.INDEX,'FERRO indices');
@@ -4731,10 +4796,18 @@ async function create(canvas,options={}){
  function drawChunks(pass,accept,shadow=false){let objects=0,count=0;for(const c of chunks.values())if(accept(c)){renderBatch(pass,c.batch,c,shadow);objects+=c.entries.length;count++;}if(shadow){stats.shadowChunks=count;stats.shadowStatic=objects;}else{stats.visibleChunks=count;stats.staticVisible=objects;stats.staticCulled=world.length-objects;}return count;}
  function setWorld(meshes,points,atmosphere,setOptions){localWind.reset();const partition=partitionState=S.partitionWorld(meshes);environment=S.environmentInfo(atmosphere);world=partition.world;worldIndex=S.spatialIndex(world,environment,undefined,setOptions);backgroundIndex=S.spatialIndex(partition.background,environment,undefined,setOptions);lights=points||[];shadowLight=null;actorLightPlan=null;worldRevision=0;stats.worldRevision=0;stats.staticTotal=world.length+backgroundIndex.entries.length;stats.biome=environment?.biome||null;rebuildChunks();lampCasters=[];for(const cache of staticCaches){cache.entries=[];cache.batch=S.pack([]);}ordinary.length=overlay.length=particles.length=overlayParticles.length=0;packFx([],null,[0,0,0]);packOverlayFx([],null,[0,0,0]);for(const slot of pdrSlots)if(slot){slot.lot=null;slot.batch=null;slot.version=NaN;}governor.reset();autoScale=1;}
  function updateWorld(meshes,revision,points,updateOptions){if(disposed||revision===worldRevision)return false;if(Array.isArray(points)&&(points.length!==lights.length||points.some((l,i)=>l!==lights[i]))){lights=points;if(!lights.includes(shadowLight))shadowLight=null;}const partition=partitionState=S.partitionWorld(meshes,partitionState,updateOptions),indexOptions=partition.meshDelta?{...updateOptions,meshDelta:partition.meshDelta}:updateOptions;world=partition.world;worldIndex=S.spatialIndex(world,environment,worldIndex,indexOptions);if(!partition.meshDelta)backgroundIndex=S.spatialIndex(partition.background,environment,backgroundIndex,updateOptions);stats.meshDeltaApplied=!!worldIndex.delta.fast;rebuildChunks();lampCasters=[];actorLightPlan=null;for(const cache of staticCaches.slice(0,4)){cache.entries=[];cache.batch=S.pack([]);}worldRevision=revision===undefined?worldRevision+1:revision;stats.worldRevision=worldRevision;stats.staticTotal=world.length+backgroundIndex.entries.length;return true;}
- function updateShape(name,vertices){const range=source.ranges[name];if(!range||vertices.length!==range.count*6)throw Error('Shape vertex count changed: '+name);groundIndex.invalidate(name);const restored=primitiveIndexing?.restore(name);if(restored&&stats.primitiveIndexing&&!stats.contextLost)device.queue.writeBuffer(ibo,restored.offset,restored.indices);const start=source.indices[range.offset/4]*6;source.vertices.set(vertices,start);if(!stats.contextLost)device.queue.writeBuffer(vbo,start*4,vertices);}
+ function uploadShapeIndices(offset,indices){device.queue.writeBuffer(ibo,offset,indices);}
+ function updateShape(name,vertices){
+  const range=source.ranges[name];
+  if(!range||vertices.length!==range.count*6)throw Error('Shape vertex count changed: '+name);
+  const restored=primitiveIndexing?.restore(name);
+  groundIndex.invalidate(name,restored,stats.primitiveIndexing&&!stats.contextLost?uploadShapeIndices:null);
+  const start=source.indices[range.offset/4]*6;source.vertices.set(vertices,start);
+  if(!stats.contextLost)device.queue.writeBuffer(vbo,start*4,vertices);
+ }
  // Diagnostic A/B on the same poses, uniforms and GPU resources. A primitive
  // changed by updateShape stays expanded even when indexing is re-enabled.
- function setPrimitiveIndexing(enabled){enabled=enabled===true;if(disposed||stats.contextLost||enabled===stats.primitiveIndexing)return stats.primitiveIndexing;device.queue.writeBuffer(ibo,0,enabled?primitiveIndexing.indices:source.indices);stats.primitiveIndexing=enabled;return enabled;}
+ function setPrimitiveIndexing(enabled){enabled=enabled===true;if(disposed||stats.contextLost||enabled===stats.primitiveIndexing)return stats.primitiveIndexing;const base=enabled?primitiveIndexing.indices:source.indices;device.queue.writeBuffer(ibo,0,registeredIndexing?groundIndex.select(base):base);stats.primitiveIndexing=enabled;return enabled;}
  function setNappes(list){for(const n of nappes){freeBuffer(n.vertex);freeBuffer(n.instance);freeBuffer(n.index);}nappes=[];for(const n of list||[]){if(!n.sommets||!n.indices?.length)continue;const count=n.sommets.length/13,vertices=new Float32Array(count*6),instances=new Float32Array(count*16);for(let i=0;i<count;i++){vertices.set(n.sommets.subarray? n.sommets.subarray(i*13,i*13+6):n.sommets.slice(i*13,i*13+6),i*6);instances.set([0,0,0,n.sommets[i*13+9],1,1,1,0,0,0,0,n.vertexTint==='smooth'?34:2,n.sommets[i*13+10],n.sommets[i*13+11],n.sommets[i*13+12],1],i*16);}nappes.push({...n,vertex:buffer(vertices,GPUBufferUsage.VERTEX,'FERRO terrain vertices'),instance:buffer(instances,GPUBufferUsage.VERTEX,'FERRO terrain materials'),index:buffer(new Uint32Array(n.indices),GPUBufferUsage.INDEX,'FERRO terrain indices')});}stats.nappeTriangles=nappes.reduce((sum,n)=>sum+n.indices.length/3,0);}
  function setLots(list){lotView.reset();for(const l of lots){freeBuffer(l.near?.buffer);freeBuffer(l.far?.buffer);}lots=(list||[]).filter(l=>l?.objets||l?.paquet?.values).map(l=>{const near=l.objets?S.pack(l.objets,environment):l.paquet,far=l.loin?.length?S.pack(l.loin,environment):l.paquetLoin;return {...l,near:ensureSlot({},near),far:far?ensureSlot({},far):null,groundPlan:S.groundCoverPlan(l,near,far,groundIndex)};});stats.lots=lots.length;}
  function renderLots(pass,eye,axes,h,v,far,accept){let count=0;for(const entry of lotView.records){const l=entry.lot;if(entry.cover&&entry.distance>entry.range)continue;if(accept?l.ombre===false||!accept(entry.bounds):entry.distance>Math.min(far,entry.range)||!S.visible(entry.bounds,eye,axes,h,v,far))continue;const plan=entry.cover&&l.groundPlan,fresh=plan&&plan.frame!==lotView.frame;if(plan&&S.prepareGroundCover(plan,entry,lotView.frame,vegetationState.eye,vegetationState)){if(fresh)stats.lotInstanceTests+=plan.tested;if(plan.count){renderGroundCover(pass,plan,l.near,l.far,!!accept);count++;}continue;}const slot=!l.far||entry.near?l.near:l.far;renderBatch(pass,slot.batch,slot,!!accept);count++;}return count;}
@@ -63787,7 +63860,7 @@ G.FCrowd=Object.freeze({createProfile});
 (function(G){'use strict';
  const names={passages:'FPassages',tacticalNetwork:'FBrain',loop:'FLoop',scheduler:'FSchedule',jobs:'FJobs',demo:'FDemo',surface:'FSurface',gpuProfile:'FGPUProfile',skies:'FSky',reflections:'FSceneReflections',render:'FRender',backends:'FRenderBackends',physics:'FPhysics',physx:'FPhysX',physicsGeometry:'FPhysicsGeometry',geometry:'FGeometry',vehicleDynamics:'FVehicleDynamics',navigation:'FNavigation',crowd:'FCrowd',crowdWebGPU:'FCrowdWebGPU',materials:'FMaterials',destruction:'FDestruction',input:'FInput',audio:'FAudio',motion:'FMotion',effects:'FEffects',recipes:'FRecipes',math:'FMath',music:'FMusic',musicTransitions:'FImuse'};
  function requireModule(name){const module=G[names[name]];if(!module)throw new Error('FERRO : module '+name+' non chargé.');return module;}
- const api={version:'0.3.17',apiVersion:1,
+ const api={version:'0.3.18',apiVersion:1,
   capabilities(){return Object.fromEntries(Object.entries(names).map(([name,key])=>[name,!!G[key]]));},
   require:requireModule,
   async createRenderer(canvas,options={}){const materials=options.materials||requireModule('materials').create();if(!materials.layers.length)await materials.load();return requireModule('backends').create(canvas,{...options,materials});},

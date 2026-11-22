@@ -1,0 +1,32 @@
+{
+  "version": "0.3.18",
+  "base": "767c0d5e50bedc9325c74ce7b1387b9bb352c8c1",
+  "modulesVerrouilles": 34,
+  "archivesIdentiquesApresDeuxConstructions": true,
+  "zipOctets": 6310902,
+  "zipSha256": "2386248e8967a9d80400faa10d4de97873ea0d3c9731b49a816a3390a3022d29",
+  "shadersWebGPUInchanges": true,
+  "contratsFERRO": {
+    "tests": 222,
+    "reussis": 221,
+    "echecs": 0,
+    "todoSolveurHistorique": 1
+  },
+  "contratsEMPRISE": {
+    "reussis": 5,
+    "echecsHistoriquesIdentiques": 2,
+    "aucunNouvelEchec": true,
+    "preuve": "emprise-contrats.json"
+  },
+  "indexation": {
+    "formesVerifiees": 460,
+    "referencesVerifiees": 1768503,
+    "referencesDePresVerifiees": 1029168,
+    "motsFloat32ParReference": 6,
+    "attributsDifferents": 0,
+    "memoireRechercheOctets": 8192,
+    "preuve": "amorcage.json"
+  },
+  "pixels": "pixels-webgl2.json",
+  "materiel": "qualification-metal.json"
+}

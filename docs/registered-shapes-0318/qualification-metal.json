@@ -1,0 +1,243 @@
+{
+  "date": "2026-11-22",
+  "jeu": "BITUME 0.2.113, Larche–Vinadio, Pietraporzio sous pluie",
+  "bloc": "Moteur 0.3.17 et prototype des formes de 0.3.18. Seule la réutilisation des sommets est activée dans les deux contextes.",
+  "GPU": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+  "navigateur": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+  "pixels": "1920×1080",
+  "voitures": 12,
+  "deuxPassagesEnConduite": [
+    {
+      "temoin": {
+        "htmlSha256": "a9a7d2ec175443cc5133e6c24215674bcef07bd16b06abd1e029a29cc6fb9860",
+        "fps": 42.12,
+        "p50Ms": 16.7,
+        "p95Ms": 33.4,
+        "temperatureOSDebutFin": [
+          1,
+          1
+        ],
+        "joueurDebutFinMetres": [
+          18241.5,
+          18520.73
+        ],
+        "glacesAvecRival": 599,
+        "vues": {
+          "principale": {
+            "appelsParRendu": 1074.04,
+            "trianglesParRendu": 2681734.23
+          },
+          "retro": {
+            "appelsParRendu": 464.69,
+            "trianglesParRendu": 1089809.66
+          }
+        }
+      },
+      "formes": {
+        "htmlSha256": "ec8e8e747d94f8fc6c583aa3103e5b86cdf0586f293f80f7b18067af842e8b5d",
+        "fps": 47.96,
+        "p50Ms": 16.7,
+        "p95Ms": 33.4,
+        "temperatureOSDebutFin": [
+          1,
+          1
+        ],
+        "joueurDebutFinMetres": [
+          18244.07,
+          18522.64
+        ],
+        "glacesAvecRival": 598,
+        "vues": {
+          "principale": {
+            "appelsParRendu": 1072.58,
+            "trianglesParRendu": 2683876.11
+          },
+          "retro": {
+            "appelsParRendu": 462.28,
+            "trianglesParRendu": 1087143.79
+          }
+        }
+      }
+    },
+    {
+      "temoin": {
+        "htmlSha256": "a9a7d2ec175443cc5133e6c24215674bcef07bd16b06abd1e029a29cc6fb9860",
+        "fps": 40.42,
+        "p50Ms": 16.8,
+        "p95Ms": 33.4,
+        "temperatureOSDebutFin": [
+          1,
+          1
+        ],
+        "joueurDebutFinMetres": [
+          18245.17,
+          18522.85
+        ],
+        "glacesAvecRival": 599,
+        "vues": {
+          "principale": {
+            "appelsParRendu": 1074.29,
+            "trianglesParRendu": 2684096.46
+          },
+          "retro": {
+            "appelsParRendu": 462.88,
+            "trianglesParRendu": 1086337.85
+          }
+        }
+      },
+      "formes": {
+        "htmlSha256": "ec8e8e747d94f8fc6c583aa3103e5b86cdf0586f293f80f7b18067af842e8b5d",
+        "fps": 42.37,
+        "p50Ms": 16.7,
+        "p95Ms": 33.4,
+        "temperatureOSDebutFin": [
+          1,
+          1
+        ],
+        "joueurDebutFinMetres": [
+          18236.76,
+          18518.38
+        ],
+        "glacesAvecRival": 593,
+        "vues": {
+          "principale": {
+            "appelsParRendu": 1072.58,
+            "trianglesParRendu": 2683029.27
+          },
+          "retro": {
+            "appelsParRendu": 462.88,
+            "trianglesParRendu": 1089458.71
+          }
+        }
+      }
+    }
+  ],
+  "poseFixe": {
+    "tempsDeSimulationAvance": 0,
+    "positionsMetresDeportVitesse": [
+      [
+        0,
+        18264.999933195242,
+        -0.00023482113176862346,
+        20.000000176034632
+      ],
+      [
+        1,
+        18249.01159074233,
+        2.399600217317407,
+        20.000000189869354
+      ],
+      [
+        2,
+        18240.991236112633,
+        -2.400059948595813,
+        19.99999974927892
+      ],
+      [
+        3,
+        18304.995188135697,
+        -2.3996578368683728,
+        20.00000044892897
+      ],
+      [
+        4,
+        18273.000959486075,
+        -2.4001880626343493,
+        19.999999396170992
+      ],
+      [
+        5,
+        18288.99864790977,
+        -2.400343883813337,
+        19.99999952621308
+      ],
+      [
+        6,
+        18320.986291491798,
+        -2.4002144124337526,
+        20.000000708944324
+      ],
+      [
+        7,
+        18281.004263351686,
+        2.4000252299289397,
+        19.999999434834606
+      ],
+      [
+        8,
+        18233.0265564016,
+        2.400056245819524,
+        20.000000353424994
+      ],
+      [
+        9,
+        18297.006842964256,
+        2.3999761466358738,
+        20.000000541558098
+      ],
+      [
+        10,
+        18313.01521442426,
+        2.40037471631619,
+        19.999999269834774
+      ],
+      [
+        11,
+        18257.01418652039,
+        -2.3998409218550782,
+        19.999999175492125
+      ]
+    ],
+    "temoin": {
+      "htmlSha256": "a9a7d2ec175443cc5133e6c24215674bcef07bd16b06abd1e029a29cc6fb9860",
+      "fps": 37.46,
+      "p50Ms": 33.3,
+      "p95Ms": 49.9,
+      "temperatureOSDebutFin": [
+        1,
+        1
+      ],
+      "joueurDebutFinMetres": [
+        18265,
+        18265
+      ],
+      "glacesAvecRival": 404,
+      "vues": {
+        "principale": {
+          "appelsParRendu": 982,
+          "trianglesParRendu": 2713702.15
+        },
+        "retro": {
+          "appelsParRendu": 424,
+          "trianglesParRendu": 1148253.3
+        }
+      }
+    },
+    "formes": {
+      "htmlSha256": "ec8e8e747d94f8fc6c583aa3103e5b86cdf0586f293f80f7b18067af842e8b5d",
+      "fps": 48.58,
+      "p50Ms": 16.7,
+      "p95Ms": 33.4,
+      "temperatureOSDebutFin": [
+        1,
+        1
+      ],
+      "joueurDebutFinMetres": [
+        18265,
+        18265
+      ],
+      "glacesAvecRival": 419,
+      "vues": {
+        "principale": {
+          "appelsParRendu": 982,
+          "trianglesParRendu": 2713684.74
+        },
+        "retro": {
+          "appelsParRendu": 423.78,
+          "trianglesParRendu": 1147883.87
+        }
+      }
+    }
+  },
+  "limites": "Une seule machine et une seule pose fixe. Les effets temporels continuent pendant la pose fixe. La fréquence des miroirs et des images influence les totaux de triangles par image ; les chiffres donnés sont par rendu de la vue."
+}

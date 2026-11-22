@@ -22,8 +22,8 @@ function fixture(options={}){
     createTexture:()=>make('Texture'),deleteTexture:h=>remove('Texture',h),
     createRenderbuffer:()=>make('Renderbuffer'),deleteRenderbuffer:h=>remove('Renderbuffer',h),
     createBuffer:()=>make('Buffer'),deleteBuffer:h=>remove('Buffer',h),
-    bufferData(target,data){instanceUploads.push({method:'bufferData',bytes:data?.byteLength||0});},
-    bufferSubData(target,offset,data){instanceUploads.push({method:'bufferSubData',bytes:data?.byteLength||0});},
+    bufferData(target,data){options.observeIndex?.(target===gl.ELEMENT_ARRAY_BUFFER,0,data,true);instanceUploads.push({method:'bufferData',bytes:data?.byteLength||0});},
+    bufferSubData(target,offset,data){options.observeIndex?.(target===gl.ELEMENT_ARRAY_BUFFER,offset,data,false);instanceUploads.push({method:'bufferSubData',bytes:data?.byteLength||0});},
     createShader:()=>make('Shader'),deleteShader:h=>remove('Shader',h),
     createProgram:()=>make('Program'),deleteProgram:h=>remove('Program',h),
     createVertexArray:()=>make('VertexArray'),deleteVertexArray:h=>remove('VertexArray',h),
@@ -348,4 +348,32 @@ test('local wind uploads identical bounded sources to GL colour and all depth pa
   f.draw({time:2,shadows:false});
   assert(f.localWindUniforms.some(u=>u.name==='uLocalWindCount'&&u.values[0]===0),'world replacement clears the old active GPU source count');
   f.renderer.dispose();assert.equal(f.live.size,0);
+});
+
+test('registered indices are restored before edits and survive WebGL context loss',()=>{
+  let source,expected,range,data,updated=false;
+  const f=fixture({creation:{indexRegisteredShapes:true},register(R){
+    groundCoverFixture(R);source=R.shared.geometry();range=source.ranges['qa-cover-near'];
+    expected=R.shared.groundCoverGeometry(source);
+  },observeIndex(element,offset,values,replacement){
+    if(element&&replacement&&values.length===expected.indices.length)data=new Uint32Array(values);
+    else if(element&&!replacement&&data)data.set(values,offset/4);
+    else if(!element&&!replacement&&updated){
+      const cover=expected.records.get('qa-cover-near');
+      for(const r of [range,...cover.ranges]){
+        const a=r.offset/4,b=a+r.count;
+        assert.deepEqual(Array.from(data.subarray(a,b)),Array.from(expected.indices.subarray(a,b)));
+      }
+    }
+  }});
+  const first=range.offset/4,original=source.vertices.slice(first*6,(first+range.count)*6);
+  assert.notDeepEqual(Array.from(data.subarray(first,first+range.count)),Array.from(expected.indices.subarray(first,first+range.count)));
+  updated=true;f.renderer.updateShape('qa-cover-near',original);updated=false;
+  const before=data.slice();f.lose();
+  const far=source.ranges['qa-cover-far'];
+  f.renderer.updateShape('qa-cover-far',source.vertices.slice(far.offset/4*6,(far.offset/4+far.count)*6));
+  f.restore();
+  assert.deepEqual(data.subarray(first,first+range.count),before.subarray(first,first+range.count));
+  assert.deepEqual(Array.from(data.slice(far.offset/4,far.offset/4+far.count)),Array.from(expected.indices.slice(far.offset/4,far.offset/4+far.count)));
+  f.renderer.dispose();
 });
