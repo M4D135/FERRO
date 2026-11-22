@@ -211,3 +211,13 @@ WebGL2 et WebGPU acceptent `setLots(lots, {progressif:true})`. Le moteur enregis
 Un lot peut différer ses listes d’instances via `preparerDetail()` et fournir séparément son niveau lointain via `preparerLoin()`. Pour la passe d’ombre lointaine WebGL2, `objetsOmbreLointaine()` peut fournir les seules silhouettes nécessaires. Les lots `detailProcheSeul` complètent la géométrie à proximité de la caméra.
 
 Les surfaces de BITUME utilisent des teintes interpolées et des matériaux de sol dédiés pour les transitions entre herbe, sol nu et roche. Le shader WGSL du monde est généré à partir du GLSL canonique.
+
+## Terrain, décor instancié et passes multisample en 0.3.22
+
+Avec `setNappes(nappes, {staticBounds:true})`, WebGL2 et WebGPU construisent un index spatial pour les listes d’au moins 32 nappes à sphères fixes. Une vue écarte les branches hors champ, vérifie les sphères des feuilles et soumet les nappes visibles dans l’ordre fourni par le jeu. Rappeler `setNappes` après un déplacement ou un changement de rayon. La forme `setNappes(nappes)` convient aux bornes mobiles. Le préchauffage parcourt la liste indépendamment de la caméra.
+
+Pour les lots déclarés à bornes fixes, WebGL2 garde en cache les configurations des attributs de sommet et d’instance. Les passes couleur et ombre peuvent réutiliser la même configuration. Le cache est propre à chaque contexte, plafonné à 768 objets VAO et alimenté à raison de douze configurations au maximum par vue. Les compteurs `stats.lotVertexArrays` donnent les résidences courantes, les réutilisations et les replis. Une éviction libère les configurations qui référencent le tampon.
+
+WebGPU conserve l’image du monde avant l’habitacle lorsque les reflets en ont besoin. La dernière passe d’une cible multisample ne conserve que l’image résolue pour son prochain lecteur. WebGL2 peut également libérer le contenu des attachements multisample après leur dernière lecture.
+
+Sur WebGL2, les reflets d’écran historiques et le halo partagent la couleur finale en vue sans superposition. Avec anticrénelage multisample, une seule résolution fournit la couleur et la profondeur. Avec un habitacle superposé, l’instantané des reflets est pris avant de dessiner celui-ci.
