@@ -222,6 +222,12 @@ WebGPU conserve l’image du monde avant l’habitacle lorsque les reflets en on
 
 Sur WebGL2, les reflets d’écran historiques et le halo partagent la couleur finale en vue sans superposition. Avec anticrénelage multisample, une seule résolution fournit la couleur et la profondeur. Avec un habitacle superposé, l’instantané des reflets est pris avant de dessiner celui-ci.
 
+## Ombres du décor en 0.3.25
+
+Avec `cullRigidSunCasters` et `setLots(lots, {staticBounds:true})`, la passe d’ombre solaire proche WebGL2 peut réduire la plage dessinée d’un lot à cheval sur le volume éclairé. Les instances sont bornées par groupes de huit. Chaque forme utilise les sommets du modèle et une marge pour le vent. Les groupes encore en préparation ou à déformation non bornée sont dessinés en entier. La préparation est répartie entre les vues. Le compteur `stats.sunLotInstancesCulled` donne le nombre d’instances écartées.
+
+Avec l’option WebGL2 `ombresPhoto`, le calcul de l’ombre de contact projette une fois par voiture la position du point et sa normale. Il partage la normale transformée entre les deux pneus d’un essieu tout en évaluant chaque roue à sa propre position.
+
 ## Terrain et ombres en 0.3.24
 
 Les nappes rigides compatibles utilisent 40 octets par sommet sur WebGL2 et WebGPU. Le choix du format se fait par nappe et conserve la géométrie, les matières et les déformations spécialisées. L’option WebGL2 `cullRigidSunCasters` réduit les plages d’instances rigides envoyées à la carte d’ombre du soleil en conservant les objets qui peuvent projeter dans son volume. La projection de la petite carte d’ombre du cockpit est limitée au voisinage du véhicule, avec la profondeur et le calage sur les texels de la projection réelle. Les filtres de pénombre restent applicables à toutes les surfaces concernées.
