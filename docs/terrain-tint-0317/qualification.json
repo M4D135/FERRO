@@ -1,0 +1,56 @@
+{
+  "version": "0.3.17",
+  "base": "eda17f82cfb33feda52cf4e3f730b4ab87ffc410",
+  "referenceMain": "7de089805ba04465d48684085a79a84fa6160b26",
+  "contrat": "vertexTint=smooth sur les nappes opaques. Couleur de sommet interpolée en perspective. Géométrie, indices, matériaux et format des attributs conservés.",
+  "archives": {
+    "modules": 34,
+    "zipSha256": "3bafd728aba5964f299fda91e9367d37d6432817282a98707f9b0c5247c993f2",
+    "zipBytes": 6309044
+  },
+  "WebGL2": {
+    "adaptateur": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+    "comparaisonsParDefaut": 120,
+    "ecartRGBMaxParDefaut": 0,
+    "ciblesInterpolation": [
+      23,
+      25
+    ],
+    "ecartRGBMaxApresInversionDiagonale": 0,
+    "mire": "webgl2-pixels.json",
+    "tracesCommandesEtFouleIdentiques": [
+      "bitume",
+      "defaut",
+      "emprise",
+      "point-de-rupture",
+      "metal",
+      "composition",
+      "reflets-scene",
+      "divers"
+    ]
+  },
+  "WebGPU": {
+    "generation": "Naga 30.0.1 depuis les sources canoniques",
+    "programmesRegeneres": [
+      "world",
+      "depth",
+      "fx"
+    ],
+    "sha256Compilateur": "5958323794d2a0537e6caddc9e49a10f4ec36cc998970f5897e1eb9c83036146",
+    "sha256SourcesWGSL": "5b7ed9d8fff692abdcabe2ba9139202e391326752fad598fd78e297bd1b50de1",
+    "portee": "Compilation hors ligne. Cette fiche ne qualifie pas les performances sur un adaptateur matériel."
+  },
+  "suitesCanoniques": {
+    "reussies": 217,
+    "echec": 0,
+    "todoHistoriqueSolveur": 1
+  },
+  "piloteEMPRISE": {
+    "depot": "M4D135/emprise",
+    "revision": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+    "suitesReussies": 5,
+    "echecsAnterieursIdentiques": 2,
+    "sansNouvelEchec": true,
+    "detail": "emprise-contrats.json"
+  }
+}

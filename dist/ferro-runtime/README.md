@@ -166,3 +166,9 @@ instances. Les IDs 0 à 27 sont conservés. WebGL2 utilise le GLSL canonique ; l
 généré et validé par Naga. Le repli Canvas conserve la teinte sur une surface mate sans microrelief.
 Un hôte compatible avec un ancien moteur peut employer les IDs 7 et 18 quand ces noms sont absents.
 Qualification, coût de la sonde logicielle et limites : `docs/upholstery-0315/README.md`.
+
+## Teinte continue des nappes de terrain
+
+Depuis la version 0.3.17, une nappe opaque passée à `setNappes` peut définir `vertexTint: "smooth"`. Le moteur interpole alors les trois canaux de teinte des sommets en perspective, sur WebGL2 et WebGPU. Le format reste de treize flottants par sommet. Le matériau et ses paramètres continuent à provenir de son canal existant. Une nappe sans option conserve la teinte uniforme de chaque triangle. La propriété peut varier entre nappes d’un même appel.
+
+La mire de `tests/ferro/renderer-terrain-tint.py` compare le rendu WebGL2 avec une version de référence et inverse la diagonale d’un quad pour vérifier l’interpolation.

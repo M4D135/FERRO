@@ -1,0 +1,191 @@
+{
+  "host": {
+    "repository": "M4D135/emprise",
+    "commit": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+    "tree": "8251fffbe0d5d92f6ed65d0810c68c48141614cd",
+    "tests": [
+      "frame-timestamp.mjs",
+      "render-backends-handoff.mjs",
+      "render-backends.mjs",
+      "renderer-overlay.mjs",
+      "renderer-recovery-lifecycle.mjs",
+      "shadow-bias.mjs",
+      "webgpu-renderer.mjs"
+    ],
+    "files": {
+      "src/game.js": "44f1e7e61e13aae758175b09ded8ea5ac33ae29c",
+      "tests/frame-timestamp.mjs": "189735bba6d42851e64d5a166f06d5589ef48a2e",
+      "tests/render-backends-handoff.mjs": "591344d75340e409f4e587d5a2fb0fa0d1d6e050",
+      "tests/render-backends.mjs": "20377294ac623ed99821799b92c4723b0fab867d",
+      "tests/renderer-overlay.mjs": "237c5411c100643d0f68f5ce64a56e33efa199cd",
+      "tests/renderer-recovery-lifecycle.mjs": "69be0b25ff978af489a72032a78f4441b8eef523",
+      "tests/shadow-bias.mjs": "bd8c0ae164c921a509aef70df9356db7da62a4a3",
+      "tests/webgpu-renderer.mjs": "fe3fb0b12467dd838ac189cad9743629dfdc1d85"
+    },
+    "scope": "Original EMPRISE renderer lifecycle/backend/overlay/shadow hooks in an isolated host. No EMPRISE main mutation and no complete city/gameplay claim."
+  },
+  "scope": "Original EMPRISE renderer lifecycle/backend/overlay/shadow hooks in an isolated host. No EMPRISE main mutation and no complete city/gameplay claim.",
+  "runs": {
+    "baseline": {
+      "modules": {
+        "renderer.js": "eef34e287a5467b3ae967b0eed07c2bc14bd6788c602e11f07d1ebefafed2ac9",
+        "backends.js": "769e607b8349aa47bae32a8ef9f4747267119de49e7b057c874294049da9ccea",
+        "webgpu-shaders.js": "174197d81a0e2a559fa94ce11f0dcafb275c88f3c5fcdd71699ae8391764afca",
+        "webgpu-renderer.js": "d629b0453b99275420c12a067e53f9b224f366b961186d95e7d6aa732803f1dd"
+      },
+      "tests": [
+        {
+          "name": "frame-timestamp.mjs",
+          "exitCode": 0,
+          "logSha256": "e3a05013da7d993d4286e1aa060cbab302f651549fdb5b499b415347222d1086",
+          "normalizedLogSha256": "e3a05013da7d993d4286e1aa060cbab302f651549fdb5b499b415347222d1086",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "render-backends-handoff.mjs",
+          "exitCode": 0,
+          "logSha256": "679a3ee47eb1e3ef7651de4f8d0a5481332fc52d61e8e64df6083250222f0ebd",
+          "normalizedLogSha256": "679a3ee47eb1e3ef7651de4f8d0a5481332fc52d61e8e64df6083250222f0ebd",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "render-backends.mjs",
+          "exitCode": 0,
+          "logSha256": "ca3298dd36244cdce792aa44e071deb4fd636e7d01899b0517f94d904137cfec",
+          "normalizedLogSha256": "ca3298dd36244cdce792aa44e071deb4fd636e7d01899b0517f94d904137cfec",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "renderer-overlay.mjs",
+          "exitCode": 1,
+          "logSha256": "6e9d96b553ccc78ffcc30c1f58b3656face975e898f5090f9e6aee11f9232b4a",
+          "normalizedLogSha256": "7fd68fbdbe1d5d6d82a464d0cf4f87adca05ba5cb8a1df9c3a7cb24ac5a3bdd7",
+          "expectedBaselineFailure": true
+        },
+        {
+          "name": "renderer-recovery-lifecycle.mjs",
+          "exitCode": 0,
+          "logSha256": "6b22ec9259c60eff359f98baeda84f81fce32afdeb8de98ee14b2d88a004e60b",
+          "normalizedLogSha256": "6b22ec9259c60eff359f98baeda84f81fce32afdeb8de98ee14b2d88a004e60b",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "shadow-bias.mjs",
+          "exitCode": 0,
+          "logSha256": "881d96f250e33926b79424237ae8716daec10d8fb0a94770fab7b0a695142136",
+          "normalizedLogSha256": "881d96f250e33926b79424237ae8716daec10d8fb0a94770fab7b0a695142136",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "webgpu-renderer.mjs",
+          "exitCode": 1,
+          "logSha256": "d4d8c294a96c88451fbdcba06244667beb0bfc2c8ff1f35c0a6b8c3275ce2369",
+          "normalizedLogSha256": "509ff5f90084d0416b28f922b516a55071e6629d1eb5a865b72926758736c562",
+          "expectedBaselineFailure": true
+        }
+      ]
+    },
+    "candidate": {
+      "modules": {
+        "renderer.js": "ca8cce2cfb0ec2326857a2897e6942ecfda2be1ad24713a06bb8f2c5691826a1",
+        "backends.js": "769e607b8349aa47bae32a8ef9f4747267119de49e7b057c874294049da9ccea",
+        "webgpu-shaders.js": "5b7ed9d8fff692abdcabe2ba9139202e391326752fad598fd78e297bd1b50de1",
+        "webgpu-renderer.js": "bfa3c59242aa337768fa71eaa4cc6cd67ece56de94a5ee960c4cb4ef2f4e32f8"
+      },
+      "tests": [
+        {
+          "name": "frame-timestamp.mjs",
+          "exitCode": 0,
+          "logSha256": "e3a05013da7d993d4286e1aa060cbab302f651549fdb5b499b415347222d1086",
+          "normalizedLogSha256": "e3a05013da7d993d4286e1aa060cbab302f651549fdb5b499b415347222d1086",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "render-backends-handoff.mjs",
+          "exitCode": 0,
+          "logSha256": "679a3ee47eb1e3ef7651de4f8d0a5481332fc52d61e8e64df6083250222f0ebd",
+          "normalizedLogSha256": "679a3ee47eb1e3ef7651de4f8d0a5481332fc52d61e8e64df6083250222f0ebd",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "render-backends.mjs",
+          "exitCode": 0,
+          "logSha256": "ca3298dd36244cdce792aa44e071deb4fd636e7d01899b0517f94d904137cfec",
+          "normalizedLogSha256": "ca3298dd36244cdce792aa44e071deb4fd636e7d01899b0517f94d904137cfec",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "renderer-overlay.mjs",
+          "exitCode": 1,
+          "logSha256": "0463619997781c0491dea37220e6159cc4c6f5e754cc694b322e5cbb5f443a86",
+          "normalizedLogSha256": "7fd68fbdbe1d5d6d82a464d0cf4f87adca05ba5cb8a1df9c3a7cb24ac5a3bdd7",
+          "expectedBaselineFailure": true
+        },
+        {
+          "name": "renderer-recovery-lifecycle.mjs",
+          "exitCode": 0,
+          "logSha256": "6b22ec9259c60eff359f98baeda84f81fce32afdeb8de98ee14b2d88a004e60b",
+          "normalizedLogSha256": "6b22ec9259c60eff359f98baeda84f81fce32afdeb8de98ee14b2d88a004e60b",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "shadow-bias.mjs",
+          "exitCode": 0,
+          "logSha256": "881d96f250e33926b79424237ae8716daec10d8fb0a94770fab7b0a695142136",
+          "normalizedLogSha256": "881d96f250e33926b79424237ae8716daec10d8fb0a94770fab7b0a695142136",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "webgpu-renderer.mjs",
+          "exitCode": 1,
+          "logSha256": "ea710afaa85f24e0e62f8c642d74bbbc3f970ae6e0c460aed999e06674f2aa8e",
+          "normalizedLogSha256": "509ff5f90084d0416b28f922b516a55071e6629d1eb5a865b72926758736c562",
+          "expectedBaselineFailure": true
+        }
+      ]
+    }
+  },
+  "baselineFailureSignatures": {
+    "renderer-overlay.mjs": "ReferenceError: photoOverlay is not defined",
+    "webgpu-renderer.mjs": "128 !== 0"
+  },
+  "passed": false,
+  "comparisons": [
+    {
+      "name": "frame-timestamp.mjs",
+      "noNewFailure": true,
+      "baselineFailed": false
+    },
+    {
+      "name": "render-backends-handoff.mjs",
+      "noNewFailure": true,
+      "baselineFailed": false
+    },
+    {
+      "name": "render-backends.mjs",
+      "noNewFailure": true,
+      "baselineFailed": false
+    },
+    {
+      "name": "renderer-overlay.mjs",
+      "noNewFailure": true,
+      "baselineFailed": true
+    },
+    {
+      "name": "renderer-recovery-lifecycle.mjs",
+      "noNewFailure": true,
+      "baselineFailed": false
+    },
+    {
+      "name": "shadow-bias.mjs",
+      "noNewFailure": true,
+      "baselineFailed": false
+    },
+    {
+      "name": "webgpu-renderer.mjs",
+      "noNewFailure": true,
+      "baselineFailed": true
+    }
+  ],
+  "noNewFailures": true
+}

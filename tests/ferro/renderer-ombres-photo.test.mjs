@@ -3,7 +3,7 @@
 // météo (fx.penombre). Le contexte WebGL est un double instrumenté : il enregistre chaque appel sans simuler les
 // shaders ni l'image. Sans l'option, la suite d'appels GL reste celle de 0.3.10 ; les empreintes de shaders
 // intègrent explicitement la correction SSR de 0.3.12, le sol procédural opt-in 25, les matières 28/29 de 0.3.15
-// et la couverture opaque facultative de 0.3.16. Chaque jeu d'options est vérifié, même lorsque l'hôte
+// la couverture opaque de 0.3.16 et les teintes de terrain de 0.3.17. Chaque jeu d'options est vérifié, même lorsque l'hôte
 // passe les nouveaux champs ou une foule (fx.foule) ; avec l'option, les tests couvrent le contrat des
 // ressources (rien n'est créé en course), la répartition des pièces entre les passes, la foule de l'hôte sur les
 // unités 8 à 10, la variante sans PCSS (ombresPhoto.pcss: false), la sphère des contacts, et la répartition de la
@@ -90,6 +90,20 @@ const SHADERS_OPACITY_0316={
   composition:'f96cf7e3bff0398b21bfb25ed4b0733d448e9cf832bc6f4bb1801d675a5e6ecb',
   'reflets-scene':'d1ee084221f4b280dc44f28c93ac67c87f9a385d087fc32ee0e75d0681d91e1b',
   divers:'2da9e4948acd2a75e805a6a960bd933c24b99d495aba0ee9074169fb2416c04e'
+};
+
+// The WebGL2 terrain-tint probe compares both engines on 30 material slots,
+// wet and dry, on legacy nappes and dithered instances. Their pixels and all
+// eight historical GL/crowd traces match before these hashes are recorded.
+const SHADERS_TERRAIN_0317={
+  'bitume':'f4c2ef122df876849d620c48702870edf5fed1975313bef1b4f5ae46086abe36',
+  'defaut':'f4c2ef122df876849d620c48702870edf5fed1975313bef1b4f5ae46086abe36',
+  'emprise':'bb021cabde60b4956c4854ab1bb7565c4fca75c626b58aea746b534e26d36611',
+  'point-de-rupture':'b50fb617a4b5c022cf53c29028dfc47eda504702467205b7dea3aa321787779c',
+  'metal':'4cf49c7822051b52dc3cab160100f47c751becc195d116440b55d1082e0982f4',
+  'composition':'e745f5283d13a81b55230b5c1854443f49ea5bd80d6e21f3eca9c1576930c207',
+  'reflets-scene':'c325d97f96e547119b55a510c1d4e87744e8360b97b85364d8c82a10f142cf27',
+  'divers':'f4c2ef122df876849d620c48702870edf5fed1975313bef1b4f5ae46086abe36'
 };
 
 function fixture(source,options={}){
@@ -234,9 +248,10 @@ test('without ombresPhoto, SSR and opt-in soil/upholstery/opacity shaders are st
   assert.deepEqual(Object.keys(SHADERS_SOIL),Object.keys(SHADERS_UPHOLSTERY_0315));
   assert.deepEqual(Object.keys(SHADERS_UPHOLSTERY_0315),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(SHADERS_OPACITY_0316),CREATIONS.map(c=>c[0]));
+  assert.deepEqual(Object.keys(SHADERS_TERRAIN_0317),CREATIONS.map(c=>c[0]));
   for(const [nom,creation,modules] of CREATIONS){
     const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
-    assert.equal(sans.shaders,SHADERS_OPACITY_0316[nom],nom+' : sources des shaders SSR, sol 25, matières 28/29 et couverture opaque');
+    assert.equal(sans.shaders,SHADERS_TERRAIN_0317[nom],nom+' : sources des shaders SSR, sol 25, matières 28/29 et couverture opaque');
     assert.equal(sans.appels,EMPREINTES_0310[nom].appels,nom+' : appels GL');
     assert.equal(avec.shaders,sans.shaders,nom+' : nouveaux champs ignorés (shaders)');
     assert.equal(avec.appels,sans.appels,nom+' : nouveaux champs ignorés (appels GL)');

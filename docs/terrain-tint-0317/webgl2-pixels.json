@@ -1,0 +1,904 @@
+{
+  "default": [
+    {
+      "mat": 0,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 701093
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 640544
+      }
+    },
+    {
+      "mat": 1,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 711214
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 651283
+      }
+    },
+    {
+      "mat": 2,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 695602
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 634682
+      }
+    },
+    {
+      "mat": 3,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 619221
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 593275
+      }
+    },
+    {
+      "mat": 4,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 939202
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 868355
+      }
+    },
+    {
+      "mat": 5,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 928143
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 860674
+      }
+    },
+    {
+      "mat": 6,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 822515
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 736098
+      }
+    },
+    {
+      "mat": 7,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 716291
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 615843
+      }
+    },
+    {
+      "mat": 8,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 679174
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 811974
+      }
+    },
+    {
+      "mat": 9,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 747376
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 854439
+      }
+    },
+    {
+      "mat": 10,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 666392
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 804918
+      }
+    },
+    {
+      "mat": 11,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 681236
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 814492
+      }
+    },
+    {
+      "mat": 12,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 742157
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 850699
+      }
+    },
+    {
+      "mat": 13,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 717765
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 855202
+      }
+    },
+    {
+      "mat": 14,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 723626
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 837078
+      }
+    },
+    {
+      "mat": 15,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 703068
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 826451
+      }
+    },
+    {
+      "mat": 16,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 781631
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 870474
+      }
+    },
+    {
+      "mat": 17,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 729194
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 840430
+      }
+    },
+    {
+      "mat": 18,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 717395
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 833923
+      }
+    },
+    {
+      "mat": 19,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 838994
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 903932
+      }
+    },
+    {
+      "mat": 20,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 729133
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 840409
+      }
+    },
+    {
+      "mat": 21,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 676580
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 811125
+      }
+    },
+    {
+      "mat": 22,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 704490
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 616064
+      }
+    },
+    {
+      "mat": 23,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 734024
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 842866
+      }
+    },
+    {
+      "mat": 24,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 741135
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 841976
+      }
+    },
+    {
+      "mat": 25,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 716651
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 833555
+      }
+    },
+    {
+      "mat": 26,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 705657
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 827490
+      }
+    },
+    {
+      "mat": 27,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 667818
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 811165
+      }
+    },
+    {
+      "mat": 28,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 718216
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 616943
+      }
+    },
+    {
+      "mat": 29,
+      "wet": 0,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 714310
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 832112
+      }
+    },
+    {
+      "mat": 0,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 701093
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 640544
+      }
+    },
+    {
+      "mat": 1,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 711214
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 651283
+      }
+    },
+    {
+      "mat": 2,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 695602
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 634682
+      }
+    },
+    {
+      "mat": 3,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 619221
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 593275
+      }
+    },
+    {
+      "mat": 4,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 939202
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 868355
+      }
+    },
+    {
+      "mat": 5,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 928143
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 860674
+      }
+    },
+    {
+      "mat": 6,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 822515
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 736098
+      }
+    },
+    {
+      "mat": 7,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 716291
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 615843
+      }
+    },
+    {
+      "mat": 8,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 679174
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 811974
+      }
+    },
+    {
+      "mat": 9,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 747376
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 854439
+      }
+    },
+    {
+      "mat": 10,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 666392
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 804918
+      }
+    },
+    {
+      "mat": 11,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 681236
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 814492
+      }
+    },
+    {
+      "mat": 12,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 742157
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 850699
+      }
+    },
+    {
+      "mat": 13,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 717765
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 855202
+      }
+    },
+    {
+      "mat": 14,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 723432
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 836910
+      }
+    },
+    {
+      "mat": 15,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 702742
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 826226
+      }
+    },
+    {
+      "mat": 16,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 781631
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 870474
+      }
+    },
+    {
+      "mat": 17,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 729194
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 840430
+      }
+    },
+    {
+      "mat": 18,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 717395
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 833923
+      }
+    },
+    {
+      "mat": 19,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 838994
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 903932
+      }
+    },
+    {
+      "mat": 20,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 729133
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 840409
+      }
+    },
+    {
+      "mat": 21,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 664956
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 804561
+      }
+    },
+    {
+      "mat": 22,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 696532
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 616064
+      }
+    },
+    {
+      "mat": 23,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 725810
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 838143
+      }
+    },
+    {
+      "mat": 24,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 732826
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 837158
+      }
+    },
+    {
+      "mat": 25,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 703905
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 826205
+      }
+    },
+    {
+      "mat": 26,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 695628
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 821811
+      }
+    },
+    {
+      "mat": 27,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 662761
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 808308
+      }
+    },
+    {
+      "mat": 28,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 712213
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 616943
+      }
+    },
+    {
+      "mat": 29,
+      "wet": 0.92,
+      "nappe": {
+        "n": 0,
+        "max": 0,
+        "coul": 709495
+      },
+      "objet": {
+        "n": 0,
+        "max": 0,
+        "coul": 829354
+      }
+    }
+  ],
+  "interpolation": [
+    {
+      "mat": 23,
+      "diagonalePlate": {
+        "n": 2970,
+        "max": 95,
+        "coul": 734024
+      },
+      "diagonaleLisse": {
+        "n": 0,
+        "max": 0,
+        "coul": 787034
+      },
+      "differenceVisible": {
+        "n": 5808,
+        "max": 83,
+        "coul": 734024
+      },
+      "constante": {
+        "n": 0,
+        "max": 0,
+        "coul": 726970
+      },
+      "retourPlat": {
+        "n": 0,
+        "max": 0,
+        "coul": 734024
+      }
+    },
+    {
+      "mat": 25,
+      "diagonalePlate": {
+        "n": 2970,
+        "max": 94,
+        "coul": 716651
+      },
+      "diagonaleLisse": {
+        "n": 0,
+        "max": 0,
+        "coul": 768102
+      },
+      "differenceVisible": {
+        "n": 5808,
+        "max": 81,
+        "coul": 716651
+      },
+      "constante": {
+        "n": 0,
+        "max": 0,
+        "coul": 708581
+      },
+      "retourPlat": {
+        "n": 0,
+        "max": 0,
+        "coul": 716651
+      }
+    }
+  ],
+  "erreurs": [],
+  "GPU": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+}
