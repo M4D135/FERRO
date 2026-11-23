@@ -105,8 +105,8 @@ def main():
                 report['surfaces'] = evaluate('gpuTest.surfacesPersonnalisees()')
                 for i, surface in enumerate(report['surfaces']):
                     left, right, occluded = surface['pixels']
-                    assert surface['samples'] == [1,4][i] and not surface['errors'], surface
-                    assert left == [255,0,0] and right == [0,255,0] and occluded != right and occluded != left, surface
+                    assert surface['samples'] == [1,4][i % 2] and surface['reflect'] == (i >= 2) and not surface['errors'], surface
+                    assert left[0] > 200 and max(left[1:]) < 40 and right[1] > 200 and max(right[::2]) < 40 and occluded != right and occluded != left, surface
 
             report['errors'] = evaluate('errors.concat(gpuTest.renderer.stats.errorEvents)')
             report['passed'] = not report['errors']

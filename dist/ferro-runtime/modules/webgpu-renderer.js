@@ -488,10 +488,10 @@ async function create(canvas,options={}){
  // ciseau d'un pixel (l'effacement d'une passe WebGPU ignore le ciseau : les cibles de l'image sont réécrites).
  // Un effet de surface peut encoder ses propres fragments dans la passe couleur et le tampon
  // de profondeur des opaques. La matrice FERRO est en clip −w..w ; convertir z en WGSL.
- function renderSurface(pass,surface,clip,origin,eye,weather,overlay){
+ function renderSurface(pass,surface,clip,origin,eye,weather,overlay,sceneCouleur=null){
   const count=surface.dessiner(pass,{vp:clip,origine:origin||null,oeil:eye,soleil:environment?.sunDirection||[.4,.8,.3],
    couleurSoleil:weather.sunColor,ciel:weather.skyTop,horizon:weather.skyBottom,ambiance:weather.ambient,
-   brouillard:weather.fog,densite:weather.fogDensity,format,depthFormat,samples:gpu.samples},overlay);
+   brouillard:weather.fog,densite:weather.fogDensity,format,depthFormat,samples:gpu.samples,largeur:canvas.width,hauteur:canvas.height,sceneCouleur},overlay);
   if(count){stats.drawCalls+=count.drawCalls||0;stats.triangles+=count.triangles||0;stats.instances+=count.instances||0;stats.fxInstances+=count.instances||0;}
  }
  function render(camera,dynamic,fx){
@@ -574,7 +574,7 @@ async function create(canvas,options={}){
    if(blackout)selected.forEach(({light},i)=>{const c=light.color||[1,1,1],power=light.power===undefined?1:light.power;lightColors.set(c.map(v=>v*power),i*3);});
    if(colourOverlay.length){const batch=packOverlay(colourOverlay,environment,true,origin);ensureSlot(overlaySlot,batch);overlayPass.setPipeline(pipeline('world',{overlay:true}));overlayPass.setBindGroup(0,bind('world','overlay',{...worldValues,uViewProjection:clip,uDrawOrigin:origin},worldTextures));renderBatch(overlayPass,batch,overlaySlot);}
    if(overlayParticles.length)renderEffects(overlayPass,overlayParticles,eye,t,clip,true,origin);
-   if(overlaySurface)renderSurface(overlayPass,surface,clip,origin,eye,weather,true);
+   if(overlaySurface)renderSurface(overlayPass,surface,clip,origin,eye,weather,true,keepWorld?targets.pre.view:null);
    overlayPass.end();
   }
   const output=context.getCurrentTexture().createView(),brightness=Number.isFinite(fx.brightness)?Math.max(.5,Math.min(2,fx.brightness)):1;
