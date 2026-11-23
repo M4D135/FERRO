@@ -100,6 +100,8 @@ def main():
                 assert racing['farReport']['instances'] == 2 and racing['farReport']['appels'] > 0, racing
                 assert racing['hash'] != report['cases'][0]['hash'], racing
                 report['racing'] = racing
+                report['optionsLegeres'] = evaluate('gpuTest.optionsLegeres()')
+                assert report['optionsLegeres'] == [[0,0,0,False,False],[4,1024,512,False,True],[0,2048,1024,False,True],[4,0,0,False,False]]
             report['errors'] = evaluate('errors.concat(gpuTest.renderer.stats.errorEvents)')
             report['passed'] = not report['errors']
             evaluate('gpuTest.renderer.dispose();true')

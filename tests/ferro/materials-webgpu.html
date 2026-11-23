@@ -33,7 +33,7 @@ addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
   }finally{shaderDevice.destroy();}
   const canvas=document.getElementById('scene');
   const racing=location.search==='?racing';
-  const renderer=await FRenderWebGPU.create(canvas,{...(racing?{ombresPhoto:{tuile:512},resolution:'native',maxPixels:256000,cameraRelativeOverlay:true}:{}),msaa:4,reflections:true,sea:false,vignette:1,
+  const renderer=await FRenderWebGPU.create(canvas,{...(racing?{ombresPhoto:{tuile:512},resolution:'native',shadowMapScale:2,maxPixels:256000,cameraRelativeOverlay:true}:{}),msaa:4,reflections:true,sea:false,vignette:1,
     onError:e=>errors.push(String(e)),onDeviceLost:e=>errors.push('Device lost: '+e.reason)});
   const environment={sunDirection:[-.38,.82,.43],sunColor:[.8,.77,.71],ambient:[.28,.32,.34],
     skyTop:[.22,.37,.52],skyBottom:[.66,.73,.75],fog:[.5,.58,.6],fogDensity:.0001,wind:0,
@@ -80,6 +80,16 @@ addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
       stats:{backend:renderer.stats.backend,pipelineCount:renderer.stats.pipelineCount,drawCalls:renderer.stats.drawCalls,triangles:renderer.stats.triangles,instances:renderer.stats.instances,msaa:renderer.stats.msaa,shadows:renderer.stats.shadows,bloom:renderer.stats.bloom,reflections:renderer.stats.reflections},
       readback:'GPUTexture copy, outside the game loop',errors:errors.concat(renderer.stats.errorEvents),png:snapshot.toDataURL('image/png')};
   }
-  Object.assign(gpuTest,{renderer,sample,ready:true});
+  async function optionsLegeres(){
+    renderer.resize('low');
+    const result=[];
+    for(const [msaa,shadows,shadowMapScale] of [[false,false,1],[true,true,1],[false,true,2],[true,false,1]]){
+      renderer.draw(camera,[],{bloom:false,msaa,shadows,shadowMapScale,torch:false,sunOnly:true});
+      await renderer.gpu.device.queue.onSubmittedWorkDone();
+      const stats=renderer.stats;result.push([stats.msaa,stats.shadowMapSize,stats.shadowTileSize,stats.bloom,stats.shadows]);
+    }
+    return result;
+  }
+  Object.assign(gpuTest,{renderer,sample,optionsLegeres,ready:true});
 })().catch(e=>errors.push(e.stack||String(e)));
 </script>

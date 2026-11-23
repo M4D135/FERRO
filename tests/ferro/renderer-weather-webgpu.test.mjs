@@ -174,3 +174,19 @@ test('WebGPU-only entry preserves a 0.12 mm cockpit offset at kilometre 32', asy
     f.renderer.dispose();
   }
 });
+
+test('WebGPU honors explicit low-quality MSAA and shadow atlas settings without bloom',async()=>{
+  const {renderer}=await fixture({sharedOnly:true,creation:{msaa:4,shadowMapScale:2}});
+  renderer.resize('low');
+  const draw=fx=>{
+    renderer.draw({pos:[0,1.6,0],yaw:0,pitch:0},[],{bloom:false,torch:false,sunOnly:true,...fx});
+    const {msaa,shadows,shadowMapSize,shadowTileSize,bloom}=renderer.stats;
+    return [msaa,shadows,shadowMapSize,shadowTileSize,bloom];
+  };
+  assert.deepEqual(draw({}),[0,false,0,0,false]);
+  assert.deepEqual(draw({msaa:true,shadows:true,shadowMapScale:1}),[4,true,1024,512,false]);
+  assert.deepEqual(draw({msaa:false,shadows:true,shadowMapScale:2}),[0,true,2048,1024,false]);
+  assert.deepEqual(draw({msaa:true,shadows:false}),[4,false,0,0,false]);
+  assert.deepEqual(draw({}),[0,false,0,0,false]);
+  renderer.dispose();
+});
