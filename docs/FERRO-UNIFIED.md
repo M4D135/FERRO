@@ -241,3 +241,7 @@ Le halo mémorise dans son canal alpha les groupes de pixels qui peuvent recevoi
 ## Précision de l’habitacle en 0.3.26
 
 L’option WebGL2 `cameraRelativeOverlay: true` conserve les positions JavaScript en double précision jusqu’à la soustraction de la position de la caméra. Le cockpit opaque et ses effets sont ensuite projetés en coordonnées locales. La tuile d’ombre réutilise le lot du cockpit avec une matrice exprimée dans le même repère. Les matériaux et l’éclairage échantillonnent toujours le monde.
+
+## Compilation du repère caméra en 0.3.27
+
+La hauteur de l’eau se convertit dans le repère du dessin avec une fonction GLSL typée. Le monde, la profondeur des ombres et les effets WebGL2 peuvent ainsi compiler le même sommet en coordonnées absolues ou relatives à la caméra, y compris lorsque la hauteur est une expression.

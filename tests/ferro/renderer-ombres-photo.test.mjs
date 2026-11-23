@@ -1,7 +1,7 @@
 // FERRO 0.3.11 : option de création ombresPhoto. Contact analytique des voitures (fx.contacts), carte lointaine
 // précalculée (precalculerOmbre), tuile de la voiture filmée (fx.ombreProche) et pénombre selon la distance et la
 // météo (fx.penombre). Le contexte WebGL est un double instrumenté : il enregistre chaque appel sans simuler les
-// shaders ni l'image. Sans l'option, la suite d'appels GL reste celle de 0.3.10 ; les empreintes de shaders
+// shaders ni l'image. Sans l'option, la suite d'appels GL est comparée à celle de la release précédente ; les empreintes de shaders
 // intègrent explicitement la correction SSR de 0.3.12, le sol procédural opt-in 25, les matières 28/29 de 0.3.15
 // la couverture opaque de 0.3.16 et les teintes de terrain de 0.3.17. Chaque jeu d'options est vérifié, même lorsque l'hôte
 // passe les nouveaux champs ou une foule (fx.foule) ; avec l'option, les tests couvrent le contrat des
@@ -105,6 +105,28 @@ const SHADERS_TERRAIN_0317={
   'reflets-scene':'c325d97f96e547119b55a510c1d4e87744e8360b97b85364d8c82a10f142cf27',
   'divers':'f4c2ef122df876849d620c48702870edf5fed1975313bef1b4f5ae46086abe36'
 };
+// Appels GL et foule relevés sur la release parente 921f2c1 : les seize séquences sont identiques en 0.3.27.
+// Les signatures des sources correspondent aux sommets corrigés, après comparaison de 120 rendus Chromium
+// avec cette même release en coordonnées absolues. La compilation des trois programmes relatifs a son propre test.
+const REFERENCE_0327={
+  'bitume': { shaders:'d46471668bb0e1444fb05f4e2535e54310fbeb6dac40add05d8907fe2d2875e4',
+    appels:'608aad213f21c514ff2699c4f9ca89177e43d94f19ed59b166abca74022a88ed', foule:'15ee16083a4a25294afe43cdbac98895b0000b55af126e13d6954aea009acff2' },
+  'defaut': { shaders:'d46471668bb0e1444fb05f4e2535e54310fbeb6dac40add05d8907fe2d2875e4',
+    appels:'53e8ee2e7036100e179e5085fe2d53c6b3213ea0d3a2bcd68dbfd353adcc7e27', foule:'de55bacd85fbe2a9559e9471e2da06618955de9158fd619049a5d3e05f4a2219' },
+  'emprise': { shaders:'093082f28e48a54107b50d6564759fbe65a262b05d86fd9209749a7fff0f32c6',
+    appels:'f7644098b34a49ae0a87337f64206a4a6003a3be4697c15b26f5e6cf8b9f8a91', foule:'4e147ecf36e924219b2c721dbff7706f1faa7a88d900e4403417f7725ca7c6eb' },
+  'point-de-rupture': { shaders:'ee35d98c9e156760b9dc319726fa4fac3526c3415380291c8ebafeb06216f334',
+    appels:'8cfcf93ffbcd2b8fbd3d1f0da46bfe39bd58d67f0bc7505fc7c59c655cbf61fb', foule:'712bf43857717f275d506e3f962a3db8afa0afe2915ca550af67d9f4cc3603d3' },
+  'metal': { shaders:'33d078d7e2178a82c68e66b9b5d48e65ba878767e3adc0f768502d7c21f69c0c',
+    appels:'6321fc495b7de52b3868b1ca6a7a83a0af784a9bd17dbbad3fbbd49f0e9b6ff7', foule:'a80bf981bbed4449c3ea145fc313fbf3f92a659edcc4fdeed5fb1a2bcd8d6a98' },
+  'composition': { shaders:'1d01f79e8956a31515fc109f9dea8668ddef8a700fff8d4b99e2a9c123739f4e',
+    appels:'85e0a0c1a34859bd94bea36dd79ae676d0cd1cc71871010fd1fc12cfaefe2108', foule:'824fa23c507fe457d96e9e0d3c3be8d963d753d412c44138e77dc17a749e06bf' },
+  'reflets-scene': { shaders:'65ab63d40a0fc8ca52efded39d48ee7e3094e58a8c7f775d91a5c92b78283e1d',
+    appels:'dfd2fdeebeb2d49aadea72e16ce15f63b38ee433261e95c27456c158c6aeb2b0', foule:'224dd181b120614daac2a602a258d5d2161180ca1b285012a4366b4349e1461a' },
+  'divers': { shaders:'d46471668bb0e1444fb05f4e2535e54310fbeb6dac40add05d8907fe2d2875e4',
+    appels:'46f7d898bc72075883d8314d7055026b7149ad7f2e349b419acfc0bad8655ffe', foule:'48ace7bfa4510a5fcdf3217682da546e80ef69ea75d88b745999dd90336df61d' },
+};
+
 
 function fixture(source,options={}){
   const state={serial:0,constant:256,unit:0,boundDraw:null,boundRead:null,boundFramebuffer:null,boundArray:null,program:null,trace:null,lost:false};
@@ -243,21 +265,22 @@ if(process.argv.includes('--empreintes')){
   process.exit(0);
 }
 
-test('without ombresPhoto, SSR and opt-in soil/upholstery/opacity shaders are stable and GL calls still equal 0.3.10 for every host',()=>{
+test('without ombresPhoto, 0.3.27 shader sources are stable and every host preserves the 0.3.26 GL calls',()=>{
   assert.deepEqual(Object.keys(EMPREINTES_0310),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(SHADERS_SOIL),Object.keys(SHADERS_UPHOLSTERY_0315));
   assert.deepEqual(Object.keys(SHADERS_UPHOLSTERY_0315),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(SHADERS_OPACITY_0316),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(SHADERS_TERRAIN_0317),CREATIONS.map(c=>c[0]));
+  assert.deepEqual(Object.keys(REFERENCE_0327),CREATIONS.map(c=>c[0]));
   for(const [nom,creation,modules] of CREATIONS){
     const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
-    assert.equal(sans.shaders,SHADERS_TERRAIN_0317[nom],nom+' : sources des shaders SSR, sol 25, matières 28/29 et couverture opaque');
-    assert.equal(sans.appels,EMPREINTES_0310[nom].appels,nom+' : appels GL');
+    assert.equal(sans.shaders,REFERENCE_0327[nom].shaders,nom+' : sources des shaders SSR, sol 25, matières 28/29 et couverture opaque');
+    assert.equal(sans.appels,REFERENCE_0327[nom].appels,nom+' : appels GL');
     assert.equal(avec.shaders,sans.shaders,nom+' : nouveaux champs ignorés (shaders)');
     assert.equal(avec.appels,sans.appels,nom+' : nouveaux champs ignorés (appels GL)');
-    // Foule de l'hôte : sans l'option, rien n'est fait autour de ses appels (mêmes appels qu'en 0.3.10).
+    // Foule de l'hôte : sans l'option, rien n'est fait autour de ses appels (mêmes appels qu'en 0.3.26).
     const foule=empreintes(SOURCE,creation,{foule:FOULE()},modules),fouleAvec=empreintes(SOURCE,creation,{...NOUVEAUX,foule:FOULE()},modules);
-    assert.equal(foule.appels,EMPREINTES_0310[nom].foule,nom+' : appels GL avec une foule de l\'hôte');
+    assert.equal(foule.appels,REFERENCE_0327[nom].foule,nom+' : appels GL avec une foule de l\'hôte');
     assert.equal(fouleAvec.appels,foule.appels,nom+' : foule et nouveaux champs');
     assert.equal(sans.f.renderer.stats.ombresPhoto,undefined);assert.equal(sans.f.renderer.precalculerOmbre({centre:[0,0,0],etendue:100}),null);
     assert.equal(sans.f.resources('Sampler').length,0,'aucun échantillonneur sans l\'option');
