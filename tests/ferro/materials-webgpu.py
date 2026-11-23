@@ -102,6 +102,12 @@ def main():
                 report['racing'] = racing
                 report['optionsLegeres'] = evaluate('gpuTest.optionsLegeres()')
                 assert report['optionsLegeres'] == [[0,0,0,False,False],[4,1024,512,False,True],[0,2048,1024,False,True],[4,0,0,False,False]]
+                report['surfaces'] = evaluate('gpuTest.surfacesPersonnalisees()')
+                for i, surface in enumerate(report['surfaces']):
+                    left, right, occluded = surface['pixels']
+                    assert surface['samples'] == [1,4][i] and not surface['errors'], surface
+                    assert left == [255,0,0] and right == [0,255,0] and occluded != right and occluded != left, surface
+
             report['errors'] = evaluate('errors.concat(gpuTest.renderer.stats.errorEvents)')
             report['passed'] = not report['errors']
             evaluate('gpuTest.renderer.dispose();true')

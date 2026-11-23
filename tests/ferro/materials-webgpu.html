@@ -90,6 +90,41 @@ addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
     }
     return result;
   }
-  Object.assign(gpuTest,{renderer,sample,optionsLegeres,ready:true});
+  async function surfacesPersonnalisees(){
+    const {device,context,canvasFormat}=renderer.gpu;
+    const shader=device.createShaderModule({code:`
+      @vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
+        let p=vec2f(f32((i<<1u)&2u),f32(i&2u));
+        return vec4f(p*2.-1.,.99999,1.);
+      }
+      @fragment fn rouge()->@location(0) vec4f{return vec4f(1,0,0,1);}
+      @fragment fn vert()->@location(0) vec4f{return vec4f(0,1,0,1);}`});
+    const result=[];
+    renderer.setWorld([],[],null);renderer.setLots([]);
+    for(const samples of [1,4]){
+      const pipelines=[false,true].map(overlay=>device.createRenderPipeline({layout:'auto',
+        vertex:{module:shader,entryPoint:'vs'},fragment:{module:shader,entryPoint:overlay?'vert':'rouge',targets:[{format:renderer.gpu.format}]},
+        depthStencil:{format:renderer.gpu.depthFormat,depthCompare:'less-equal',depthWriteEnabled:false},multisample:{count:samples}}));
+      const surfaceGPU={collecter:m=>m.glass,dessiner(pass,v,overlay){
+        if(v.samples!==samples)throw Error('Nombre d’échantillons du crochet');
+        pass.setPipeline(pipelines[+overlay]);
+        if(overlay){const mid=canvas.width>>1;pass.setScissorRect(mid,0,canvas.width-mid,canvas.height);}
+        pass.draw(3);return {drawCalls:1,instances:1,triangles:1};
+      }};
+      const box={shape:'box',p:[0,0,-4],s:[1.2,1.2,1.2],color:[.4,.4,.4],mat:4};
+      const glass={...box,fx:true,alpha:.3,glass:true};
+      const camera={pos:[0,0,0],yaw:0,pitch:0,fov:60,far:100};
+      renderer.draw(camera,[box,{...box,overlay:true},glass,{...glass,overlay:true}],{surfaceGPU,msaa:samples===4,shadows:false,bloom:false,adaptive:false});
+      const buffer=device.createBuffer({size:768,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ}),enc=device.createCommandEncoder();
+      const texture=context.getCurrentTexture();
+      for(const [i,x] of [.1,.9,.52].entries())enc.copyTextureToBuffer({texture,origin:[Math.floor(canvas.width*x),canvas.height>>1]},{buffer,offset:i*256,bytesPerRow:256},[1,1]);
+      device.queue.submit([enc.finish()]);await buffer.mapAsync(GPUMapMode.READ);
+      const rgba=new Uint8Array(buffer.getMappedRange()),bgr=canvasFormat.startsWith('bgra');
+      const pixels=[0,256,512].map(i=>[rgba[i+(bgr?2:0)],rgba[i+1],rgba[i+(bgr?0:2)]]);
+      buffer.unmap();buffer.destroy();result.push({samples,pixels,errors:[...renderer.stats.errorEvents]});
+    }
+    return result;
+  }
+  Object.assign(gpuTest,{renderer,sample,optionsLegeres,surfacesPersonnalisees,ready:true});
 })().catch(e=>errors.push(e.stack||String(e)));
 </script>

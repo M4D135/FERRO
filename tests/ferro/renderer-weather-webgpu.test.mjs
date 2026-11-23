@@ -190,3 +190,26 @@ test('WebGPU honors explicit low-quality MSAA and shadow atlas settings without 
   assert.deepEqual(draw({}),[0,false,0,0,false]);
   renderer.dispose();
 });
+
+test('WebGPU sends accepted surface meshes once to their original depth layer',async()=>{
+  const {renderer}=await fixture({sharedOnly:true,creation:{msaa:4,cameraRelativeOverlay:true}});
+  const camera={pos:[12000,600,340],yaw:0,pitch:0,fov:60,near:.12,overlayNear:.01};
+  const glass={shape:'box',p:[12000,600,336],s:[1,1,1],fx:true,alpha:.4,surfaceVerre:true};
+  const world={...glass},cockpit={...glass,overlay:true},rejected={...glass,surfaceVerre:false};
+  const collected=[],layers=[];
+  const surfaceGPU={collecter(mesh){collected.push(mesh);return mesh.surfaceVerre;},
+    dessiner(pass,v,overlay){
+      assert.equal(typeof pass.draw,'function');assert.equal(v.format,'rgba8unorm');assert.equal(v.depthFormat,'depth32float');
+      assert.deepEqual(Array.from(v.oeil),camera.pos);assert.equal(v.vp.length,16);assert.ok(v.ciel&&v.horizon&&v.brouillard);
+      layers.push({overlay,vp:Array.from(v.vp),origin:v.origine&&Array.from(v.origine),samples:v.samples});
+      return {drawCalls:1,triangles:2,instances:1};
+    }};
+  const fx={surfaceGPU,bloom:false,msaa:true,shadows:false};
+  renderer.draw(camera,[world,cockpit,rejected,{...world,fx:false}],fx);
+  assert.deepEqual(collected,[world,cockpit,rejected]);assert.deepEqual(layers.map(l=>[l.overlay,l.origin,l.samples]),[[false,null,4],[true,camera.pos,4]]);
+  assert.notDeepEqual(layers[0].vp,layers[1].vp);assert.equal(renderer.stats.fxInstances,3);
+  layers.length=0;renderer.draw(camera,[cockpit],{...fx,msaa:false});
+  assert.deepEqual(layers.map(l=>[l.overlay,l.samples]),[[true,1]]);assert.equal(renderer.stats.fxInstances,1);
+  layers.length=0;renderer.draw(camera,[rejected],fx);assert.equal(layers.length,0);assert.equal(renderer.stats.fxInstances,1);
+  renderer.dispose();
+});
