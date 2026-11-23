@@ -21,6 +21,7 @@ from chrome import Tube
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chrome', required=True)
+    parser.add_argument('--racing', action='store_true', help='Exercise vehicle contact, detail depth, baked depth and PCSS')
     parser.add_argument('--headless', action='store_true')
     parser.add_argument('--no-sandbox', action='store_true')
     parser.add_argument('--swiftshader', action='store_true', help='Software validation only; no hardware performance claim')
@@ -31,7 +32,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     report = {'passed': False, 'scope': 'All generated WGSL modules, main renderer pipelines and fourteen surface renders. No game FPS or hardware GPU qualification.',
               'sourceSha256': {name: hashlib.sha256((ROOT / 'src/ferro' / name).read_bytes()).hexdigest()
-                               for name in ['renderer.js', 'webgpu-renderer.js', 'webgpu-shaders.js']},
+                               for name in ['render-shared.js', 'webgpu-renderer.js', 'webgpu-shaders.js']},
               'modules': [], 'cases': [], 'errors': []}
     with tempfile.TemporaryDirectory(prefix='ferro-webgpu-') as profile, tempfile.TemporaryFile(mode='w+') as log:
         flags = ['--remote-debugging-pipe', '--user-data-dir=' + profile, '--no-first-run',
@@ -64,7 +65,7 @@ def main():
             command('Runtime.enable')
             command('Page.enable')
             command('Emulation.setDeviceMetricsOverride', {'width': 640, 'height': 400, 'deviceScaleFactor': 1, 'mobile': False})
-            command('Page.navigate', {'url': (ROOT / 'tests/ferro/materials-webgpu.html').as_uri()})
+            command('Page.navigate', {'url': (ROOT / 'tests/ferro/materials-webgpu.html').as_uri() + ('?racing' if args.racing else '')})
             command('Page.bringToFront')
             deadline = time.monotonic() + 90
             while not evaluate('globalThis.gpuTest?.ready || globalThis.errors?.length'):
@@ -73,7 +74,7 @@ def main():
                 time.sleep(.05)
             report.update(evaluate('({supported:gpuTest.supported,environment:gpuTest.environment,modules:gpuTest.modules,errors})'))
             assert not report['errors'], report['errors']
-            assert len(report['modules']) == 18, report['modules']
+            assert len(report['modules']) == 20, report['modules']
             report['rendererInitialized'] = True
             for material in [21, 22, 23, 24, 25, 26, 27]:
                 hashes = []
@@ -92,6 +93,13 @@ def main():
                     assert 5 < result['mean'] < 250 and result['std'] > .1, result
                     hashes.append(result['hash'])
                 assert hashes[0] != hashes[1], ('Wetness has no visible effect', material)
+            if args.racing:
+                racing = evaluate('gpuTest.sample(21,0,true)')
+                racing.pop('png')
+                assert racing['photo'] == {'contacts':1,'tuile':True,'loin':True,'penombre':'pcss','loinTaille':256}, racing
+                assert racing['farReport']['instances'] == 2 and racing['farReport']['appels'] > 0, racing
+                assert racing['hash'] != report['cases'][0]['hash'], racing
+                report['racing'] = racing
             report['errors'] = evaluate('errors.concat(gpuTest.renderer.stats.errorEvents)')
             report['passed'] = not report['errors']
             evaluate('gpuTest.renderer.dispose();true')

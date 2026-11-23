@@ -59,7 +59,7 @@ async function fixture(options={}){
     GPUBufferUsage:{COPY_DST:1,VERTEX:2,INDEX:4,UNIFORM:8},
     GPUTextureUsage:{RENDER_ATTACHMENT:1,TEXTURE_BINDING:2,COPY_SRC:4,COPY_DST:8},
     GPUShaderStage:{VERTEX:1,FRAGMENT:2}});
-  for(const file of ['renderer.js','webgpu-shaders.js','webgpu-renderer.js'])
+  for(const file of [options.sharedOnly?'render-shared.js':'renderer.js','webgpu-shaders.js','webgpu-renderer.js'])
     vm.runInContext(readFileSync(new URL('../../src/ferro/'+file,import.meta.url),'utf8'),context);
   options.register?.(context.FRender);
   const renderer=await context.FRenderWebGPU.create(canvas,{msaa:0,reflections:false,...options.creation});
@@ -155,4 +155,22 @@ test('WebGPU toggles the entire index buffer and restores original meadow slots 
   const afterEdit=indices.slice();f.renderer.setPrimitiveIndexing(false);
   f.renderer.setPrimitiveIndexing(true);assert.deepEqual(indices,afterEdit);
   f.renderer.dispose();
+});
+
+test('WebGPU-only entry preserves a 0.12 mm cockpit offset at kilometre 32', async()=>{
+  const delta=.00012,eye=[32000.5,422,-15000];
+  for(const relative of [false,true]){
+    const f=await fixture({sharedOnly:true,creation:{cameraRelativeOverlay:relative}});
+    f.renderer.setWorld([],[],{});
+    const p=[eye[0]+delta,eye[1]-.1,eye[2]-.5];
+    f.renderer.draw({pos:eye,yaw:0,pitch:0},[{shape:'box',p,s:[.02,.02,.02],overlay:true,mat:1}],
+      {msaa:false,bloom:false,shadows:false,torch:false});
+    const draw=f.draws.find(d=>d.label==='world:overlay');
+    assert.ok(draw);
+    const data=new Float32Array(draw.instances.buffer.data,draw.instances.offset,16);
+    assert.equal(data[0],Math.fround(relative?p[0]-eye[0]:p[0]));
+    assert.equal(data[2],relative?-.5:Math.fround(p[2]));
+    assert.deepEqual(p,[eye[0]+delta,eye[1]-.1,eye[2]-.5]);
+    f.renderer.dispose();
+  }
 });

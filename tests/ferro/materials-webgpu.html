@@ -3,7 +3,8 @@
 <title>FERRO — qualification WebGPU des surfaces</title>
 <style>html,body{margin:0;background:#20282c}canvas{display:block;width:640px;height:400px}</style>
 <canvas id="scene"></canvas>
-<script src="../../src/ferro/renderer.js"></script>
+<script src="../../src/ferro/render-shared.js"></script>
+<script src="../../src/ferro/surface.js"></script>
 <script src="../../src/ferro/webgpu-shaders.js"></script>
 <script src="../../src/ferro/webgpu-renderer.js"></script>
 <script>
@@ -31,7 +32,8 @@ addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
     }
   }finally{shaderDevice.destroy();}
   const canvas=document.getElementById('scene');
-  const renderer=await FRenderWebGPU.create(canvas,{msaa:4,reflections:true,sea:false,vignette:1,
+  const racing=location.search==='?racing';
+  const renderer=await FRenderWebGPU.create(canvas,{...(racing?{ombresPhoto:{tuile:512},resolution:'native',maxPixels:256000,cameraRelativeOverlay:true}:{}),msaa:4,reflections:true,sea:false,vignette:1,
     onError:e=>errors.push(String(e)),onDeviceLost:e=>errors.push('Device lost: '+e.reason)});
   const environment={sunDirection:[-.38,.82,.43],sunColor:[.8,.77,.71],ambient:[.28,.32,.34],
     skyTop:[.22,.37,.52],skyBottom:[.66,.73,.75],fog:[.5,.58,.6],fogDensity:.0001,wind:0,
@@ -43,10 +45,18 @@ addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
   // Test-only COPY_SRC: avoids relying on Canvas2D/WebGPU compositor sharing.
   renderer.gpu.context.configure({device:renderer.gpu.device,format:renderer.gpu.canvasFormat,
     alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
-  async function sample(material,wet){
+  async function sample(material,wet,mode){
+    const details=mode?{centre:[0,.4,0],etendue:3.5,debut:0,fin:1}:null;
+    const contacts=mode?{nombre:1,boites:[0,.45,0,1,1,0,0,2,0,1,0,.4,.85,.45,1.3,-1.3,.32,.72,.26,0,.32,.72,.26,0]}:null;
+
     renderer.setWorld([{shape:'box',p:[0,-.1,0],s:[16,.2,16],mat:material,color:colors[material],outdoor:true}],[],environment);
+    let farReport=null;
+    if(mode){
+      renderer.setLots([{objets:[{shape:'box',p:[3,1,0],s:[1,2,1],mat:4}],centre:[3,1,0],rayon:2}]);
+      farReport=renderer.precalculerOmbre({taille:256,marge:5,dessous:10});
+    }
     await new Promise(requestAnimationFrame);
-    renderer.draw(camera,[],{time:0,shadows:true,torch:false,sunOnly:true,bloom:true,reflections:true,photo:0,adaptive:false,weather:[wet,0,0,0]});
+    renderer.draw(camera,mode?[{shape:'box',p:[0,.55,0],s:[1,.5,2],mat:3}]:[],{contacts,ombreProche:details,penombre:mode?'pcss':null,time:0,shadows:true,torch:false,sunOnly:true,bloom:true,reflections:true,photo:0,adaptive:false,weather:[wet,0,0,0]});
     const device=renderer.gpu.device,bytesPerRow=Math.ceil(canvas.width*4/256)*256;
     const buffer=device.createBuffer({size:bytesPerRow*canvas.height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
     const encoder=device.createCommandEncoder();
@@ -66,7 +76,7 @@ addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
     let sum=0,square=0,hash=2166136261;
     for(let i=0;i<pixels.length;i+=4){const l=.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2];sum+=l;square+=l*l;for(let k=0;k<3;k++)hash=Math.imul(hash^pixels[i+k],16777619)>>>0;}
     const mean=sum/(128*128);
-    return {material,wet,mean,std:Math.sqrt(Math.max(0,square/(128*128)-mean*mean)),hash:hash.toString(16),
+    return {material,wet,farReport,photo:renderer.stats.ombresPhoto,mean,std:Math.sqrt(Math.max(0,square/(128*128)-mean*mean)),hash:hash.toString(16),
       stats:{backend:renderer.stats.backend,pipelineCount:renderer.stats.pipelineCount,drawCalls:renderer.stats.drawCalls,triangles:renderer.stats.triangles,instances:renderer.stats.instances,msaa:renderer.stats.msaa,shadows:renderer.stats.shadows,bloom:renderer.stats.bloom,reflections:renderer.stats.reflections},
       readback:'GPUTexture copy, outside the game loop',errors:errors.concat(renderer.stats.errorEvents),png:snapshot.toDataURL('image/png')};
   }

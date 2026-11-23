@@ -11,9 +11,10 @@ COMPILER=Path(os.environ.get('FERRO_WEBGPU_COMPILER',ROOT/'build/webgpu-compiler
 UNIFORM=re.compile(r'\buniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\])?\s*;')
 IO=re.compile(r'(?P<layout>layout\s*\([^)]*\)\s*)?(?P<flat>flat\s+)?(?P<way>in|out)\s+(?P<type>\w+)\s+(?P<name>\w+)\s*;')
 RT={'uShadowMap','uDepth','uColor','uScene','uBloom','uReflection','uReceiverTiles','uPdrOmbre'}
-DEPTH={'uShadowMap','uDepth','uPdrOmbre'}
+DEPTH={'uShadowMap','uDepth','uPdrOmbre','uOmbreTuile','uOmbreLoin','uOmbreComparee'}
+RT.update(DEPTH)
 def source_programs():
- script="""const fs=require('fs'),vm=require('vm');let source=fs.readFileSync('src/ferro/renderer.js','utf8');source=source.replace('globalThis.FRender=', 'globalThis.__ferroShaders={VERT,FRAG,FX_VERT,FX_FRAG,DEPTH_FRAG,POST_VERT,SKY_FRAG,SSR_FRAG,POST_FRAG,PDR_GLSL};globalThis.FRender=');vm.runInThisContext(source);const s=globalThis.__ferroShaders;const result={world:{vertex:s.VERT,fragment:s.FRAG},depth:{vertex:s.VERT,fragment:s.DEPTH_FRAG},sky:{vertex:s.POST_VERT,fragment:s.SKY_FRAG},fx:{vertex:s.FX_VERT,fragment:s.FX_FRAG},post:{vertex:s.POST_VERT,fragment:s.POST_FRAG},ssr:{vertex:s.POST_VERT,fragment:s.SSR_FRAG}};console.log(JSON.stringify(result));"""
+ script="""const fs=require('fs'),vm=require('vm');let source=fs.readFileSync('src/ferro/renderer.js','utf8');source=source.replace('globalThis.FRender=', 'globalThis.__ferroShaders={VERT,FRAG,FX_VERT,FX_FRAG,DEPTH_FRAG,POST_VERT,SKY_FRAG,SSR_FRAG,POST_FRAG,PDR_GLSL,photoFragment};globalThis.FRender=');vm.runInThisContext(source);const s=globalThis.__ferroShaders;const result={worldPhoto:{vertex:s.VERT,fragment:s.photoFragment(s.FRAG,true)},world:{vertex:s.VERT,fragment:s.FRAG},depth:{vertex:s.VERT,fragment:s.DEPTH_FRAG},sky:{vertex:s.POST_VERT,fragment:s.SKY_FRAG},fx:{vertex:s.FX_VERT,fragment:s.FX_FRAG},post:{vertex:s.POST_VERT,fragment:s.POST_FRAG},ssr:{vertex:s.POST_VERT,fragment:s.SSR_FRAG}};console.log(JSON.stringify(result));"""
  result=json.loads(subprocess.check_output([NODE,'-e',script],cwd=ROOT,text=True))
  return result
 
@@ -50,10 +51,25 @@ def array_replace(src,name):
 
 def compile_pair(name,pair):
  srcs={k:strip_comments(pair[k]) for k in ('vertex','fragment')}
- if name=='world':srcs['fragment']=srcs['fragment'].replace('color*=mix(.59,1.,vignette);','color*=mix(uVignette,1.,vignette);')+'\nuniform float uVignette;\n'
+ if name in ('world','worldPhoto'):srcs['fragment']=srcs['fragment'].replace('color*=mix(.59,1.,vignette);','color*=mix(uVignette,1.,vignette);')+'\nuniform float uVignette;\n'
  if name=='post':srcs['fragment']=srcs['fragment'].replace('smoothstep(.56,.86,max(max(c.r,c.g),c.b))','smoothstep(uBloomThreshold.x,uBloomThreshold.y,max(max(c.r,c.g),c.b))')+'\nuniform vec2 uBloomThreshold;\n'
+ if name=='post':
+  f=srcs['fragment'].replace('void main(){','void main(){\n    if(uPass==3){fragColor=vec4(texture(uScene,vUV).rgb*uBrightness,1.);return;}')
+  f=f.replace('fragColor=vec4(c,1.);','fragColor=vec4(uPass==2?c*uBrightness:c,1.);')
+  srcs['fragment']=f+'\nuniform float uBrightness;\n'
  if name in ('crowd','crowdPoint'):
   srcs['fragment']=re.sub(r'mix\(\.(?:59|9|9000),1\.,pow',r'mix(uVignette,1.,pow',srcs['fragment'])+'\nuniform float uVignette;\n'
+ # Relative cockpit vertices project in camera space but all material inputs stay in world space.
+ # Declare this last to keep existing model/fx/crowd field offsets identical for other hosts.
+ if name=='worldPhoto':
+  # The only call passes this texture. Specialize the GLSL opaque sampler argument before
+  # splitting image and sampler bindings. The generated WebGPU shader uses the same taps.
+  f=srcs['fragment'].replace('photoBspline(highp sampler2D carte,','photoBspline(')
+  f=f.replace('photoBspline(uOmbreTuile,','photoBspline(').replace('texture(carte,tap)','texture(uOmbreTuile,tap)')
+  srcs['fragment']=f
+ if name in ('world','worldPhoto','fx'):
+  srcs['vertex']='#define CAMERA_RELATIVE_OVERLAY\n'+srcs['vertex']
+  srcs['fragment']+='\nuniform vec3 uDrawOrigin;\n'
  declarations={}
  for src in srcs.values():
   for m in UNIFORM.finditer(src):
@@ -63,7 +79,7 @@ def compile_pair(name,pair):
  for uname,(typ,count) in declarations.items():
   if 'sampler' in typ:
    depth=uname in DEPTH;uint=typ.startswith('u');array='Array' in typ
-   textures.append(dict(name=uname,binding=binding,samplerBinding=binding+1,dimension='2d-array' if array else '2d',depth=depth,sampleType='depth' if depth else 'uint' if uint else 'unfilterable-float' if uname in {'uCour','uPrec','uLocomotion'} else 'float',samplerType='non-filtering' if depth or uint or uname in {'uCour','uPrec','uLocomotion'} else 'filtering',sourceType=typ,renderTarget=uname in RT));binding+=2;continue
+   textures.append(dict(name=uname,binding=binding,samplerBinding=binding+1,dimension='2d-array' if array else '2d',depth=depth,sampleType='depth' if depth else 'uint' if uint else 'unfilterable-float' if uname in {'uCour','uPrec','uLocomotion'} else 'float',samplerType='comparison' if typ.endswith('Shadow') else 'non-filtering' if depth or uint or uname in {'uCour','uPrec','uLocomotion'} else 'filtering',sourceType=typ,renderTarget=uname in RT));binding+=2;continue
   columns=4 if typ=='mat4' else 1
   fields.append(dict(name=uname,type=typ,offset=slots*16,count=count,arrayStride=columns*16,matrixStride=16 if typ=='mat4' else 0));slots+=count*columns
  uniforms={'byteLength':max(16,slots*16),'fields':fields}
@@ -97,17 +113,23 @@ def compile_pair(name,pair):
    if count==1:definitions.append(f'#define {uname} ({expr})')
    else:definitions.append(f'{typ} ferro_{uname}(int index){{return {expr};}}');src=array_replace(src,uname)
   for tex in textures:
-   uname=tex['name'];typ=tex['sourceType'];base=typ.replace('sampler','texture')
+   uname=tex['name'];typ=tex['sourceType'];base=typ.replace('sampler','texture').replace('Shadow','')
    definitions.append(f'layout(set=0,binding={tex["binding"]}) uniform {base} {uname}_texture;')
    definitions.append(f'layout(set=0,binding={tex["samplerBinding"]}) uniform sampler {uname}_sampler;')
-   definitions.append(f'#define {uname} {typ}({uname}_texture,{uname}_sampler)')
+   constructor=typ.replace('Shadow','')
+   definitions.append(f'#define {uname} {constructor}({uname}_texture,{uname}_sampler)')
   texture_map={t['name']:t for t in textures}
   # Generated texture accesses retain GL coordinates except render targets,
   # whose physical first row is top-down in WebGPU.
   def texture_call(args):
    uname=args[0].strip();tex=texture_map.get(uname)
    if not tex:return None
-   uv=args[1];uv=f'vec2(({uv}).x,1.-({uv}).y)' if tex['renderTarget'] else uv
+   uv=args[1]
+   if tex['samplerType']=='comparison':
+    # Naga's GLSL reader has no two-handle sampler2DShadow constructor. Carry the
+    # compare reference in the LOD operand until native depth comparison is emitted below.
+    return 'textureLod('+uname+',vec2(('+uv+').x,1.-('+uv+').y),('+uv+').z).r'
+   uv=f'vec2(({uv}).x,1.-({uv}).y)' if tex['renderTarget'] else uv
    if tex['depth'] or stage=='vertex':return 'textureLod('+uname+','+uv+',0.)'
    return 'texture('+uname+','+uv+(' ,'+','.join(args[2:]) if len(args)>2 else '')+')'
   src=call_replace(src,'texture',texture_call)
@@ -130,8 +152,11 @@ def compile_pair(name,pair):
   for tex in textures:
    if not tex['depth']:continue
    var=tex['name']+'_texture';code=code.replace(f'{var}: texture_2d<f32>',f'{var}: texture_depth_2d')
+   compare=tex['samplerType']=='comparison'
+   if compare:code=code.replace(tex['name']+'_sampler: sampler;',tex['name']+'_sampler: sampler_comparison;')
    def depth_call(args):
     if args[0].strip()!=var:return None
+    if compare:return 'vec4<f32>(textureSampleCompareLevel('+','.join(args)+'),0.0,0.0,1.0)'
     args[-1]='0';return 'vec4<f32>(textureSampleLevel('+','.join(args)+'),0.0,0.0,1.0)'
    code=call_replace(code,'textureSampleLevel',depth_call)
   code='diagnostic(off, derivative_uniformity);\n'+code

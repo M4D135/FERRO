@@ -80,9 +80,19 @@ La foule reçoit son style, ses shaders et ses règles. Point de rupture conserv
 | Géométrie procédurale, PBR, mer, ombres, lots, SSR | Oui | Oui |
 | Foule générique et profil EMPRISE | Oui | Oui |
 | Profil de foule personnalisé | Shaders GLSL injectés | Programmes WGSL correspondants requis |
-| Ciel avancé FSky, captures locales, résolution native et profilage METAL | Oui | Profil non porté |
+| Résolution native FSurface et budget de pixels | Oui | Oui avec FRenderWebGPU.create |
+| Ciel avancé FSky, captures locales et profilage METAL | Oui | Profil non porté |
+| Ombres photo de véhicule, PCSS et carte lointaine | Oui | Oui |
 
 La sélection automatique choisit WebGL2 lorsqu'un profil exige ces fonctions avancées. La perte de périphérique WebGPU réinstalle WebGL2 en conservant la session et les commandes. Le repli Canvas2D de METAL reste disponible. Cette version ne prétend pas offrir des fonctions absentes d'un backend.
+
+### Hôte exclusivement WebGPU depuis 0.3.28
+
+Charger `render-shared.js`, `webgpu-shaders.js` et `webgpu-renderer.js`. Le premier module fournit `FRender.forme`, `FRender.mesh`, les matériaux et les données de visibilité consommées par le moteur. Il se régénère hors ligne avec `python3 tools/build-render-shared.py`. Ajouter `surface.js` pour le calcul de résolution native, puis appeler `await FRenderWebGPU.create(canvas, options)`.
+
+Pour un rétroviseur, passer `{sharedGpu: principal.gpu}` au second moteur. Chaque moteur possède ses tampons, son atlas et ses cibles. Détruire les vues puis le moteur propriétaire. `moteur.createPresentation(canvasDestination)` renvoie une surface qui copie la texture courante avec `present()` et se libère avec `dispose()`.
+
+L’option `cameraRelativeOverlay` conserve la précision des pièces proches sur les longs parcours. Avec `ombresPhoto`, le moteur consomme `fx.contacts`, `fx.ombreProche` et `fx.penombre`. `precalculerOmbre(demande)` dessine les silhouettes statiques dans une carte de profondeur. Le reçu indique la résolution, les octets et les instances dessinées. Le soleil, la géométrie des lots et la préparation de session déterminent sa validité.
 
 ## Atelier
 
