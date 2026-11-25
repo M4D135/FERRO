@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.33",
+  "version": "0.3.34",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -205,8 +205,8 @@
       "id": "webgpu",
       "path": "src/ferro/webgpu-renderer.js",
       "packagePath": "modules/webgpu-renderer.js",
-      "bytes": 82001,
-      "sha256": "372c28a0829b0e2990e14caf32bd4379c864d7783ee0aa306087a837e069284c"
+      "bytes": 83345,
+      "sha256": "a23776a4f20da606b6c103fd9fad65d1ed17a16f724915690139dafc088440e1"
     },
     {
       "id": "backends",
@@ -423,31 +423,31 @@
       "path": "src/ferro/engine.js",
       "packagePath": "modules/engine.js",
       "bytes": 2025,
-      "sha256": "bf8cb3e1e1bade027bc10a843c1e61d1cb930350cbcab092990b546ba447f631"
+      "sha256": "a218ab66f012547550c6c4278f881ba1562d9dbdfe9165d23877bc90b7a9946d"
     },
     {
       "id": "ferro-runtime.js",
       "packagePath": "ferro-runtime.js",
-      "bytes": 13797632,
-      "sha256": "d833364d37a9a888222808781c95d9d64f42108b692aeb70256d8bd6b5ec6ee7"
+      "bytes": 13798976,
+      "sha256": "bb31272f9bf5752878eb19b143e9a79966459a90f30736c68f36479c815ea635"
     },
     {
       "id": "ferro-music.js",
       "packagePath": "ferro-music.js",
       "bytes": 72066,
-      "sha256": "e1c200a47e00e65d5e59930cd5a590a31b245b32aae57baf147df58e38990ade"
+      "sha256": "8ed183318a25b821b1d24e1860f301eb2887c9646480c267919dd112338fd0a8"
     },
     {
       "id": "ferro-simulation.js",
       "packagePath": "ferro-simulation.js",
       "bytes": 65457,
-      "sha256": "1707bf6316b337ca1a72bebc11ece1ae263370d35727fd158625f67609a67d80"
+      "sha256": "91829c97200b04ae21bf497ecb0a135d39a1e05e905085e159fe52bd1b12717b"
     },
     {
       "id": "ferro-render-extras.js",
       "packagePath": "ferro-render-extras.js",
       "bytes": 40654,
-      "sha256": "d95964479c82630a8d06b356c7cc61733687a6e05d8bd10a19b63746710a4fcd"
+      "sha256": "319bf9ed3655efa7eca2266610b5b87d50fc76a41843bc3e2c8f3d2dab1e9b70"
     },
     {
       "id": "check-ferro-lock.py",

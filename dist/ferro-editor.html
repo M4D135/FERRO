@@ -7,7 +7,7 @@
 nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;border:1px solid #354448;border-radius:5px;white-space:nowrap}nav>a:hover{background:#26373b}
 </style></head>
 <body>
-<header><a class="brand" href="./" aria-label="FERRO, atelier procédural"><span class="mark">F</span> FERRO <small>ATELIER / 01</small></a><div class="project"><span class="dot"></span><input id="scene-name" aria-label="Nom de la scène" maxlength="100"><span id="save-state">Local</span></div><nav><a data-ferro-download href="FERRO-0.3.33.zip" download title="Télécharger le moteur de référence">Moteur <span data-ferro-version>0.3.33</span> ↓</a><button id="open">Ouvrir</button><button id="save">Enregistrer JSON</button><button class="primary" id="export">Exporter JS ↗</button></nav></header>
+<header><a class="brand" href="./" aria-label="FERRO, atelier procédural"><span class="mark">F</span> FERRO <small>ATELIER / 01</small></a><div class="project"><span class="dot"></span><input id="scene-name" aria-label="Nom de la scène" maxlength="100"><span id="save-state">Local</span></div><nav><a data-ferro-download href="FERRO-0.3.34.zip" download title="Télécharger le moteur de référence">Moteur <span data-ferro-version>0.3.34</span> ↓</a><button id="open">Ouvrir</button><button id="save">Enregistrer JSON</button><button class="primary" id="export">Exporter JS ↗</button></nav></header>
 <div class="toolbar"><div><button id="undo" title="Annuler · Ctrl/Cmd Z">↶</button><button id="redo" title="Refaire · Ctrl/Cmd Maj Z">↷</button><span class="divider"></span><button id="select-tool" class="active">↖ Sélection</button><button id="move-tool">✥ Déplacer</button></div><div><button id="focus" title="Cadrer la sélection · F">⌖ Cadrer</button><button id="overview">Vue d’ensemble</button><button id="visit">▷ Visite libre</button></div></div>
 <main>
 <aside class="library"><div class="panel-title">SCÈNE <span id="node-count"></span></div><div class="add"><label for="shape">Ajouter une forme</label><div><select id="shape"><option value="box">Cube</option><option value="bevel">Cube biseauté</option><option value="cylinder">Cylindre</option><option value="sphere">Sphère</option><option value="wedge">Rampe</option><option value="ring">Anneau</option><option value="octa">Octaèdre</option></select><button id="add" aria-label="Ajouter la forme">＋</button></div></div><div id="tree" role="list" aria-label="Opérations de la scène"></div><div class="library-bottom"><button id="repeat">⠿ Répéter</button><button id="duplicate">Dupliquer</button><button id="delete">Supprimer</button><button id="new-scene">Scène vide</button></div></aside>
@@ -15,7 +15,7 @@ nav>a{color:var(--text,#ddd);font:inherit;text-decoration:none;padding:8px 12px;
 <aside class="inspector"><div class="panel-title">PROPRIÉTÉS <span id="selection-kind">—</span></div><div id="properties"></div><div class="material-section"><div class="panel-title">MATÉRIAU <button id="material-new" title="Créer un matériau indépendant">＋</button></div><div id="material-properties"></div></div></aside>
 <section class="recipe-panel"><div class="recipe-top"><div><span class="eyebrow">RECETTE PROCÉDURALE</span><span class="tag">v1</span></div><label>Graine <input id="seed" type="number" min="0" max="4294967295" step="1"></label><div class="stats"><span><b id="instance-count">0</b> instances</span><span><b id="compile-ms">0</b> ms génération</span><span><b id="fps">—</b> fps</span></div></div><div id="pipeline" aria-label="Résumé de la procédure"></div><div class="recipe-footer"><span>Géométrie et matières calculées · Aucune image ou maillage importé</span><button id="demo">Recharger l’étude portuaire</button></div></section>
 </main>
-<footer><span id="status" role="status" aria-live="polite">Chargement de l’atelier…</span><span>FERRO <span data-ferro-version>0.3.33</span> · MOTEUR DE RÉFÉRENCE · ATELIER 0.1</span></footer>
+<footer><span id="status" role="status" aria-live="polite">Chargement de l’atelier…</span><span>FERRO <span data-ferro-version>0.3.34</span> · MOTEUR DE RÉFÉRENCE · ATELIER 0.1</span></footer>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script>globalThis.RADE={};</script><script>
 /* BITUME : backend WebGL2 FERRO repris du snapshot EMPRISE du 16/11/2026.
@@ -5050,6 +5050,9 @@ function uniformWriter(target, fields){
 }
 // Les scopes de validation sont empilés sur le GPUDevice, y compris entre deux moteurs.
 const initializing=new WeakMap(), lossObservers=new WeakMap();
+// Only hosts opting in promise that the list, material attributes and source
+// arrays remain immutable. Visibility and projection still belong to each view.
+const terrainDevices=new WeakMap();
 function observeLoss(device,callback){
  let state=lossObservers.get(device);
  if(!state){
@@ -5207,20 +5210,42 @@ async function create(canvas,options={}){
  // changed by updateShape stays expanded even when indexing is re-enabled.
  function setPrimitiveIndexing(enabled){enabled=enabled===true;if(disposed||stats.contextLost||enabled===stats.primitiveIndexing)return stats.primitiveIndexing;const base=enabled?primitiveIndexing.indices:source.indices;device.queue.writeBuffer(ibo,0,registeredIndexing?groundIndex.select(base):base);stats.primitiveIndexing=enabled;return enabled;}
  const terrainConstants=[];
- function terrainConstant(tint){
-  if(!terrainConstants[tint])terrainConstants[tint]=buffer(new Float32Array([1,1,1,0,0,0,0,tint?98:66,0,0,0,1]),GPUBufferUsage.VERTEX,'FERRO terrain constants');
-  return terrainConstants[tint];
+ function terrainConstant(tint,constants,allocate){
+  if(!constants[tint])constants[tint]=allocate(new Float32Array([1,1,1,0,0,0,0,tint?98:66,0,0,0,1]),GPUBufferUsage.VERTEX,'FERRO terrain constants');
+  return constants[tint];
+ }
+ let terrainLease=null;
+ function releaseTerrain(){
+  if(terrainLease){
+   const t=terrainLease;terrainLease=null;
+   if(--t.views===0){t.cache.delete(t.list);for(const b of t.owned)b.destroy();}
+  }else for(const n of nappes){freeBuffer(n.vertex);freeBuffer(n.instance);freeBuffer(n.index);}
+  nappes=[];
  }
  function setNappes(list,options){
-  for(const n of nappes){freeBuffer(n.vertex);freeBuffer(n.instance);freeBuffer(n.index);}
-  nappes=[];let triangles=0;
+  releaseTerrain();let triangles=0;
+  stats.nappeSharedBytes=0;
+  const share=options?.immutable===true && Array.isArray(list);
+  if(share){
+   let cache=terrainDevices.get(device);if(!cache){cache=new WeakMap();terrainDevices.set(device,cache);}
+   const t=cache.get(list);
+   if(t){terrainLease=t;t.views++;nappes=t.nappes;terrainView.reset(nappes,options?.staticBounds===true);stats.nappeTriangles=t.triangles;stats.nappeSharedBytes=t.bytes;return;}
+   terrainLease={cache,list,views:1,owned:[],bytes:0,nappes,triangles:0};
+  }
+  const allocate=(data,usage,label)=>{
+   const b=buffer(data,usage,label);
+   if(share){terrainLease.owned.push(b);terrainLease.bytes+=align(data.byteLength);buffers.delete(b);}
+   return b;
+  };
+  const constants=share?[]:terrainConstants;
+  try{
   for(const n of list||[]){
    if(!n?.sommets||!n.indices?.length)continue;
    const data=n.sommets,count=data.length/13,rigid=S.rigidTerrainVertices(data),smooth=n.vertexTint==='smooth';
    const vertices=new Float32Array(count*(rigid?10:6));
    let instance=null,constant=null;
    if(rigid){
-    S.writeRigidTerrain(vertices,0,data);constant=terrainConstant(smooth?1:0);
+    S.writeRigidTerrain(vertices,0,data);constant=terrainConstant(smooth?1:0,constants,allocate);
    }else{
     const instances=new Float32Array(count*16);
     for(let i=0;i<count;i++){
@@ -5231,13 +5256,15 @@ async function create(canvas,options={}){
      instances[row+11]=smooth?34:2;
      instances[row+12]=data[src+10];instances[row+13]=data[src+11];instances[row+14]=data[src+12];instances[row+15]=1;
     }
-    instance=buffer(instances,GPUBufferUsage.VERTEX,'FERRO terrain materials');
+    instance=allocate(instances,GPUBufferUsage.VERTEX,'FERRO terrain materials');
    }
    const index=n.indices instanceof Uint32Array?n.indices:new Uint32Array(n.indices);
-   nappes.push({...n,rigid,vertex:buffer(vertices,GPUBufferUsage.VERTEX,'FERRO terrain vertices'),constant,instance,index:buffer(index,GPUBufferUsage.INDEX,'FERRO terrain indices')});
+   nappes.push({...n,rigid,vertex:allocate(vertices,GPUBufferUsage.VERTEX,'FERRO terrain vertices'),constant,instance,index:allocate(index,GPUBufferUsage.INDEX,'FERRO terrain indices')});
    triangles+=index.length/3;
   }
   terrainView.reset(nappes,options?.staticBounds===true);stats.nappeTriangles=triangles;
+  if(share){terrainLease.triangles=triangles;terrainLease.cache.set(list,terrainLease);}
+  }catch(e){releaseTerrain();terrainView.reset();throw e;}
  }
  // The spatial index uses the source bounds. Buffers, plans and their lifetime belong to this device.
  let lotSlots=[],lotInputSlots=[],progressiveLots=false,lotCursor=0,lotEnvironment=null;
@@ -5764,7 +5791,7 @@ async function create(canvas,options={}){
   };
   presentations.set(target,presentation);return presentation;
  }
- function dispose(){if(disposed)return;disposed=true;for(const surface of presentations.values())surface.dispose();profiling=false;nativeSurface?.dispose();localWind.reset();terrainView.reset();nappes=[];releaseLots();try{context.unconfigure();}catch{}for(const b of buffers)b.destroy();for(const t of textures)t.destroy();buffers.clear();textures.clear();timing?.query.destroy();bindings.clear();pipelines.clear();copyPipelines.clear();chunks.clear();programs.clear();releaseDevice();}
+ function dispose(){if(disposed)return;disposed=true;for(const surface of presentations.values())surface.dispose();profiling=false;nativeSurface?.dispose();localWind.reset();terrainView.reset();releaseTerrain();releaseLots();try{context.unconfigure();}catch{}for(const b of buffers)b.destroy();for(const t of textures)t.destroy();buffers.clear();textures.clear();timing?.query.destroy();bindings.clear();pipelines.clear();copyPipelines.clear();chunks.clear();programs.clear();releaseDevice();}
  initializeCleanup=dispose;
  // Resolve expensive shader/pipeline compilation before the title screen or a
  // measured gameplay frame. Validation errors fail creation and permit fallback.
