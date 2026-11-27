@@ -126,6 +126,18 @@ const REFERENCE_0327={
   'divers': { shaders:'d46471668bb0e1444fb05f4e2535e54310fbeb6dac40add05d8907fe2d2875e4',
     appels:'46f7d898bc72075883d8314d7055026b7149ad7f2e349b419acfc0bad8655ffe', foule:'48ace7bfa4510a5fcdf3217682da546e80ef69ea75d88b745999dd90336df61d' },
 };
+// 0.3.35 adds opt-in foveated shading (uFovea, neutral at zero), uniform-guarded torch/muzzle lobes,
+// and 18-step exponential SSR raycast. All 16 GL and host-crowd call traces remain bit-identical to 0.3.27.
+const SHADERS_FOVEA_0335={
+  'bitume':'36f2274297020077be5678ba031faca9089466a74984911e5b16c9c0e0628077',
+  'defaut':'36f2274297020077be5678ba031faca9089466a74984911e5b16c9c0e0628077',
+  'emprise':'872d050e4a9f18411e110fbf481898eb09a43ca4e783dc3d07732d2b08bf5466',
+  'point-de-rupture':'8ad6db6f95a8d6e0c3dc85db3e2d8d2ffb31751e75446aaea43fe1a6505789cb',
+  'metal':'1fadba286b8191b84412617c07131856495b25886b175d125c86762afc27418e',
+  'composition':'b6fea9ba796e77ca64b8c21c11ebb1a2663b4223938e629262ca86409b830983',
+  'reflets-scene':'21b8abde2acc9d288c2bdb9eef1c8b118c4d9fd7543e02bde2f21df013be40e4',
+  'divers':'36f2274297020077be5678ba031faca9089466a74984911e5b16c9c0e0628077',
+};
 
 
 function fixture(source,options={}){
@@ -272,9 +284,10 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
   assert.deepEqual(Object.keys(SHADERS_OPACITY_0316),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(SHADERS_TERRAIN_0317),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(REFERENCE_0327),CREATIONS.map(c=>c[0]));
+  assert.deepEqual(Object.keys(SHADERS_FOVEA_0335),CREATIONS.map(c=>c[0]));
   for(const [nom,creation,modules] of CREATIONS){
     const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
-    assert.equal(sans.shaders,REFERENCE_0327[nom].shaders,nom+' : sources des shaders SSR, sol 25, matières 28/29 et couverture opaque');
+    assert.equal(sans.shaders,SHADERS_FOVEA_0335[nom],nom+' : sources des shaders SSR exponentiel, uFovea, sol 25, matières 28/29 et couverture opaque');
     assert.equal(sans.appels,REFERENCE_0327[nom].appels,nom+' : appels GL');
     assert.equal(avec.shaders,sans.shaders,nom+' : nouveaux champs ignorés (shaders)');
     assert.equal(avec.appels,sans.appels,nom+' : nouveaux champs ignorés (appels GL)');
