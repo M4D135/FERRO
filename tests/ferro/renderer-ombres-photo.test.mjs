@@ -138,6 +138,18 @@ const SHADERS_FOVEA_0335={
   'reflets-scene':'21b8abde2acc9d288c2bdb9eef1c8b118c4d9fd7543e02bde2f21df013be40e4',
   'divers':'36f2274297020077be5678ba031faca9089466a74984911e5b16c9c0e0628077',
 };
+// 0.3.36 refines opt-in fineLeather (28) pebble relief and wovenFabric (29) Nomex twill + wet/photo sheen.
+// Materials 0..27 and all 16 GL and host-crowd call traces remain bit-identical.
+const SHADERS_UPHOLSTERY_0336={
+  'bitume':'f6455b6a6b3bca7273714e029b431077863a16b1aa69dd401769ffde89c9a04f',
+  'defaut':'f6455b6a6b3bca7273714e029b431077863a16b1aa69dd401769ffde89c9a04f',
+  'emprise':'32861533d072e79237f2fdda38e810ebcb802d8934c58eaa9e52e1f1fb6540ab',
+  'point-de-rupture':'f0cfe7cc236d200daa3f2f9fdd53a3a88b9e38e7833d30dca1e1dc6896bc3296',
+  'metal':'2615383fb8139cfb496ddd88c470085b5bf2746d2b804156fc874a4f279c7587',
+  'composition':'fff5cefa9c438d9ab23004ab47db06fd8e66a62f5385ffb9093da8f6192e5421',
+  'reflets-scene':'6031bb30c8e3f0ae0d8c39ed2b74b2814a87b81ebfcce83ca5664538993ca741',
+  'divers':'f6455b6a6b3bca7273714e029b431077863a16b1aa69dd401769ffde89c9a04f',
+};
 
 
 function fixture(source,options={}){
@@ -285,9 +297,10 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
   assert.deepEqual(Object.keys(SHADERS_TERRAIN_0317),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(REFERENCE_0327),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(SHADERS_FOVEA_0335),CREATIONS.map(c=>c[0]));
+  assert.deepEqual(Object.keys(SHADERS_UPHOLSTERY_0336),CREATIONS.map(c=>c[0]));
   for(const [nom,creation,modules] of CREATIONS){
     const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
-    assert.equal(sans.shaders,SHADERS_FOVEA_0335[nom],nom+' : sources des shaders SSR exponentiel, uFovea, sol 25, matières 28/29 et couverture opaque');
+    assert.equal(sans.shaders,SHADERS_UPHOLSTERY_0336[nom],nom+' : sources des shaders SSR exponentiel, uFovea, sol 25, matières 28/29 et couverture opaque');
     assert.equal(sans.appels,REFERENCE_0327[nom].appels,nom+' : appels GL');
     assert.equal(avec.shaders,sans.shaders,nom+' : nouveaux champs ignorés (shaders)');
     assert.equal(avec.appels,sans.appels,nom+' : nouveaux champs ignorés (appels GL)');
