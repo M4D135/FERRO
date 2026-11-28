@@ -92,14 +92,46 @@ def mask_variants(name,fragment):
  m=main[0];masked=core[:m.start()]+MASK_PROLOGUE+core[m.start():m.end()]+'\n  ferroMaskPrologue();'+core[m.end():]
  return opaque,masked
 
+# LOT 0.3 of FERRO 0.4 (0.3.39): the WebGPU scene is linear HDR. Scene programs write radiance; the native
+# post.wgsl applies exposure, tonemap, display encoding, vignette, hurt, wave and brightness once per displayed
+# pixel. Each edit must match exactly once in the comment-free GLSL. WebGL2 keeps the original display pipeline.
+WORLD_LINEAR=(('color=color/(color+vec3(.76));',''),('color=pow(max(color,vec3(0.)),vec3(.4545));',''),
+ # The fog-of-war veil darkened display values by .42; .42^2.2 = .148 is the same darkening in linear radiance.
+ ('color=mix(color,mix(color,dull,.6)*.42,uVoileForce*(1.-seen));','color=mix(color,mix(color,dull,.6)*.148,uVoileForce*(1.-seen));'),
+ ('vec2 screen=gl_FragCoord.xy/uResolution;',''),
+ ('float vignette=pow(max(0.,16.*screen.x*screen.y*(1.-screen.x)*(1.-screen.y)),.13);',''),
+ ('color*=mix(.59,1.,vignette);',''),('float hurt=uEffects.z*(1.-vignette*.65);',''),
+ ('color=mix(color,vec3(.64,.035,.015),clamp(hurt*.68,0.,.6));',''),('float waveRadius=(1.-clamp(uEffects.w,0.,1.))*.8;',''),
+ ('float wave=exp(-abs(length((screen-.5)*vec2(uResolution.x/uResolution.y,1.))-waveRadius)*85.)*uEffects.w;',''),
+ ('color+=vec3(.03,.27,.23)*wave;',''))
+SKY_LINEAR=(('color=color/(color+vec3(.76));color=pow(max(color,vec3(0.)),vec3(.4545));',''),
+ ('float vignette=pow(max(0.,16.*vUV.x*vUV.y*(1.-vUV.x)*(1.-vUV.y)),.13);',''),
+ ('fragColor=vec4(color*mix(.76,1.,vignette),0.);','fragColor=vec4(color,0.);'))
+LINEAR_EDITS={'world':WORLD_LINEAR,'worldPhoto':WORLD_LINEAR,'sky':SKY_LINEAR}
+def linear_output(name,fragment):
+ for target,replacement in LINEAR_EDITS[name]:fragment=exact(fragment,target,replacement)
+ if re.search(r'\.4545\b',fragment):raise ValueError(name+' : courbe d’affichage restante')
+ return fragment
+# Crowd programs are host profiles preserved from earlier generations, not regenerated from this renderer. Their
+# shared PDR epilogue (pdrFinir) is ported once to linear output: fog stays, the display curve and the vignette go.
+CROWD_LINEAR={'crowd','crowdPoint'}
+CROWD_CURVE=re.compile(r'couleur_2 = pow\(max\(\((_e\d+) / \((_e\d+) \+ vec3\(0\.76f\)\)\), vec3\(0f\)\), vec3\(0\.4545f\)\);')
+CROWD_VIGNETTE=re.compile(r'return \((_e\d+) \* mix\(_e\d+\.x, 1f, pow\(max\(0f, \(\(\(\(16f \* _e\d+\.x\) \* _e\d+\.y\) \* \(1f - _e\d+\.x\)\) \* \(1f - _e\d+\.y\)\)\), 0\.13f\)\)\);')
+def linear_crowd(name,program):
+ code=program['fragment']
+ if program.get('output')!='linear':
+  code,curves=CROWD_CURVE.subn(r'couleur_2 = \1;',code);code,vignettes=CROWD_VIGNETTE.subn(r'return \1;',code)
+  if curves!=1 or vignettes!=1:raise ValueError(f'{name} : épilogue PDR attendu une fois ({curves}, {vignettes})')
+  path=WORK/(name+'.linear.frag.wgsl');path.write_text(code)
+  r=subprocess.run([str(COMPILER),'wgsl',str(path),str(path.with_suffix('.validated.wgsl'))],capture_output=True,text=True)
+  if r.returncode:raise RuntimeError(f'{name} linear WGSL\n'+r.stdout+r.stderr)
+  program['fragment']=code;program['output']='linear'
+ if '0.4545f' in code or CROWD_VIGNETTE.search(code):raise ValueError(name+' : sortie non linéaire')
+ return program
+
 def compile_pair(name,pair):
  srcs={k:strip_comments(pair[k]) for k in ('vertex','fragment')}
- if name in ('world','worldPhoto'):srcs['fragment']=srcs['fragment'].replace('color*=mix(.59,1.,vignette);','color*=mix(uVignette,1.,vignette);')+'\nuniform float uVignette;\n'
- if name=='post':srcs['fragment']=srcs['fragment'].replace('smoothstep(.56,.86,max(max(c.r,c.g),c.b))','smoothstep(uBloomThreshold.x,uBloomThreshold.y,max(max(c.r,c.g),c.b))')+'\nuniform vec2 uBloomThreshold;\n'
- if name=='post':
-  f=srcs['fragment'].replace('void main(){','void main(){\n    if(uPass==3){fragColor=vec4(texture(uScene,vUV).rgb*uBrightness,1.);return;}')
-  f=f.replace('fragColor=vec4(c,1.);','fragColor=vec4(uPass==2?c*uBrightness:c,1.);')
-  srcs['fragment']=f+'\nuniform float uBrightness;\n'
+ if name in LINEAR_EDITS:srcs['fragment']=linear_output(name,srcs['fragment'])
  if name in ('crowd','crowdPoint'):
   srcs['fragment']=re.sub(r'mix\(\.(?:59|9|9000),1\.,pow',r'mix(uVignette,1.,pow',srcs['fragment'])+'\nuniform float uVignette;\n'
  # Relative cockpit vertices project in camera space but all material inputs stay in world space.
@@ -138,6 +170,7 @@ def compile_pair(name,pair):
    if (stage=='vertex' and m['way']=='out') or (stage!='vertex' and m['way']=='in'):
     if m['name'] not in varyings:varyings[m['name']]=len(varyings)
  out={'uniforms':uniforms,'textures':textures,'entryPoint':'main','sourceSha256':hashlib.sha256((pair['vertex']+pair['fragment']).encode()).hexdigest()}
+ if name in LINEAR_EDITS:out['output']='linear'
  if name in MASK_VARIANTS:out['fragment']=None
  for stage,src in srcs.items():
   src=UNIFORM.sub('',src);src=re.sub(r'#version[^\n]*','',src);src=re.sub(r'precision\s+\w+\s+\w+\s*;','',src)
@@ -220,7 +253,7 @@ def compile_pair(name,pair):
 # of vec4f / mat4x4f / array<vec4f, N> fields, each annotated `// @uniform <name> <type>` with the logical type the
 # JavaScript writer expects. Textures are `// @texture <name> <dimension> <sampleType> <samplerType>` annotations on
 # the `<name>_texture` declaration; the sampler follows at the next binding.
-NATIVE={'fx':'src/ferro/wgsl/fx.wgsl'}
+NATIVE={'fx':'src/ferro/wgsl/fx.wgsl','post':'src/ferro/wgsl/post.wgsl'}
 FIELD=re.compile(r'^\s*(\w+)\s*:\s*(mat4x4f|vec4f|array<vec4f,\s*(\d+)>)\s*,\s*//\s*@uniform\s+(\w+)\s+(\w+)')
 TEXTURE=re.compile(r'@binding\((\d+)\)\s*var\s+(\w+)_texture\s*:[^;]*;\s*//\s*@texture\s+(\w+)\s+([\w-]+)\s+([\w-]+)\s+([\w-]+)')
 def compile_native(name,path):
@@ -239,7 +272,10 @@ def compile_native(name,path):
  work=WORK/(name+'.native.wgsl');work.write_text(code)
  r=subprocess.run([str(COMPILER),'wgsl-strict',str(work),str(work.with_suffix('.validated.wgsl'))],capture_output=True,text=True)
  if r.returncode:raise RuntimeError(f'{name} native WGSL\n'+r.stdout+r.stderr)
- return {'uniforms':{'byteLength':max(16,offset),'fields':fields},'textures':textures,'entryPoint':'main','vertexEntryPoint':'vs','fragmentEntryPoint':'fs','source':'native','sourcePath':path,'sourceSha256':hashlib.sha256(code.encode()).hexdigest(),'vertex':code,'fragment':code}
+ out={'uniforms':{'byteLength':max(16,offset),'fields':fields},'textures':textures,'entryPoint':'main','vertexEntryPoint':'vs','fragmentEntryPoint':'fs','source':'native','sourcePath':path,'sourceSha256':hashlib.sha256(code.encode()).hexdigest(),'vertex':code,'fragment':code}
+ # fx writes linear radiance into the scene; post is the only program that writes display values.
+ out['output']='display' if name=='post' else 'linear'
+ return out
 
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--only');args=parser.parse_args()
@@ -263,6 +299,8 @@ def main():
  for name,path in NATIVE.items():
   if args.only and name not in args.only.split(','):continue
   output[name]=compile_native(name,path);print(name,'native',output[name]['uniforms']['byteLength'],len(output[name]['vertex']),flush=True)
+ for name in CROWD_LINEAR:
+  if name in output:output[name]=linear_crowd(name,output[name])
  data={'generator':'FERRO WGSL natif + GLSL→WGSL / Naga 30.0.1','programs':output}
  target=ROOT/'src/ferro/webgpu-shaders.js';target.write_text('/* Generated offline from the original procedural FERRO shaders. Regenerate: python3 tools/webgpu-shaders.py */\nglobalThis.FRenderWebGPUShaders='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n')
  (WORK/'manifest.json').write_text(json.dumps({k:{a:b for a,b in v.items() if a not in ('vertex','fragment')} for k,v in output.items()},indent=2)+'\n')

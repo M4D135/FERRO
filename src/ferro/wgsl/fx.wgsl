@@ -103,9 +103,9 @@ fn fxNoise(p : vec3f) -> f32 {
     + .12 * sin(p.z * 7.1 + p.x * 4.3);
 }
 
-// Sortie de la scène : FERRO 0.3.37 garde la courbe d'affichage du nuanceur du monde.
+// Sortie de la scène : depuis 0.3.39, radiance linéaire, mélangée à la scène HDR avant le tonemap unique de post.wgsl.
 fn sceneOutput(c : vec3f) -> vec3f {
-  return pow(max(c / (c + vec3f(.76)), vec3f(0.)), vec3f(.4545));
+  return max(c, vec3f(0.));
 }
 
 @fragment fn fs(v : Varyings) -> @location(0) vec4f {

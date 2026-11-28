@@ -9,6 +9,12 @@ const RIGID_TERRAIN=[{arrayStride:40,attributes:[{shaderLocation:0,offset:0,form
  {arrayStride:48,stepMode:'instance',attributes:[{shaderLocation:3,offset:0,format:'float32x4'},{shaderLocation:4,offset:16,format:'float32x4'},{shaderLocation:5,offset:32,format:'float32x4'}]}];
 const FULLSCREEN=`struct V { @builtin(position) p:vec4f, @location(0) uv:vec2f }; @vertex fn vs(@builtin(vertex_index) i:u32)->V { let p=vec2f(f32((i<<1u)&2u),f32(i&2u)); var o:V;o.p=vec4f(p*2.-1.,0.,1.);o.uv=vec2f(p.x,1.-p.y);return o; }`;
 const COPY=FULLSCREEN+`@group(0) @binding(0) var t:texture_2d<f32>;@group(0) @binding(1) var s:sampler;@fragment fn fs(v:V)->@location(0) vec4f{return textureSample(t,s,v.uv);}`;
+// LOT 0.3 (0.3.39) : tonemaps de post.wgsl et exposition qui rend au gris moyen (0,18) sa valeur affichée de 0.3.38
+// (0,4718). Le halo additionne quatre niveaux Dual-Kawase ; sa force est divisée par leur nombre.
+const TONEMAPS=Object.freeze({ferro:0,agx:1,aces:2}),TONE_EXPOSURE=Object.freeze({ferro:1,agx:.870119,aces:1.532848}),BLOOM_LEVELS=4;
+// Fond de la scène (intérieurs, vide) : la couleur affichée de 0.3.38 (0,035 ; 0,06 ; 0,073) ramenée en radiance par l'inverse de
+// la courbe historique ; le tonemap ferro la redonne au centre de l'image, AgX et ACES l'assombrissent comme tout noir profond.
+const CLEAR_LINEAR=Object.freeze([...[.035,.06,.073].map(d=>{const x=Math.pow(d,2.2);return .76*x/(1-x);}),1]);
 const RESOLVE_DEPTH=`@group(0) @binding(0) var t:texture_depth_multisampled_2d;@vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{let p=vec2f(f32((i<<1u)&2u),f32(i&2u));return vec4f(p*2.-1.,0.,1.);}@fragment fn fs(@builtin(position) p:vec4f)->@builtin(frag_depth) f32{let q=vec2i(p.xy);return min(min(textureLoad(t,q,0),textureLoad(t,q,1)),min(textureLoad(t,q,2),textureLoad(t,q,3)));}`;
 // The shader manifest specifies every std140 offset; arrays and integers never
 // rely on JavaScript object order or WGSL's implicit padding.
@@ -74,7 +80,7 @@ async function create(canvas,options={}){
  if(shared&&(!shared.device||!shared.adapter))throw Error('FERRO WebGPU : périphérique partagé incomplet');
  const adapter=shared?shared.adapter:await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
  if(!adapter)throw Error('Aucun adaptateur WebGPU');
- const requested=['timestamp-query','float32-filterable'].filter(f=>adapter.features.has(f));
+ const requested=['timestamp-query','float32-filterable','rg11b10ufloat-renderable'].filter(f=>adapter.features.has(f));
  const device=shared?shared.device:await adapter.requestDevice({requiredFeatures:requested});
  const features=requested.filter(f=>device.features.has(f));
  const previous=initializing.get(device);let unlock;
@@ -87,8 +93,10 @@ async function create(canvas,options={}){
  if(lossObservers.get(device)?.info)throw Error('FERRO WebGPU : périphérique perdu');
  context=canvas.getContext('webgpu');if(!context)throw Error('Canvas WebGPU indisponible');
  device.pushErrorScope('validation');scope=true;
- const canvasFormat=navigator.gpu.getPreferredCanvasFormat(),format='rgba8unorm',depthFormat='depth32float',config=S.settings(options),source=S.geometry(),governor=S.resolutionGovernor();
- const stats={backend:'webgpu',webglVersion:0,webgpu:true,contextLost:false,deviceLost:false,drawCalls:0,maskedDrawCalls:0,triangles:0,instances:0,uploadBytes:0,errorEvents:[],gpuTimingAvailable:features.includes('timestamp-query'),creations:0};
+ // LOT 0.3 : la scène est une radiance linéaire HDR ; seul post.wgsl écrit des valeurs affichées. Les reflets d'écran lisent
+ // leur poids dans l'alpha de la scène : rgba16float avec reflets, sinon rg11b10ufloat (4 octets) quand le GPU sait y rendre.
+ const canvasFormat=navigator.gpu.getPreferredCanvasFormat(),config=S.settings(options),format=!config.reflections&&features.includes('rg11b10ufloat-renderable')?'rg11b10ufloat':'rgba16float',depthFormat='depth32float',source=S.geometry(),governor=S.resolutionGovernor();
+ const stats={backend:'webgpu',webglVersion:0,webgpu:true,contextLost:false,deviceLost:false,drawCalls:0,maskedDrawCalls:0,triangles:0,instances:0,uploadBytes:0,errorEvents:[],gpuTimingAvailable:features.includes('timestamp-query'),creations:0,sceneFormat:format,tonemap:config.tonemap,exposure:TONE_EXPOSURE[config.tonemap]*config.exposure,bloomLevels:0};
  let disposed=false,quality='auto',autoScale=1,runtimeMsaa=true,environment=null,world=[],lights=[],worldRevision=0,partitionState=null,worldIndex=S.spatialIndex([]),backgroundIndex=S.spatialIndex([]),chunks=new Map(),targets=null,shadowTarget=null,shadowLight=null,actorLightPlan=null;
  const buffers=new Set(),textures=new Set(),pipelines=new Map(),programs=new Map(),bindings=new Map(),samplers=new Map();
  initializeCleanup=()=>{disposed=true;try{context.unconfigure();}catch{}for(const b of buffers)b.destroy();for(const t of textures)t.destroy();buffers.clear();textures.clear();releaseDevice();};
@@ -101,7 +109,7 @@ async function create(canvas,options={}){
  const localWind=S.localWindState(),windFrame=localWind.frame,lotView=S.lotViewState(),colourRadii={horizontal:0,vertical:0},terrainView=S.terrainViewState(),vegetation=S.vegetationFrame(),vegetationState=vegetation.frame;
  const ordinary=[],overlay=[],particles=[],overlayParticles=[];
  let nappes=[],lots=[],lampCasters=[];const chunkCategories=new WeakMap(),chunkState={index:null,epoch:0};
- const gpu={device,adapter,context,format,canvasFormat,depthFormat,samples:config.msaa?4:1,generation:1,shadowView:null,config,vignette:config.vignette};
+ const gpu={device,adapter,context,format,canvasFormat,depthFormat,samples:config.msaa?4:1,generation:1,shadowView:null,config,vignette:config.vignette,lineaire:true};
  const onError=event=>{const message=event.error?.message||String(event.error);stats.errorEvents.push(message);if(stats.errorEvents.length>32)stats.errorEvents.shift();options.onError?.(event.error);};
  device.addEventListener('uncapturederror',onError);
  const stopLoss=observeLoss(device,info=>{stats.contextLost=stats.deviceLost=true;if(!disposed)options.onDeviceLost?.(info);});
@@ -121,7 +129,7 @@ async function create(canvas,options={}){
  stats.primitiveIndexing=!!primitiveIndexing;stats.primitiveIndexStats=primitiveIndexing?.stats||null;
  const groundIndex=S.groundCoverGeometry(source,primitiveIndexing?.indices||source.indices);stats.groundCoverIndex=groundIndex.stats;
  const vbo=buffer(source.vertices,GPUBufferUsage.VERTEX,'FERRO geometry'),ibo=buffer(groundIndex.indices,GPUBufferUsage.INDEX,'FERRO indices');
- const white=texture(1,1),whiteDepth=texture(1,1,depthFormat);device.queue.writeTexture({texture:white.texture},new Uint8Array([255,255,255,255]),{},[1,1]);
+ const white=texture(1,1,'rgba8unorm'),whiteDepth=texture(1,1,depthFormat);device.queue.writeTexture({texture:white.texture},new Uint8Array([255,255,255,255]),{},[1,1]);
  gpu.shadowView=whiteDepth.view;
  const clear=device.createCommandEncoder();clear.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:whiteDepth.view,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}}).end();device.queue.submit([clear.finish()]);
  const copyModule=device.createShaderModule({label:'FERRO texture copy/mipmap',code:COPY}),depthResolveModule=device.createShaderModule({label:'FERRO MSAA depth resolve',code:RESOLVE_DEPTH});
@@ -147,6 +155,15 @@ async function create(canvas,options={}){
   if(mesh||name==='sky')descriptor.depthStencil={format:depthFormat,depthWriteEnabled:mesh&&name!=='fx'&&!background,depthCompare:background||name==='sky'?'always':'less-equal',...(depth?{depthBias:2,depthBiasSlopeScale:1.1}:{})};
   const result=device.createRenderPipeline(descriptor);created(1);pipelines.set(key,result);return result;
  }
+ // Élargissement du halo : le niveau inférieur s'ajoute au niveau courant ; l'alpha (tuiles de reflet) est conservé.
+ let additivePost=null;
+ function postAdditive(){
+  if(!additivePost){const p=programs.get('post');additivePost=device.createRenderPipeline({label:'FERRO post additive '+format,layout:p.pipelineLayout,vertex:{module:p.vertex,entryPoint:p.descriptor.vertexEntryPoint||'main'},fragment:{module:p.fragment,entryPoint:p.descriptor.fragmentEntryPoint||'main',targets:[{format,blend:{color:{srcFactor:'one',dstFactor:'one',operation:'add'},alpha:{srcFactor:'zero',dstFactor:'one',operation:'add'}}}]},primitive:{topology:'triangle-list'}});created(1);}
+  return additivePost;
+ }
+ // Seuils historiques du halo (valeurs affichées) ramenés en radiance exposée par l'inverse exact de la courbe de 0.3.38.
+ const bloomKnee=config.bloom.map(d=>{const x=Math.pow(Math.min(d,.999),2.2);return .76*x/(1-x);});
+ function toneSettings(fx){const name=Object.hasOwn(TONEMAPS,fx.tonemap)?fx.tonemap:config.tonemap,user=Number.isFinite(fx.exposure)&&fx.exposure>0?Math.min(16,fx.exposure):config.exposure;return {name,index:TONEMAPS[name],exposure:TONE_EXPOSURE[name]*user};}
  function bind(name,slot,values,textureValues={}){
   if(name==='world'||name==='depth'){values.uWindStrength=vegetationState.strength;values.uGroundCoverEye=vegetationState.eye;values.uGroundCoverDensity=vegetationState.density;values.uGroundCoverRange=vegetationState.range;}
   const p=programs.get(name),d=p.descriptor,key=name+':'+slot;let b=bindings.get(key);
@@ -464,9 +481,10 @@ async function create(canvas,options={}){
   if(samples>1)targets.msaa??=texture(width,height,format,samples);
   if(overlay)targets.overlayDepth??=texture(width,height,depthFormat,samples);
   if(overlay&&reflections)targets.pre??=texture(width,height);
+  // Halo Dual-Kawase : 1/4 (préfiltre ; alpha = tuiles de reflet), 1/8, 1/16 et 1/32 de la résolution.
   if(bloom&&!targets.a){
-   const w=Math.ceil(width/4),h=Math.ceil(height/4);
-   targets.a=texture(w,h);targets.b=texture(w,h);
+   const level=d=>texture(Math.ceil(width/d),Math.ceil(height/d));
+   targets.a=level(4);targets.halo8=level(8);targets.halo16=level(16);targets.halo32=level(32);
   }
   if(reflections){
    targets.reflection??=texture(Math.ceil(width/2),Math.ceil(height/2));
@@ -657,7 +675,7 @@ async function create(canvas,options={}){
  function renderSurface(pass,surface,clip,origin,eye,weather,overlay,sceneCouleur=null){
   const count=surface.dessiner(pass,{vp:clip,origine:origin||null,oeil:eye,soleil:environment?.sunDirection||[.4,.8,.3],
    couleurSoleil:weather.sunColor,ciel:weather.skyTop,horizon:weather.skyBottom,ambiance:weather.ambient,
-   brouillard:weather.fog,densite:weather.fogDensity,format,depthFormat,samples:gpu.samples,largeur:canvas.width,hauteur:canvas.height,sceneCouleur},overlay);
+   brouillard:weather.fog,densite:weather.fogDensity,format,lineaire:true,depthFormat,samples:gpu.samples,largeur:canvas.width,hauteur:canvas.height,sceneCouleur},overlay);
   if(count){stats.drawCalls+=count.drawCalls||0;stats.triangles+=count.triangles||0;stats.instances+=count.instances||0;stats.fxInstances+=count.instances||0;}
  }
  function render(camera,dynamic,fx){
@@ -718,7 +736,7 @@ async function create(canvas,options={}){
   // Only SSR needs the world colour before the cockpit. Otherwise both passes share one attachment.
   const keepWorld=hasOverlay&&stats.reflections,sceneBeforeOverlay=keepWorld?targets.pre:targets.scene;
   const mainColor=targets.msaa?targets.msaa.view:sceneBeforeOverlay.view;
-  const pass=begin({label:'FERRO scene',colorAttachments:[{view:mainColor,...(targets.msaa&&(!hasOverlay||keepWorld)?{resolveTarget:sceneBeforeOverlay.view}:{}),loadOp:'clear',clearValue:[.035,.06,.073,1],storeOp:targets.msaa&&!hasOverlay?'discard':'store'}],depthStencilAttachment:{view:targets.depth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:stats.reflections?'store':'discard'}});
+  const pass=begin({label:'FERRO scene',colorAttachments:[{view:mainColor,...(targets.msaa&&(!hasOverlay||keepWorld)?{resolveTarget:sceneBeforeOverlay.view}:{}),loadOp:'clear',clearValue:CLEAR_LINEAR,storeOp:targets.msaa&&!hasOverlay?'discard':'store'}],depthStencilAttachment:{view:targets.depth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:stats.reflections?'store':'discard'}});
   if(environment){pass.setPipeline(pipeline('sky'));pass.setBindGroup(0,bind('sky','main',{uSkyRight:right,uSkyUp:up,uSkyForward:forward,uSkyTop:weather.skyTop,uSkyBottom:weather.skyBottom,uSkyFog:weather.fog,uSunDirection:environment.sunDirection,uSunColor:weather.sunColor,uSkyFov:[horizontal,1/f],uWeather:weather.values,uSkyMotion:[t,weather.wind],uCloudOffset:fx.cloudOffset||weather.cloudOffset,uSkyNight:environment.night}));pass.draw(3);stats.drawCalls++;}
   stats.backgroundWater=backgroundIndex.entries.length;stats.backgroundDrawCalls=0;
   if(backgroundIndex.entries.length){const before=stats.drawCalls;pass.setPipeline(pipeline('world',{background:true,masked:true}));pass.setBindGroup(0,mainUniforms);renderStatic(pass,backgroundIndex.entries,4);stats.backgroundDrawCalls=stats.drawCalls-before;}
@@ -750,25 +768,27 @@ async function create(canvas,options={}){
    overlayPass.end();
   }
   const output=context.getCurrentTexture().createView(),brightness=Number.isFinite(fx.brightness)?Math.max(.5,Math.min(2,fx.brightness)):1;
+  // LOT 0.3 : préfiltre, réflexions d'écran, réduction et élargissement Dual-Kawase, puis une composition unique vers le canvas.
+  const tone=toneSettings(fx);stats.tonemap=tone.name;stats.exposure=tone.exposure;stats.bloomLevels=stats.bloom?BLOOM_LEVELS:0;
+  const postPass=(view,slot,values,inputs,label,additive=false,last=false)=>{
+   const postPassEncoder=begin({label,colorAttachments:[{view,loadOp:additive?'load':'clear',clearValue:[0,0,0,1],storeOp:'store'}]},last);
+   postPassEncoder.setPipeline(additive?postAdditive():pipeline('post',{samples:1,target:last?canvasFormat:format}));
+   postPassEncoder.setBindGroup(0,bind('post',slot,values,inputs));postPassEncoder.draw(3);postPassEncoder.end();stats.drawCalls++;
+  };
   if(stats.bloom){
-   for(let stage=0;stage<3;stage++){
-    if(stage===1&&stats.reflections){
-     const reflectionPass=begin({label:'FERRO screen space reflections',colorAttachments:[{view:targets.reflection.view,loadOp:'clear',clearValue:[0,0,0,0],storeOp:'store'}]});
-     reflectionPass.setPipeline(pipeline('ssr',{samples:1}));
-     const mask=hasOverlay&&canvas.width%4===0&&canvas.height%4===0;
-     reflectionPass.setBindGroup(0,bind('ssr','main',{uProjection:[1/projection[0],1/projection[5],projection[10],projection[14]],uPixel:[1/canvas.width,1/canvas.height],uReceiverMask:mask?1:0,uFovea:foveaSsr},{uColor:sceneBeforeOverlay,uDepth:gpu.samples>1?targets.resolvedDepth:targets.depth,uReceiverTiles:targets.a}));
-     reflectionPass.draw(3);reflectionPass.end();stats.drawCalls++;
-    }
-    const target=stage===0?targets.a.view:stage===1?targets.b.view:output;
-    const postPass=begin({label:'FERRO bloom '+stage,colorAttachments:[{view:target,loadOp:'clear',clearValue:[0,0,0,1],storeOp:'store'}]},stage===2);
-    postPass.setPipeline(pipeline('post',{samples:1,target:stage===2?canvasFormat:format}));
-    postPass.setBindGroup(0,bind('post',stage,{uReflections:stats.reflections?1:0,uPass:stage,uBrightness:brightness,uTexel:stage===0?[1/canvas.width,1/canvas.height]:[1/targets.a.width,1/targets.a.height],uBloomThreshold:config.bloom},{uScene:targets.scene,uBloom:stage===1?targets.a:targets.b,uReflection:stats.reflections?targets.reflection:white}));
-    postPass.draw(3);postPass.end();stats.drawCalls++;
+   postPass(targets.a.view,'prefilter',{uPass:0,uTexel:[1/canvas.width,1/canvas.height],uBloomKnee:bloomKnee,uExposure:tone.exposure},{uScene:targets.scene},'FERRO bloom prefilter');
+   if(stats.reflections){
+    const reflectionPass=begin({label:'FERRO screen space reflections',colorAttachments:[{view:targets.reflection.view,loadOp:'clear',clearValue:[0,0,0,0],storeOp:'store'}]});
+    reflectionPass.setPipeline(pipeline('ssr',{samples:1}));
+    const mask=hasOverlay&&canvas.width%4===0&&canvas.height%4===0;
+    reflectionPass.setBindGroup(0,bind('ssr','main',{uProjection:[1/projection[0],1/projection[5],projection[10],projection[14]],uPixel:[1/canvas.width,1/canvas.height],uReceiverMask:mask?1:0,uFovea:foveaSsr},{uColor:sceneBeforeOverlay,uDepth:gpu.samples>1?targets.resolvedDepth:targets.depth,uReceiverTiles:targets.a}));
+    reflectionPass.draw(3);reflectionPass.end();stats.drawCalls++;
    }
+   const chain=[targets.a,targets.halo8,targets.halo16,targets.halo32];
+   for(let i=1;i<chain.length;i++)postPass(chain[i].view,'down'+i,{uPass:1,uTexel:[1/chain[i-1].width,1/chain[i-1].height]},{uBloom:chain[i-1]},'FERRO bloom down '+i);
+   for(let i=chain.length-1;i>0;i--)postPass(chain[i-1].view,'up'+i,{uPass:2,uTexel:[1/chain[i].width,1/chain[i].height]},{uBloom:chain[i]},'FERRO bloom up '+i,true);
   }
-  else{const copyPass=begin({label:'FERRO present',colorAttachments:[{view:output,loadOp:'clear',clearValue:[0,0,0,1],storeOp:'store'}]},true);if(brightness===1){copyPass.setPipeline(copyPipeline(canvasFormat));copyPass.setBindGroup(0,copyBind(targets.scene.view));}
-   else{copyPass.setPipeline(pipeline('post',{samples:1,target:canvasFormat}));copyPass.setBindGroup(0,bind('post','exposure',{uPass:3,uBrightness:brightness},{uScene:targets.scene}));}
-   copyPass.draw(3);copyPass.end();stats.drawCalls++;}
+  postPass(output,'composite',{uPass:3,uBloomTexel:stats.bloom?[1/targets.a.width,1/targets.a.height]:[0,0],uBloomStrength:stats.bloom?config.bloomStrength/BLOOM_LEVELS:0,uExposure:tone.exposure,uTonemap:tone.index,uReflections:stats.reflections?1:0,uVignette:config.vignette,uScreenEffects:[fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0)),brightness,config.dither?1:0],uResolution:[canvas.width,canvas.height]},{uScene:targets.scene,uBloom:stats.bloom?targets.a:white,uReflection:stats.reflections?targets.reflection:white},'FERRO present',false,true);
   finishTiming(encoder,timed);device.queue.submit([encoder.finish()]);readTiming(timed);evictIdleLots();stats.gpuBuffers=buffers.size;stats.gpuTextures=textures.size;stats.pipelineCount=pipelines.size;stats.uniformSlots=bindings.size;
  }
  function draw(camera,dynamic,fx){counting=true;try{render(camera,dynamic,fx);}finally{counting=false;}}
@@ -857,7 +877,7 @@ async function create(canvas,options={}){
  // Resolve expensive shader/pipeline compilation before the title screen or a
  // measured gameplay frame. Validation errors fail creation and permit fallback.
  for(const samples of config.msaa?[1,4]:[1]){pipeline('world',{samples});pipeline('world',{samples,masked:true});pipeline('world',{samples,background:true,masked:true});pipeline('world',{samples,overlay:true});pipeline('world',{samples,overlay:true,masked:true});pipeline('world',{samples,nappe:true});pipeline('world',{samples,nappe:true,masked:true});pipeline('world',{samples,nappe:'rigid'});pipeline('fx',{samples});pipeline('sky',{samples});}
- pipeline('depth',{samples:1});pipeline('depth',{samples:1,masked:true});pipeline('ssr',{samples:1});pipeline('post',{samples:1});pipeline('post',{samples:1,target:canvasFormat});copyPipeline(canvasFormat);
+ pipeline('depth',{samples:1});pipeline('depth',{samples:1,masked:true});pipeline('ssr',{samples:1});pipeline('post',{samples:1});postAdditive();pipeline('post',{samples:1,target:canvasFormat});
  resize();const validationPromise=device.popErrorScope();scope=false;const validation=await validationPromise;if(validation)throw Error('WebGPU initialization: '+validation.message);if(stats.deviceLost)throw Error('FERRO WebGPU : périphérique perdu');
  return {setEnvironment(value){environment=S.environmentInfo(value);},setWorld,updateWorld,draw,resize,dispose,createPresentation,stats,actorFilter,setNappes,setLots,preparerLot,updateShape,gpu,prewarm,retain,resetStats,setRenderScale:value=>nativeSurface?.setScale(value),setMaxPixels(value){runtimeMaxPixels=Number.isFinite(value)&&value>0?value:0;nativeSurface?.setMaxPixels?.(runtimeMaxPixels);return resize();},setBudgetTarget:value=>surfaceBudget?.setTarget(value),precalculerOmbre,...(primitiveIndexing?{setPrimitiveIndexing}:{}),setProfiling,getProfiling(){return {available:stats.gpuTimingAvailable,enabled:profiling,samples:timingSamples.slice(),dropped:timingDropped};}};
  }catch(error){if(scope)await device.popErrorScope().catch(()=>{});initializeCleanup();throw error;}

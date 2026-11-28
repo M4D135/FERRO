@@ -2993,8 +2993,13 @@
   function settings(options){
     const o=options||{},unit=(v,d)=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):d;
     const bloom=Array.isArray(o.bloomThreshold)?[unit(o.bloomThreshold[0],.56),unit(o.bloomThreshold[1],.86)]:[.56,.86];
+    // WebGPU 0.3.39 (LOT 0.3) : tonemap unique de post.wgsl (agx par défaut, aces, ou ferro = courbe de 0.3.38),
+    // exposition relative à son calibrage, force du halo linéaire et tramage de sortie. WebGL2 ne lit pas ces réglages.
+    const tonemap=['ferro','agx','aces'].includes(o.tonemap)?o.tonemap:'agx';
     return {reflections:o.reflections!==false,msaa:o.msaa===4, // BITUME : SSR optionnel ; aucune cible miroir par défaut.
-      shadowMapScale:o.shadowMapScale===2?2:1,vignette:unit(o.vignette,.59),bloom:bloom[1]>bloom[0]?bloom:[.56,.86]};
+      shadowMapScale:o.shadowMapScale===2?2:1,vignette:unit(o.vignette,.59),bloom:bloom[1]>bloom[0]?bloom:[.56,.86],
+      tonemap,exposure:Number.isFinite(o.exposure)&&o.exposure>0?Math.min(16,o.exposure):1,
+      bloomStrength:Number.isFinite(o.bloomStrength)?Math.max(0,Math.min(4,o.bloomStrength)):1,dither:o.dither!==false};
   }
 
   // FERRO 0.3.11 : shader du monde avec l'option ombresPhoto. Chaque ancre existe une seule fois dans FRAG ; sans

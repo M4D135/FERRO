@@ -199,7 +199,7 @@ test('WebGPU sends accepted surface meshes once to their original depth layer',a
   const collected=[],layers=[];
   const surfaceGPU={collecter(mesh){collected.push(mesh);return mesh.surfaceVerre;},
     dessiner(pass,v,overlay){
-      assert.equal(typeof pass.draw,'function');assert.equal(v.format,'rgba8unorm');assert.equal(v.depthFormat,'depth32float');
+      assert.equal(typeof pass.draw,'function');assert.equal(v.format,'rgba16float');assert.equal(v.lineaire,true);assert.equal(v.depthFormat,'depth32float');
       assert.deepEqual(Array.from(v.oeil),camera.pos);assert.equal(v.vp.length,16);assert.ok(v.ciel&&v.horizon&&v.brouillard);
       layers.push({overlay,vp:Array.from(v.vp),origin:v.origine&&Array.from(v.origine),samples:v.samples});
       return {drawCalls:1,triangles:2,instances:1};

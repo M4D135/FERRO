@@ -1,0 +1,473 @@
+{
+  "passed": true,
+  "baseline": "e6bff2b",
+  "scope": "Scène WebGPU en radiance linéaire, post.wgsl (préfiltre, Dual-Kawase, tonemap, effets d’écran) : contrôle numérique, A/B avec la courbe historique, captures AgX et temps GPU.",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "rg11b10ufloatRenderable": true
+  },
+  "ab": {
+    "rg11": {
+      "interieurMonde": {
+        "pixels": 188079,
+        "changed": 123725,
+        "maxDelta": 2,
+        "histogram0to4plus": [
+          64354,
+          123188,
+          537,
+          0,
+          0
+        ]
+      },
+      "interieurFond": {
+        "pixels": 67921,
+        "changed": 54212,
+        "maxDelta": 1.147,
+        "histogram0to4plus": [
+          13709,
+          54212,
+          0,
+          0,
+          0
+        ]
+      },
+      "sceneFormat": "rg11b10ufloat",
+      "exterieurSol": {
+        "pixels": 172800,
+        "changed": 116184,
+        "maxDelta": 2,
+        "histogram0to4plus": [
+          56616,
+          115108,
+          1076,
+          0,
+          0
+        ]
+      },
+      "exterieurImage": {
+        "pixels": 256000,
+        "changed": 198638,
+        "maxDelta": 26,
+        "histogram0to4plus": [
+          57362,
+          119862,
+          11596,
+          11036,
+          56144
+        ]
+      },
+      "cielCorrige": {
+        "pixels": 256000,
+        "changed": 197113,
+        "maxDelta": 2.268,
+        "histogram0to4plus": [
+          58887,
+          188709,
+          8404,
+          0,
+          0
+        ]
+      },
+      "cielBrut": {
+        "pixels": 256000,
+        "changed": 251462,
+        "maxDelta": 23,
+        "histogram0to4plus": [
+          4538,
+          36294,
+          41178,
+          34694,
+          139296
+        ]
+      }
+    },
+    "f16": {
+      "interieurMonde": {
+        "pixels": 188079,
+        "changed": 7636,
+        "maxDelta": 1,
+        "histogram0to4plus": [
+          180443,
+          7636,
+          0,
+          0,
+          0
+        ]
+      },
+      "interieurFond": {
+        "pixels": 67921,
+        "changed": 53091,
+        "maxDelta": 1.022,
+        "histogram0to4plus": [
+          14830,
+          53091,
+          0,
+          0,
+          0
+        ]
+      },
+      "sceneFormat": "rgba16float",
+      "exterieurSol": {
+        "pixels": 172800,
+        "changed": 7721,
+        "maxDelta": 1,
+        "histogram0to4plus": [
+          165079,
+          7721,
+          0,
+          0,
+          0
+        ]
+      },
+      "exterieurImage": {
+        "pixels": 256000,
+        "changed": 87621,
+        "maxDelta": 26,
+        "histogram0to4plus": [
+          168379,
+          12316,
+          11520,
+          10789,
+          52996
+        ]
+      },
+      "cielCorrige": {
+        "pixels": 256000,
+        "changed": 146838,
+        "maxDelta": 1.07,
+        "histogram0to4plus": [
+          109162,
+          146838,
+          0,
+          0,
+          0
+        ]
+      },
+      "cielBrut": {
+        "pixels": 256000,
+        "changed": 243116,
+        "maxDelta": 23,
+        "histogram0to4plus": [
+          12884,
+          46824,
+          38725,
+          31953,
+          125614
+        ]
+      }
+    }
+  },
+  "stats": {
+    "base/interieur": {
+      "drawCalls": 3,
+      "sceneFormat": "rgba8unorm",
+      "tonemap": "ferro",
+      "bloom": false,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "base/exterieur": {
+      "drawCalls": 8,
+      "sceneFormat": "rgba8unorm",
+      "tonemap": "ferro",
+      "bloom": false,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "base/ciel": {
+      "drawCalls": 4,
+      "sceneFormat": "rgba8unorm",
+      "tonemap": "ferro",
+      "bloom": false,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "base/exterieur-halo": {
+      "drawCalls": 10,
+      "sceneFormat": "rgba8unorm",
+      "tonemap": "ferro",
+      "bloom": true,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "rg11/interieur": {
+      "drawCalls": 3,
+      "sceneFormat": "rg11b10ufloat",
+      "tonemap": "ferro",
+      "bloom": false,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "rg11/exterieur": {
+      "drawCalls": 8,
+      "sceneFormat": "rg11b10ufloat",
+      "tonemap": "ferro",
+      "bloom": false,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "rg11/ciel": {
+      "drawCalls": 4,
+      "sceneFormat": "rg11b10ufloat",
+      "tonemap": "ferro",
+      "bloom": false,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "f16/interieur": {
+      "drawCalls": 3,
+      "sceneFormat": "rgba16float",
+      "tonemap": "ferro",
+      "bloom": false,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "f16/exterieur": {
+      "drawCalls": 8,
+      "sceneFormat": "rgba16float",
+      "tonemap": "ferro",
+      "bloom": false,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "f16/ciel": {
+      "drawCalls": 4,
+      "sceneFormat": "rgba16float",
+      "tonemap": "ferro",
+      "bloom": false,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "agx/exterieur": {
+      "drawCalls": 8,
+      "sceneFormat": "rg11b10ufloat",
+      "tonemap": "agx",
+      "bloom": false,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "agx/exterieur-halo": {
+      "drawCalls": 15,
+      "sceneFormat": "rg11b10ufloat",
+      "tonemap": "agx",
+      "bloom": true,
+      "bloomLevels": 4,
+      "errors": []
+    },
+    "agx/interieur": {
+      "drawCalls": 3,
+      "sceneFormat": "rg11b10ufloat",
+      "tonemap": "agx",
+      "bloom": false,
+      "bloomLevels": 0,
+      "errors": []
+    },
+    "agx/interieur-halo": {
+      "drawCalls": 10,
+      "sceneFormat": "rg11b10ufloat",
+      "tonemap": "agx",
+      "bloom": true,
+      "bloomLevels": 4,
+      "errors": []
+    }
+  },
+  "numeric": {
+    "tonemap_ferro": {
+      "maxAbs": 8.83537277784896e-08,
+      "at": {
+        "i": 110,
+        "k": 1,
+        "got": 0.7454391717910767,
+        "want": 0.7454390834373489
+      }
+    },
+    "tonemap_agx": {
+      "maxAbs": 7.128705745040875e-06,
+      "at": {
+        "i": 189,
+        "k": 1,
+        "got": 0.995465874671936,
+        "want": 0.995458745966191
+      }
+    },
+    "tonemap_aces": {
+      "maxAbs": 1.2555399142577528e-07,
+      "at": {
+        "i": 115,
+        "k": 1,
+        "got": 0.9243089556694031,
+        "want": 0.9243090812233945
+      }
+    },
+    "tonemap_agx_exposed": {
+      "maxAbs": 5.785307962136166e-06,
+      "at": {
+        "i": 126,
+        "k": 2,
+        "got": 0.9626117944717407,
+        "want": 0.9626175797797029
+      }
+    },
+    "agxMidGrey": {
+      "input": 0.18,
+      "expected": 0.4717748053405176,
+      "got": 0.47177788615226746,
+      "ferroAt18": 0.47182658314704895,
+      "acesAt18": 0.47185781598091125
+    },
+    "screenEffects": {
+      "maxAbs": 2.5975586426252306e-07,
+      "at": {
+        "i": 917,
+        "k": 2,
+        "got": 0.6324281692504883,
+        "want": 0.632427909494624
+      }
+    },
+    "dither": {
+      "maxLsb": 0.981137752532959,
+      "meanLsb": 0.006100364844314754,
+      "nonzero": 4092,
+      "pixels": 4096
+    },
+    "prefilter": {
+      "bright": {
+        "maxAbs": 6.915427497311555e-08,
+        "at": {
+          "i": 0,
+          "k": 0,
+          "got": 1.6745579242706299,
+          "want": 1.6745579934249049
+        }
+      },
+      "knee": {
+        "maxAbs": 1.6929691259992552e-09,
+        "at": {
+          "i": 0,
+          "k": 0,
+          "got": 0.027493713423609734,
+          "want": 0.027493711730640608
+        }
+      },
+      "clamp": {
+        "maxAbs": 0,
+        "at": null
+      }
+    },
+    "kawaseDown": {
+      "maxAbs": 0,
+      "at": null
+    },
+    "kawaseUp": {
+      "maxAbs": 0,
+      "at": null
+    },
+    "additive": {
+      "maxAbs": 0.0003662109375,
+      "at": {
+        "i": 0,
+        "k": 2,
+        "got": 1.099609375,
+        "want": 1.0999755859375
+      }
+    },
+    "compositeBloom": {
+      "maxAbs": 4.290393684769356e-08,
+      "at": {
+        "i": 0,
+        "k": 1,
+        "got": 0.4946073889732361,
+        "want": 0.49460734606929924
+      }
+    }
+  },
+  "timing": {
+    "timeBase": {
+      "halo": {
+        "medianMs": [
+          3.538944,
+          3.60448
+        ],
+        "p90Ms": [
+          3.60448,
+          3.60448
+        ],
+        "available": true,
+        "sceneFormat": "rgba8unorm",
+        "size": [
+          1280,
+          800
+        ]
+      },
+      "sansHalo": {
+        "medianMs": [
+          3.2768,
+          3.342336
+        ],
+        "p90Ms": [
+          3.342336,
+          3.342336
+        ],
+        "available": true,
+        "sceneFormat": "rgba8unorm",
+        "size": [
+          1280,
+          800
+        ]
+      }
+    },
+    "timeAgx": {
+      "halo": {
+        "medianMs": [
+          3.801088,
+          3.735552
+        ],
+        "p90Ms": [
+          3.801088,
+          3.801088
+        ],
+        "available": true,
+        "sceneFormat": "rg11b10ufloat",
+        "size": [
+          1280,
+          800
+        ]
+      },
+      "sansHalo": {
+        "medianMs": [
+          3.538944,
+          3.473408
+        ],
+        "p90Ms": [
+          3.538944,
+          3.538944
+        ],
+        "available": true,
+        "sceneFormat": "rg11b10ufloat",
+        "size": [
+          1280,
+          800
+        ]
+      }
+    }
+  },
+  "errors": [],
+  "checks": {
+    "formats": true,
+    "tonemapsExacts": true,
+    "grisMoyenCalibre": true,
+    "effetsEcran": true,
+    "tramage": true,
+    "prefiltre": true,
+    "dualKawase": true,
+    "compositionHalo": true,
+    "abF16": true,
+    "abRg11": true,
+    "fondExerce": true,
+    "halo": true,
+    "tempsDisponibles": true,
+    "sansErreur": true
+  }
+}
