@@ -1,6 +1,6 @@
 {
   "format": "ferro-lock",
-  "version": "0.3.36",
+  "version": "0.3.37",
   "reference": "M4D135/FERRO:src/ferro",
   "game": "emprise",
   "modules": [
@@ -12,17 +12,17 @@
     {
       "id": "render",
       "path": "src/ferro/renderer.js",
-      "sha256": "d0cb91685de8ddede5cc3594b5b924adcc4e724fd347b6e745fadec5f7f07403"
+      "sha256": "c0b5865595fb4fb196cc8ce96a652f7ea52e1417b4ed9c348c6c19fc4884a5bd"
     },
     {
       "id": "webgpu-shaders",
       "path": "src/ferro/webgpu-shaders.js",
-      "sha256": "b34a94f105d59db958d821ce77f6114763b2953acbca41fde2e60c9cc99a28c4"
+      "sha256": "49faeb0beb102ae24f084d362015918837718c8d9812ebbb37206c53b64335c4"
     },
     {
       "id": "webgpu",
       "path": "src/ferro/webgpu-renderer.js",
-      "sha256": "e5cb0234348445bd0bdbea5c94d6ec3cf0986e861a3c8a6970dfc58f647da6e7"
+      "sha256": "ed2961d7d77eb7ee16165b8715fd188aa4304c33d3e6c4560afd5da95e11a30a"
     },
     {
       "id": "backends",
@@ -62,7 +62,7 @@
     {
       "id": "physics",
       "path": "src/ferro/physics.js",
-      "sha256": "9a6e3dbd9115b13f6f5daf9d2843f6ffa219f0b2d4c53d2106ac9dec769f175a"
+      "sha256": "0715ecbf461f3f7fc447549656b5ec22cb57a7f351bb52fa5cf4b8003ba88bf3"
     },
     {
       "id": "destruction",
@@ -112,7 +112,7 @@
     {
       "id": "render-shared",
       "path": "src/ferro/render-shared.js",
-      "sha256": "ba359732bf26a451f6a7d14eeb392741a6e0c19c6470407dcc75bd00a541f8dc"
+      "sha256": "3f6210bae6cacc9ada12747104a9844b3be0afb454dab0d4ab04916a487125fb"
     },
     {
       "id": "imuse",
@@ -177,7 +177,7 @@
     {
       "id": "host",
       "path": "src/ferro/engine.js",
-      "sha256": "9ce8894af673d3e6a0173b101d7a90707efbb16adff720a062befe3e9ccc155f"
+      "sha256": "4442cd0aa952bb909a078940946f0c8df1e27fa226f324be882094efabb7735c"
     }
   ]
 }

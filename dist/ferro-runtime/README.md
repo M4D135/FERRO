@@ -255,3 +255,7 @@ L’option WebGL2 `cameraRelativeOverlay: true` conserve les positions JavaScrip
 ## Compilation du repère caméra en 0.3.27
 
 La hauteur de l’eau se convertit dans le repère du dessin avec une fonction GLSL typée. Le monde, la profondeur des ombres et les effets WebGL2 peuvent ainsi compiler le même sommet en coordonnées absolues ou relatives à la caméra, y compris lorsque la hauteur est une expression.
+
+## Effets WGSL natifs et rebonds en 0.3.37
+
+Le programme WebGPU des effets est écrit en WGSL (`src/ferro/wgsl/fx.wgsl`), validé par Naga en mode strict et embarqué dans `webgpu-shaders.js`. Sous WebGL2, `FX_VERT` se distingue enfin de `VERT` : les anneaux suivent `innerRatio` et le grain des grands effets suit une particule de 2,6 m au plus. Les effets acceptent `fog` (0 à 1, 1 par défaut), qui pondère leur brouillard sur les deux backends, et `lit: true`, qui les éclaire sous WebGPU comme une sphère de leur rayon. L’instance garde 16 flottants ; sans ces champs, ses octets sont inchangés. Le rebond d’un impact conserve son frottement : l’arête d’un cube tombé sur une pente glissait 1,7 fois plus loin à 120 Hz qu’avec le même solveur convergé, contre 1,3 fois désormais. Détails et contrôles : `docs/effets-wgsl-0337/README.md`.

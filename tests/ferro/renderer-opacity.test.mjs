@@ -49,10 +49,14 @@ test('opaque coverage never changes the translucent FX alpha contract',()=>{
   assert(Math.abs(a.values[15]-.35)<1e-7);
 });
 
-test('generated WebGPU world, depth and FX describe the exact production GLSL',()=>{
+test('generated WebGPU world and depth describe the exact production GLSL, FX the native fx.wgsl',()=>{
   const gpu=vm.createContext({});vm.runInContext(readFileSync(new URL('../../src/ferro/webgpu-shaders.js',import.meta.url),'utf8'),gpu);
-  for(const [name,vertex,fragment]of [['world',P.VERT,P.FRAG],['depth',P.VERT,P.DEPTH_FRAG],['fx',P.FX_VERT,P.FX_FRAG]]){
+  for(const [name,vertex,fragment]of [['world',P.VERT,P.FRAG],['depth',P.VERT,P.DEPTH_FRAG]]){
     const actual=gpu.FRenderWebGPUShaders.programs[name];
     assert.equal(actual.sourceSha256,createHash('sha256').update(vertex+fragment).digest('hex'),name+' must be regenerated with Naga');
   }
+  // Since 0.3.37 the WebGPU effects are written in WGSL (src/ferro/wgsl/fx.wgsl), not translated from FX_VERT/FX_FRAG.
+  const fx=gpu.FRenderWebGPUShaders.programs.fx,wgsl=readFileSync(new URL('../../src/ferro/wgsl/fx.wgsl',import.meta.url),'utf8');
+  assert.equal(fx.source,'native');
+  assert.equal(fx.sourceSha256,createHash('sha256').update(wgsl).digest('hex'),'fx must be regenerated: python3 tools/webgpu-shaders.py --only fx');
 });

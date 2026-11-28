@@ -1,0 +1,104 @@
+{
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": ""
+  },
+  "programs": [
+    {
+      "name": "world",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "82af506c360c6480f61a6982cbb22f4b498d26540291921ec90540e789b0807b",
+        "fragment": "041f776a9a34fc8cef1c2f86038fddce8d48401466d547cc267c1be2975e5522"
+      }
+    },
+    {
+      "name": "depth",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "7f863d6e8e4de54f9fc899b7efc4b490c9a79d3abb4f18916e3bcbfc46f04e42",
+        "fragment": "e55f77d64c4ce7b84d57a647e4d962f8c96b8b4606d35284b0474dfc7d39b5cc"
+      }
+    },
+    {
+      "name": "sky",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "2348af82cd756d7167aebcc446916dcfd122bf3229847928cab724cabd7e87b8",
+        "fragment": "a46e6b4df76b7ccd381e64413aa109efacfdb993a3ce64a5acf6f6a0403d47c4"
+      }
+    },
+    {
+      "name": "fx",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "bd2d83ca05eaadf617fef644998290a2cfb55370f418578fa2bc81b222d722b5",
+        "fragment": "bd2d83ca05eaadf617fef644998290a2cfb55370f418578fa2bc81b222d722b5"
+      }
+    },
+    {
+      "name": "post",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "b7fa0486626eac76e1bc3edbf77959d309abac53bd9e3aba4ef9e14233f28a6e",
+        "fragment": "a8c92ddfd6ade1b8b0bb043413b19181a1292bf942a0459a53285c414f9822ee"
+      }
+    },
+    {
+      "name": "ssr",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "cc91f2fa8b5aff5c79684fd147e7dbc39b62688ecc1bbe3ab124004d2cd40652",
+        "fragment": "bb5b4d30e3eacfd2329b78d7cc271bd67f4d7a2ceaf39e765b604be8c5e16ac0"
+      }
+    },
+    {
+      "name": "crowd",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "df01bcc4c8667d9a439ce7876ab97132579aa2863df13cc32963c7475e85a053",
+        "fragment": "5ca5865a49500fad5914020e14fdc24886dbf11de406a1f454ad07200930865e"
+      }
+    },
+    {
+      "name": "crowdShadow",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "ec5107a9593a58b852a44e79a4121b1fd12c67c6abbd8f189bd8f514b401a04c",
+        "fragment": "f11c8890f1bac5c59507677acda88f6ec1629e9380afa38095e7b4d28d108055"
+      }
+    },
+    {
+      "name": "crowdPoint",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "17e344103a2386bdcc120bc5557f11c682d6e52b69e79d1e5a322a145e1330d5",
+        "fragment": "3589f748d42d227350903ebb26cbeec67b4f2d9ca9c9c08c3e8c52e63d0e9324"
+      }
+    },
+    {
+      "name": "worldPhoto",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "d8f14a69eb8ad2fff2aaeabaac6dfd0d92adaa570d1b3982b2b15b3c4dbda88d",
+        "fragment": "e23554ed4017b848edd7aa28d9febf9a9004b68367e2dece139e4461ef518254"
+      }
+    }
+  ],
+  "errors": [],
+  "shaderFileSha256": "49faeb0beb102ae24f084d362015918837718c8d9812ebbb37206c53b64335c4",
+  "compiler": "Naga 30.0.1; Dawn native validation via Chrome",
+  "programCount": 10
+}

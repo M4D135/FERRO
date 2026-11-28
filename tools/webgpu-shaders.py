@@ -166,6 +166,31 @@ def compile_pair(name,pair):
   out[stage]=code
  return out
 
+# Native WGSL programs (FERRO 0.4 migration): the .wgsl file is the canonical source. Its uniform block is a struct
+# of vec4f / mat4x4f / array<vec4f, N> fields, each annotated `// @uniform <name> <type>` with the logical type the
+# JavaScript writer expects. Textures are `// @texture <name> <dimension> <sampleType> <samplerType>` annotations on
+# the `<name>_texture` declaration; the sampler follows at the next binding.
+NATIVE={'fx':'src/ferro/wgsl/fx.wgsl'}
+FIELD=re.compile(r'^\s*(\w+)\s*:\s*(mat4x4f|vec4f|array<vec4f,\s*(\d+)>)\s*,\s*//\s*@uniform\s+(\w+)\s+(\w+)')
+TEXTURE=re.compile(r'@binding\((\d+)\)\s*var\s+(\w+)_texture\s*:[^;]*;\s*//\s*@texture\s+(\w+)\s+([\w-]+)\s+([\w-]+)\s+([\w-]+)')
+def compile_native(name,path):
+ code=(ROOT/path).read_text();struct=re.search(r'struct\s+\w+Uniforms\s*\{(.*?)\};',code,re.S)
+ if not struct:raise ValueError(name+': uniform struct missing')
+ fields=[];offset=0
+ for line in struct[1].splitlines():
+  if not line.strip():continue
+  m=FIELD.match(line)
+  if not m:raise ValueError(name+': unannotated uniform field: '+line.strip())
+  wgsl,count=m[2],int(m[3] or 1);size=64 if wgsl=='mat4x4f' else 16*count
+  fields.append(dict(name=m[4],type=m[5],offset=offset,count=count,arrayStride=64 if wgsl=='mat4x4f' else 16,matrixStride=16 if wgsl=='mat4x4f' else 0));offset+=size
+ textures=[]
+ for m in TEXTURE.finditer(code):
+  b=int(m[1]);textures.append(dict(name=m[2],binding=b,samplerBinding=b+1,dimension=m[3],depth=m[4]=='depth',sampleType=m[4],samplerType=m[5],renderTarget=m[6]=='target'))
+ work=WORK/(name+'.native.wgsl');work.write_text(code)
+ r=subprocess.run([str(COMPILER),'wgsl-strict',str(work),str(work.with_suffix('.validated.wgsl'))],capture_output=True,text=True)
+ if r.returncode:raise RuntimeError(f'{name} native WGSL\n'+r.stdout+r.stderr)
+ return {'uniforms':{'byteLength':max(16,offset),'fields':fields},'textures':textures,'entryPoint':'main','vertexEntryPoint':'vs','fragmentEntryPoint':'fs','source':'native','sourcePath':path,'sourceSha256':hashlib.sha256(code.encode()).hexdigest(),'vertex':code,'fragment':code}
+
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--only');args=parser.parse_args()
  if not COMPILER.exists():
@@ -179,12 +204,16 @@ def main():
  previous=target.read_text().split('globalThis.FRenderWebGPUShaders=',1)[1].rsplit(';',1)[0] if target.exists() else '{}'
  output=json.loads(previous).get('programs',{})
  if args.only:
-  unknown=set(args.only.split(','))-programs.keys()
+  unknown=set(args.only.split(','))-programs.keys()-NATIVE.keys()
   if unknown:raise ValueError('Unknown core shader program(s): '+','.join(sorted(unknown)))
  for name,pair in programs.items():
   if args.only and name not in args.only.split(','):continue
+  if name in NATIVE:continue
   output[name]=compile_pair(name,pair);print(name,output[name]['uniforms']['byteLength'],len(output[name]['vertex'])+len(output[name]['fragment']),flush=True)
- data={'generator':'FERRO GLSL→WGSL / Naga 30.0.1','programs':output}
+ for name,path in NATIVE.items():
+  if args.only and name not in args.only.split(','):continue
+  output[name]=compile_native(name,path);print(name,'native',output[name]['uniforms']['byteLength'],len(output[name]['vertex']),flush=True)
+ data={'generator':'FERRO WGSL natif + GLSL→WGSL / Naga 30.0.1','programs':output}
  target=ROOT/'src/ferro/webgpu-shaders.js';target.write_text('/* Generated offline from the original procedural FERRO shaders. Regenerate: python3 tools/webgpu-shaders.py */\nglobalThis.FRenderWebGPUShaders='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n')
  (WORK/'manifest.json').write_text(json.dumps({k:{a:b for a,b in v.items() if a not in ('vertex','fragment')} for k,v in output.items()},indent=2)+'\n')
 if __name__=='__main__':main()

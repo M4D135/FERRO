@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>FERRO — effets WebGPU</title>
+<style>html,body{margin:0;background:#20282c}canvas{display:block;width:640px;height:400px}</style>
+<canvas id="scene"></canvas>
+<script src="../../src/ferro/render-shared.js"></script>
+<script src="../../src/ferro/webgpu-shaders.js"></script>
+<script src="../../src/ferro/webgpu-renderer.js"></script>
+<script>
+'use strict';
+// LOT 0.1 de FERRO 0.4 : le nuanceur natif des effets sur le vrai moteur WebGPU. Lecture des pixels hors boucle de jeu.
+globalThis.errors=[];
+globalThis.gpuTest={ready:false};
+addEventListener('error',e=>errors.push(e.message));
+addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+(async()=>{
+  const canvas=document.getElementById('scene');
+  const renderer=await FRenderWebGPU.create(canvas,{msaa:4,reflections:false,sea:false,onError:e=>errors.push(String(e)),onDeviceLost:e=>errors.push('Device lost: '+e.reason)});
+  const environment={sunDirection:[1,.25,0],sunColor:[1,.95,.85],ambient:[.2,.22,.24],skyTop:[.22,.37,.52],skyBottom:[.66,.73,.75],
+    fog:[.5,.58,.6],fogDensity:.004,wind:0,outdoorZones:[{x:0,z:0,w:100000,d:100000}]};
+  renderer.setWorld([],[],environment);
+  // Pixels lus dans la texture du canevas (format bgra ou rgba), points en pixels du canevas.
+  async function render(dynamic,camera,points){
+    await new Promise(requestAnimationFrame);
+    renderer.draw(camera,dynamic,{time:1,bloom:false,shadows:false,reflections:false,torch:false,adaptive:false,sunOnly:true});
+    const device=renderer.gpu.device,bytesPerRow=Math.ceil(canvas.width*4/256)*256;
+    const buffer=device.createBuffer({size:bytesPerRow*canvas.height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+    const encoder=device.createCommandEncoder();
+    encoder.copyTextureToBuffer({texture:renderer.gpu.context.getCurrentTexture()},{buffer,bytesPerRow},[canvas.width,canvas.height]);
+    device.queue.submit([encoder.finish()]);
+    await buffer.mapAsync(GPUMapMode.READ);
+    const raw=new Uint8Array(buffer.getMappedRange()),bgra=renderer.gpu.canvasFormat.startsWith('bgra');
+    // Moyenne d'un carré de 5 × 5 pixels autour de chaque point.
+    const samples=points.map(([px,py])=>{const sum=[0,0,0];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const at=(py+dy)*bytesPerRow+(px+dx)*4;sum[0]+=raw[at+(bgra?2:0)];sum[1]+=raw[at+1];sum[2]+=raw[at+(bgra?0:2)];}return sum.map(v=>v/25);});
+    buffer.unmap();buffer.destroy();
+    return {samples,fxInstances:renderer.stats.fxInstances,backend:renderer.stats.backend,errors:[...renderer.stats.errorEvents]};
+  }
+  const above={pos:[0,10,0],yaw:0,pitch:-Math.PI/2+1e-4,fov:60,near:.1,far:400};
+  const ahead={pos:[0,0,0],yaw:0,pitch:0,fov:60,near:.1,far:2000};
+  const fx=(extra)=>({shape:'sphere',p:[0,0,-10],s:[4,4,4],fx:true,alpha:.9,color:[.8,.8,.8],emissive:0,...extra});
+  gpuTest.cases={
+    // Anneau vu de dessus : rayon extérieur 4 m ; le point à 2,4 m du centre est couvert pour un rapport intérieur
+    // de 0,2 et dans le trou pour 0,8. Avant 0.3.37, les deux anneaux gardaient le trou fixe du tore (2,96 m).
+    ring:async inner=>render([fx({shape:'ring',p:[0,0,0],s:[8,1,8],alpha:.95,color:[1,1,1],emissive:2,innerRatio:inner})],above,[[320+83,200],[320+120,200],[320,200]]),
+    // Grand effet lointain : sans poids de brouillard il prend la couleur de l'horizon, avec fog 0 il garde sa teinte.
+    fog:async weight=>render([fx({p:[0,0,-900],s:[300,300,300],color:[1,.15,.08],emissive:2,...(weight===null?{}:{fog:weight})})],ahead,[[320,200]]),
+    // Effet éclairé : le soleil vient de +x, la moitié droite est plus claire ; sans `lit`, l'effet est symétrique.
+    lit:async lit=>render([fx({lit})],ahead,[[320-48,200],[320+48,200]]),
+  };
+  gpuTest.renderer=renderer;gpuTest.ready=true;
+})().catch(e=>errors.push(String(e&&e.stack||e)));
+</script>

@@ -299,7 +299,8 @@ test('stats.creations counts every GL object made inside draw, nothing else; pre
 test('initialize submits every compile and link before the first status read and compiles each shared shader once',()=>{
   const f=fixture();
   const compiles=f.order.filter(x=>x.startsWith('compile:')).length,links=f.order.filter(x=>x.startsWith('link:')).length;
-  assert.equal(links,6);assert.equal(compiles,8,'VERT (monde, profondeur, effets) et POST_VERT (reflets, halo, ciel) compilés une fois');
+  // 0.3.37 : FX_VERT (anneaux, grain borné, brouillard par instance) n'est plus VERT et se compile à part.
+  assert.equal(links,6);assert.equal(compiles,9,'VERT (monde, profondeur), FX_VERT et POST_VERT (reflets, halo, ciel) compilés une fois');
   const lastLink=f.order.findLastIndex(x=>x.startsWith('link:')),firstStatus=f.order.findIndex(x=>x.includes('status'));
   assert(firstStatus>lastLink,'aucun statut lu avant le dernier lien');
   assert.equal(f.resources('Shader').length,0,'shaders détachés et libérés');assert.equal(f.resources('Program').length,6);f.renderer.dispose();

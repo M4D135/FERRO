@@ -1,0 +1,139 @@
+{
+  "passed": true,
+  "scope": "fx.wgsl natif : anneaux, brouillard par instance, effets éclairés (pixels lus hors boucle).",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3"
+  },
+  "ring": {
+    "0.2": {
+      "samples": [
+        [
+          210,
+          212,
+          212
+        ],
+        [
+          211,
+          212.08,
+          213
+        ],
+        [
+          180,
+          184,
+          186
+        ]
+      ],
+      "fxInstances": 1,
+      "backend": "webgpu",
+      "errors": []
+    },
+    "0.8": {
+      "samples": [
+        [
+          180,
+          184,
+          185
+        ],
+        [
+          209.8,
+          211.52,
+          212
+        ],
+        [
+          180,
+          184,
+          186
+        ]
+      ],
+      "fxInstances": 1,
+      "backend": "webgpu",
+      "errors": []
+    }
+  },
+  "fog": {
+    "None": {
+      "samples": [
+        [
+          189,
+          175,
+          174
+        ]
+      ],
+      "fxInstances": 1,
+      "backend": "webgpu",
+      "errors": []
+    },
+    "0": {
+      "samples": [
+        [
+          221,
+          166.12,
+          142.92
+        ]
+      ],
+      "fxInstances": 1,
+      "backend": "webgpu",
+      "errors": []
+    },
+    "0.3": {
+      "samples": [
+        [
+          216,
+          169.6,
+          156
+        ]
+      ],
+      "fxInstances": 1,
+      "backend": "webgpu",
+      "errors": []
+    }
+  },
+  "lit": {
+    "False": {
+      "samples": [
+        [
+          166.68,
+          169.36,
+          170.96
+        ],
+        [
+          166.44,
+          169.24,
+          170.4
+        ]
+      ],
+      "fxInstances": 1,
+      "backend": "webgpu",
+      "errors": []
+    },
+    "True": {
+      "samples": [
+        [
+          142.96,
+          148.48,
+          151.6
+        ],
+        [
+          166.56,
+          169.32,
+          169.44
+        ]
+      ],
+      "fxInstances": 1,
+      "backend": "webgpu",
+      "errors": []
+    }
+  },
+  "ringContrast": 28.35299999999998,
+  "fogRedness": {
+    "None": 15,
+    "0": 78.08000000000001,
+    "0.3": 60
+  },
+  "litSpread": {
+    "False": -0.17728000000002453,
+    "True": 21.21017599999999
+  },
+  "errors": []
+}

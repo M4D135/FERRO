@@ -150,6 +150,33 @@ const SHADERS_UPHOLSTERY_0336={
   'reflets-scene':'6031bb30c8e3f0ae0d8c39ed2b74b2814a87b81ebfcce83ca5664538993ca741',
   'divers':'f6455b6a6b3bca7273714e029b431077863a16b1aa69dd401769ffde89c9a04f',
 };
+// 0.3.37 (LOT 0.1 of FERRO 0.4): FX_VERT finally differs from VERT (rings, bounded grain, per-instance fog weight)
+// and FX_FRAG reads that weight. Per host, exactly one shader is replaced (the old FX_FRAG) and one is added
+// (FX_VERT, compiled on its own); every other shader source is unchanged.
+const SHADERS_FX_0337={
+  'bitume':'c6315c4d7042129635973dfc5554dea05ec3f1fa4b3bb303bae6ddbde2e90db1',
+  'defaut':'c6315c4d7042129635973dfc5554dea05ec3f1fa4b3bb303bae6ddbde2e90db1',
+  'emprise':'7392d6f8c5732eecf3d3778717afca49ca6239b2f65aaff30d72c7211184c575',
+  'point-de-rupture':'2d1437b333031d40a2df30d2405bd2d4d673cc86ece4f774c680542f7ad63cdc',
+  'metal':'bafc2060ac846bf2d68f41b208e027e093eb68c2fd1b34c8e30b9f6aa50e8302',
+  'composition':'33f75b9d66fe6d57a30472974b4b6e3bf219769be469cb391fb783c495f979f3',
+  'reflets-scene':'b8200599939421a00a7860d723aa4cfb97d7aa25b1f03b5f242b68ceec5d294d',
+  'divers':'c6315c4d7042129635973dfc5554dea05ec3f1fa4b3bb303bae6ddbde2e90db1',
+};
+// The one extra shader object shifts every later handle serial, so the raw traces of REFERENCE_0327 no longer
+// match byte for byte. The call sequences do: these are the 0.3.27 traces (measured on 0.3.36, whose raw
+// traces equal REFERENCE_0327) with handles renumbered by first appearance. All 16 GL and host-crowd traces of
+// 0.3.37 renumber to exactly these values.
+const TRACES_0327_RENUMEROTEES={
+  'bitume':{appels:'9a17e823b9e27db8fd5bc56bb20f5d1b4a1ed93439cc6b04aa3a35ad4e2a0f4c',foule:'4904b90008a7daa2b9b9adcb9f42ece60e3ae8e5af82b2ae7ba131242be3b4e7'},
+  'defaut':{appels:'43e8f2307e3b696e08912991a4c7669260166afbf399eb54581f908df9907eba',foule:'6177c4bf58f4779e22799548bfe808f75cd4e8759a17fd52d2f80d0228ea4713'},
+  'emprise':{appels:'4c363fd2f17e08d84da214f90717f53e724fdce2e2f60cfc3959f772c4dced03',foule:'95d02674047f67fbe33ee08aa23971a945e22e150a069d89d8e7357ee65f0911'},
+  'point-de-rupture':{appels:'877bc8dde18e3090c184fa114a4e75f49c62eb376e46f3aa5c3a1c9ffcd221dd',foule:'c8ff82da635dfd6297d3c61735bc2ec48c5977b87183c85f1308d8a8809157ac'},
+  'metal':{appels:'09a826908ce390d12aca11a30a4407330bd2d04b895a4a3ab99bda47df242dde',foule:'383fb42d3424025e2b5cc3e8a4b11e2c4a3d1f51bc805ea0abc01d55e3efa163'},
+  'composition':{appels:'162b66e280aedd22296f3bc0ed04449ba845b7d7f43cd1a860f25504567e9ac5',foule:'465c45147dec092e7231e576c224d98ee3d06190e75d6a168227d02661bded11'},
+  'reflets-scene':{appels:'8aa71a219bac1f0485371125efbaffa4730e8b3a761f99306276cbb1adfcab46',foule:'034ccb56c84c7c9084d11df4c3ffae5082835bae175549191cf1b3f303e202dc'},
+  'divers':{appels:'3fec172a4106fc1252ff69deb7427a1f2cc2e3996456aa0057012361fec314df',foule:'dc7df77ad6bc24a959b658330850909e2129debde8e1f0ad03987449f931d2bc'},
+};
 
 
 function fixture(source,options={}){
@@ -260,9 +287,13 @@ function scene(f,extra={}){
   return {dynamic,images,lots};
 }
 const sha=text=>createHash('sha256').update(text).digest('hex');
+// Handles renumbered by first appearance ('Program#12' and 'U12:uEye' share one number): the same GL calls on the
+// same objects, whatever the creation serials.
+const renumeroter=images=>{const numeros=new Map();
+  return JSON.stringify(images).replace(/([A-Za-z]+)#(\d+)|U(\d+):/g,(m,kind,id,u)=>{const key=id??u;if(!numeros.has(key))numeros.set(key,numeros.size+1);return kind?kind+'#'+numeros.get(key):'U'+numeros.get(key)+':';});};
 const empreintes=(source,creation,extra,modules)=>{
   const f=fixture(source,{creation,modules});const {images}=scene(f,extra);
-  return {f,shaders:sha(f.shaders.map(h=>h.code).join('\n/* --- */\n')),appels:sha(JSON.stringify(images))};
+  return {f,shaders:sha(f.shaders.map(h=>h.code).join('\n/* --- */\n')),appels:sha(JSON.stringify(images)),traces:sha(renumeroter(images))};
 };
 const NOUVEAUX={contacts:contacts(2),ombreProche:{centre:[0,.4,-8],etendue:3.5,debut:0,fin:5},penombre:'pcss',ombreLoin:true};
 // Foule de l'hôte (fx.foule), comme public.js de BITUME ou crowd.js de FERRO : à chaque appel, ses trois textures sur
@@ -283,7 +314,7 @@ if(process.argv.includes('--empreintes')){
   const source=readFileSync(process.argv[process.argv.indexOf('--empreintes')+1],'utf8'),table={};
   for(const [nom,creation,modules] of CREATIONS){
     const e=empreintes(source,creation,undefined,modules),g=empreintes(source,creation,{foule:FOULE()},modules);
-    table[nom]={shaders:e.shaders,appels:e.appels,foule:g.appels};
+    table[nom]={shaders:e.shaders,appels:e.appels,foule:g.appels,traces:e.traces,fouleTraces:g.traces};
   }
   console.log(JSON.stringify(table,null,1));
   process.exit(0);
@@ -298,15 +329,17 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
   assert.deepEqual(Object.keys(REFERENCE_0327),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(SHADERS_FOVEA_0335),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(SHADERS_UPHOLSTERY_0336),CREATIONS.map(c=>c[0]));
+  assert.deepEqual(Object.keys(SHADERS_FX_0337),CREATIONS.map(c=>c[0]));
+  assert.deepEqual(Object.keys(TRACES_0327_RENUMEROTEES),CREATIONS.map(c=>c[0]));
   for(const [nom,creation,modules] of CREATIONS){
     const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
-    assert.equal(sans.shaders,SHADERS_UPHOLSTERY_0336[nom],nom+' : sources des shaders SSR exponentiel, uFovea, sol 25, matières 28/29 et couverture opaque');
-    assert.equal(sans.appels,REFERENCE_0327[nom].appels,nom+' : appels GL');
+    assert.equal(sans.shaders,SHADERS_FX_0337[nom],nom+' : sources des shaders SSR exponentiel, uFovea, sol 25, matières 28/29, couverture opaque et effets 0.3.37');
+    assert.equal(sans.traces,TRACES_0327_RENUMEROTEES[nom].appels,nom+' : appels GL de 0.3.27 (handles renumérotés)');
     assert.equal(avec.shaders,sans.shaders,nom+' : nouveaux champs ignorés (shaders)');
     assert.equal(avec.appels,sans.appels,nom+' : nouveaux champs ignorés (appels GL)');
     // Foule de l'hôte : sans l'option, rien n'est fait autour de ses appels (mêmes appels qu'en 0.3.26).
     const foule=empreintes(SOURCE,creation,{foule:FOULE()},modules),fouleAvec=empreintes(SOURCE,creation,{...NOUVEAUX,foule:FOULE()},modules);
-    assert.equal(foule.appels,REFERENCE_0327[nom].foule,nom+' : appels GL avec une foule de l\'hôte');
+    assert.equal(foule.traces,TRACES_0327_RENUMEROTEES[nom].foule,nom+' : appels GL avec une foule de l\'hôte (handles renumérotés)');
     assert.equal(fouleAvec.appels,foule.appels,nom+' : foule et nouveaux champs');
     assert.equal(sans.f.renderer.stats.ombresPhoto,undefined);assert.equal(sans.f.renderer.precalculerOmbre({centre:[0,0,0],etendue:100}),null);
     assert.equal(sans.f.resources('Sampler').length,0,'aucun échantillonneur sans l\'option');
