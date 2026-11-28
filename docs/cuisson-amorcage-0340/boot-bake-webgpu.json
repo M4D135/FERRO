@@ -1,0 +1,988 @@
+{
+  "passed": true,
+  "baseline": "951571e",
+  "budgetMs": 0.3,
+  "scope": "boot_bake.wgsl : couches PBR de FMaterials, motifs-mères, LUT de BRDF et leurs mips relus sur le GPU ; temps GPU de la cuisson ; A/B de l’image entière contre la 0.3.39 avec la même banque.",
+  "checks": {
+    "sansErreur": true,
+    "pbrNiveau0": true,
+    "pbrMips": true,
+    "motifsPeriodiques": true,
+    "motifsMips": true,
+    "motifsCentres": true,
+    "lut": true,
+    "budgetGpu": true,
+    "banqueCuiteSansCanvas": true,
+    "baseEnImages": true,
+    "imageAB": true,
+    "imagesStables": true
+  },
+  "bake": {
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3"
+    },
+    "timestamps": true,
+    "first": {
+      "cpuMs": 10.399999998509884,
+      "gpuMs": 0.986
+    },
+    "validation": null,
+    "dispatches": 34,
+    "bytes": {
+      "motifs": 1398080,
+      "lut": 32768,
+      "pbr": 2097144
+    },
+    "entryPoints": [
+      "motif_base",
+      "brdf_lut",
+      "mip_average",
+      "material_base",
+      "mip_srgb"
+    ],
+    "pbr": {
+      "diff": {
+        "level0": [
+          {
+            "max": 0,
+            "changed": 0,
+            "total": 262144
+          },
+          {
+            "max": 0,
+            "changed": 0,
+            "total": 262144
+          }
+        ],
+        "mips": [
+          {
+            "layer": 0,
+            "level": 1,
+            "max": 0,
+            "changed": 0,
+            "total": 65536
+          },
+          {
+            "layer": 0,
+            "level": 2,
+            "max": 0,
+            "changed": 0,
+            "total": 16384
+          },
+          {
+            "layer": 0,
+            "level": 3,
+            "max": 0,
+            "changed": 0,
+            "total": 4096
+          },
+          {
+            "layer": 0,
+            "level": 4,
+            "max": 0,
+            "changed": 0,
+            "total": 1024
+          },
+          {
+            "layer": 0,
+            "level": 5,
+            "max": 0,
+            "changed": 0,
+            "total": 256
+          },
+          {
+            "layer": 0,
+            "level": 6,
+            "max": 0,
+            "changed": 0,
+            "total": 64
+          },
+          {
+            "layer": 0,
+            "level": 7,
+            "max": 0,
+            "changed": 0,
+            "total": 16
+          },
+          {
+            "layer": 0,
+            "level": 8,
+            "max": 0,
+            "changed": 0,
+            "total": 4
+          },
+          {
+            "layer": 1,
+            "level": 1,
+            "max": 0,
+            "changed": 0,
+            "total": 65536
+          },
+          {
+            "layer": 1,
+            "level": 2,
+            "max": 0,
+            "changed": 0,
+            "total": 16384
+          },
+          {
+            "layer": 1,
+            "level": 3,
+            "max": 0,
+            "changed": 0,
+            "total": 4096
+          },
+          {
+            "layer": 1,
+            "level": 4,
+            "max": 0,
+            "changed": 0,
+            "total": 1024
+          },
+          {
+            "layer": 1,
+            "level": 5,
+            "max": 0,
+            "changed": 0,
+            "total": 256
+          },
+          {
+            "layer": 1,
+            "level": 6,
+            "max": 0,
+            "changed": 0,
+            "total": 64
+          },
+          {
+            "layer": 1,
+            "level": 7,
+            "max": 0,
+            "changed": 0,
+            "total": 16
+          },
+          {
+            "layer": 1,
+            "level": 8,
+            "max": 0,
+            "changed": 0,
+            "total": 4
+          }
+        ],
+        "mipsMax": 0
+      },
+      "nor_gl": {
+        "level0": [
+          {
+            "max": 1,
+            "changed": 1,
+            "total": 262144
+          },
+          {
+            "max": 1,
+            "changed": 1,
+            "total": 262144
+          }
+        ],
+        "mips": [
+          {
+            "layer": 0,
+            "level": 1,
+            "max": 1,
+            "changed": 4948,
+            "total": 65536
+          },
+          {
+            "layer": 0,
+            "level": 2,
+            "max": 1,
+            "changed": 1303,
+            "total": 16384
+          },
+          {
+            "layer": 0,
+            "level": 3,
+            "max": 1,
+            "changed": 335,
+            "total": 4096
+          },
+          {
+            "layer": 0,
+            "level": 4,
+            "max": 1,
+            "changed": 72,
+            "total": 1024
+          },
+          {
+            "layer": 0,
+            "level": 5,
+            "max": 1,
+            "changed": 14,
+            "total": 256
+          },
+          {
+            "layer": 0,
+            "level": 6,
+            "max": 1,
+            "changed": 1,
+            "total": 64
+          },
+          {
+            "layer": 0,
+            "level": 7,
+            "max": 0,
+            "changed": 0,
+            "total": 16
+          },
+          {
+            "layer": 0,
+            "level": 8,
+            "max": 0,
+            "changed": 0,
+            "total": 4
+          },
+          {
+            "layer": 1,
+            "level": 1,
+            "max": 1,
+            "changed": 3080,
+            "total": 65536
+          },
+          {
+            "layer": 1,
+            "level": 2,
+            "max": 1,
+            "changed": 742,
+            "total": 16384
+          },
+          {
+            "layer": 1,
+            "level": 3,
+            "max": 1,
+            "changed": 139,
+            "total": 4096
+          },
+          {
+            "layer": 1,
+            "level": 4,
+            "max": 1,
+            "changed": 23,
+            "total": 1024
+          },
+          {
+            "layer": 1,
+            "level": 5,
+            "max": 1,
+            "changed": 6,
+            "total": 256
+          },
+          {
+            "layer": 1,
+            "level": 6,
+            "max": 0,
+            "changed": 0,
+            "total": 64
+          },
+          {
+            "layer": 1,
+            "level": 7,
+            "max": 0,
+            "changed": 0,
+            "total": 16
+          },
+          {
+            "layer": 1,
+            "level": 8,
+            "max": 0,
+            "changed": 0,
+            "total": 4
+          }
+        ],
+        "mipsMax": 1
+      },
+      "rough": {
+        "level0": [
+          {
+            "max": 0,
+            "changed": 0,
+            "total": 262144
+          },
+          {
+            "max": 0,
+            "changed": 0,
+            "total": 262144
+          }
+        ],
+        "mips": [
+          {
+            "layer": 0,
+            "level": 1,
+            "max": 1,
+            "changed": 6075,
+            "total": 65536
+          },
+          {
+            "layer": 0,
+            "level": 2,
+            "max": 1,
+            "changed": 1737,
+            "total": 16384
+          },
+          {
+            "layer": 0,
+            "level": 3,
+            "max": 1,
+            "changed": 363,
+            "total": 4096
+          },
+          {
+            "layer": 0,
+            "level": 4,
+            "max": 1,
+            "changed": 108,
+            "total": 1024
+          },
+          {
+            "layer": 0,
+            "level": 5,
+            "max": 1,
+            "changed": 30,
+            "total": 256
+          },
+          {
+            "layer": 0,
+            "level": 6,
+            "max": 1,
+            "changed": 3,
+            "total": 64
+          },
+          {
+            "layer": 0,
+            "level": 7,
+            "max": 0,
+            "changed": 0,
+            "total": 16
+          },
+          {
+            "layer": 0,
+            "level": 8,
+            "max": 0,
+            "changed": 0,
+            "total": 4
+          },
+          {
+            "layer": 1,
+            "level": 1,
+            "max": 1,
+            "changed": 6129,
+            "total": 65536
+          },
+          {
+            "layer": 1,
+            "level": 2,
+            "max": 1,
+            "changed": 1542,
+            "total": 16384
+          },
+          {
+            "layer": 1,
+            "level": 3,
+            "max": 1,
+            "changed": 381,
+            "total": 4096
+          },
+          {
+            "layer": 1,
+            "level": 4,
+            "max": 1,
+            "changed": 93,
+            "total": 1024
+          },
+          {
+            "layer": 1,
+            "level": 5,
+            "max": 1,
+            "changed": 24,
+            "total": 256
+          },
+          {
+            "layer": 1,
+            "level": 6,
+            "max": 1,
+            "changed": 6,
+            "total": 64
+          },
+          {
+            "layer": 1,
+            "level": 7,
+            "max": 1,
+            "changed": 3,
+            "total": 16
+          },
+          {
+            "layer": 1,
+            "level": 8,
+            "max": 0,
+            "changed": 0,
+            "total": 4
+          }
+        ],
+        "mipsMax": 1
+      }
+    },
+    "motifs": [
+      {
+        "motif": 0,
+        "mean": -0.020289522058823572,
+        "std": 0.3717522653205707,
+        "min": -1,
+        "max": 1,
+        "alphaMean": 0.532210525811945,
+        "alphaStd": 0.10573937071485992,
+        "saturatedSlopes": 0.23480224609375,
+        "seam": {
+          "max": 1.5000000000000513,
+          "mean": 0.6474609374999988
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.6614583333333333
+        }
+      },
+      {
+        "motif": 1,
+        "mean": 0.20115607766544616,
+        "std": 0.3524429003586464,
+        "min": -1,
+        "max": 0.6000000000000001,
+        "alphaMean": 0.434161257276305,
+        "alphaStd": 0.2591296587857513,
+        "saturatedSlopes": 0.2716064453125,
+        "seam": {
+          "max": 1.5000000000000513,
+          "mean": 0.5781249999999992
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.6396329365079365
+        }
+      },
+      {
+        "motif": 2,
+        "mean": -0.007035558363970582,
+        "std": 0.39592987300028365,
+        "min": -1,
+        "max": 1,
+        "alphaMean": 0.6293107575062211,
+        "alphaStd": 0.17776452137175539,
+        "saturatedSlopes": 0.35906982421875,
+        "seam": {
+          "max": 1.5000000000000513,
+          "mean": 0.6396484375000002
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.6168309771825395
+        }
+      },
+      {
+        "motif": 3,
+        "mean": 0.22549019607843504,
+        "std": 0.35053647027585616,
+        "min": -0.44313725490196076,
+        "max": 0.780392156862745,
+        "alphaMean": 0.5016237745098112,
+        "alphaStd": 0.3011492099142752,
+        "saturatedSlopes": 0.359375,
+        "seam": {
+          "max": 1.5000000000000089,
+          "mean": 0.5156249999999989
+        },
+        "inner": {
+          "max": 1.500000000000023,
+          "mean": 0.5354662698412697
+        }
+      },
+      {
+        "motif": 4,
+        "mean": 0.11365894990809043,
+        "std": 0.4240326498189908,
+        "min": -0.8509803921568627,
+        "max": 0.5607843137254902,
+        "alphaMean": 0.47941176470585545,
+        "alphaStd": 0.3018700525770589,
+        "saturatedSlopes": 0.169921875,
+        "seam": {
+          "max": 1.500000000000023,
+          "mean": 0.6464843750000029
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.6615823412698411
+        }
+      },
+      {
+        "motif": 5,
+        "mean": 0.030207854626225564,
+        "std": 0.27364521517521817,
+        "min": -1,
+        "max": 0.3568627450980393,
+        "alphaMean": 0.5267853381587146,
+        "alphaStd": 0.2962533138155972,
+        "saturatedSlopes": 0.184814453125,
+        "seam": {
+          "max": 1.5000000000000513,
+          "mean": 0.605468749999999
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.6643105158730157
+        }
+      },
+      {
+        "motif": 6,
+        "mean": 0.010264916513480596,
+        "std": 0.5870327267218797,
+        "min": -0.9764705882352941,
+        "max": 0.9843137254901961,
+        "alphaMean": 0.47690956265317946,
+        "alphaStd": 0.3641341780161407,
+        "saturatedSlopes": 0.1910400390625,
+        "seam": {
+          "max": 1.5000000000000513,
+          "mean": 0.6533203124999988
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.6759362599206349
+        }
+      },
+      {
+        "motif": 7,
+        "mean": 0.1917772480086093,
+        "std": 0.1922942184015223,
+        "min": -0.788235294117647,
+        "max": 0.388235294117647,
+        "alphaMean": 0.6997424555759522,
+        "alphaStd": 0.3132551419815462,
+        "saturatedSlopes": 0.13189697265625,
+        "seam": {
+          "max": 1.5000000000000513,
+          "mean": 0.5976562500000006
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.6895616319444444
+        }
+      },
+      {
+        "motif": 8,
+        "mean": 0.007243317248773935,
+        "std": 0.4696435246465029,
+        "min": -1,
+        "max": 0.9372549019607843,
+        "alphaMean": 0.21539593864889542,
+        "alphaStd": 0.3227560764659966,
+        "saturatedSlopes": 0,
+        "seam": {
+          "max": 1.5000000000000513,
+          "mean": 0.7031249999999998
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.7486669146825397
+        }
+      },
+      {
+        "motif": 9,
+        "mean": -0.16948529411762864,
+        "std": 0.5023572216443183,
+        "min": -0.5529411764705883,
+        "max": 0.8431372549019607,
+        "alphaMean": 0.5184436274509607,
+        "alphaStd": 0.2730776539349692,
+        "saturatedSlopes": 0.234375,
+        "seam": {
+          "max": 0.4999999999999982,
+          "mean": 0.4999999999999999
+        },
+        "inner": {
+          "max": 1.50000000000003,
+          "mean": 0.49999999999999994
+        }
+      },
+      {
+        "motif": 10,
+        "mean": -0.11459817325368403,
+        "std": 0.2674793301432574,
+        "min": -0.39607843137254906,
+        "max": 0.8509803921568628,
+        "alphaMean": 0.18468448414522048,
+        "alphaStd": 0.3790207905081097,
+        "saturatedSlopes": 0.08062744140625,
+        "seam": {
+          "max": 1.500000000000023,
+          "mean": 0.7265625000000016
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.7131541418650794
+        }
+      },
+      {
+        "motif": 11,
+        "mean": -0.014560355392156827,
+        "std": 0.4269892941212062,
+        "min": -1,
+        "max": 1,
+        "alphaMean": 0.5062839882046548,
+        "alphaStd": 0.2910561502499296,
+        "saturatedSlopes": 0.44781494140625,
+        "seam": {
+          "max": 1.5000000000000513,
+          "mean": 0.44042968750000044
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.5407831101190476
+        }
+      },
+      {
+        "motif": 12,
+        "mean": -0.039344937193628665,
+        "std": 0.4375953321951997,
+        "min": -0.9058823529411765,
+        "max": 0.7568627450980392,
+        "alphaMean": 0.4339195101868721,
+        "alphaStd": 0.2138168201539568,
+        "saturatedSlopes": 0.24456787109375,
+        "seam": {
+          "max": 1.500000000000023,
+          "mean": 0.3769531249999997
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.5412946428571429
+        }
+      },
+      {
+        "motif": 13,
+        "mean": -0.06134296492034277,
+        "std": 0.3524391896289653,
+        "min": -0.9607843137254902,
+        "max": 1,
+        "alphaMean": 0.19706672219669139,
+        "alphaStd": 0.33137234851991826,
+        "saturatedSlopes": 0.02166748046875,
+        "seam": {
+          "max": 1.5000000000000513,
+          "mean": 0.7363281249999997
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.7447296626984127
+        }
+      },
+      {
+        "motif": 14,
+        "mean": 0.22851945465685583,
+        "std": 0.4996835849935797,
+        "min": -0.6,
+        "max": 0.7019607843137254,
+        "alphaMean": 0.48161764705886795,
+        "alphaStd": 0.2635494665498599,
+        "saturatedSlopes": 0.148681640625,
+        "seam": {
+          "max": 0.4999999999999982,
+          "mean": 0.4999999999999999
+        },
+        "inner": {
+          "max": 1.500000000000023,
+          "mean": 0.5494791666666663
+        }
+      },
+      {
+        "motif": 15,
+        "mean": -0.0010071997549019574,
+        "std": 0.6992217603475432,
+        "min": -1,
+        "max": 1,
+        "alphaMean": 0.5007826861213251,
+        "alphaStd": 0.348288433556465,
+        "saturatedSlopes": 0.853515625,
+        "seam": {
+          "max": 1.5000000000000513,
+          "mean": 0.2529296875000002
+        },
+        "inner": {
+          "max": 1.5000000000000513,
+          "mean": 0.25528583829365076
+        }
+      }
+    ],
+    "motifMipsMax": 1,
+    "lut": {
+      "maxError": [
+        0.0004920547906862582,
+        0.0008167349644272459,
+        0.0009760673086969263
+      ],
+      "alphaOne": true,
+      "energyMax": 0.9999523162841797,
+      "smoothRow": {
+        "min": 0.9993896484375,
+        "max": 0.9999523162841797
+      },
+      "samples": {
+        "nv=.99,r=.01": [
+          0.99951171875,
+          0,
+          0.97607421875
+        ],
+        "nv=.5,r=.5": [
+          0.72607421875,
+          0.020050048828125,
+          0.98291015625
+        ],
+        "nv=.1,r=.9": [
+          0.5830078125,
+          0.019866943359375,
+          1.2392578125
+        ],
+        "nv=.99,r=.99": [
+          0.315185546875,
+          4.094839096069336e-05,
+          1.0341796875
+        ]
+      }
+    },
+    "timing": {
+      "runs": 40,
+      "heater": "30 répartitions de motif_base, attendues jusqu’à leur fin, juste avant chaque mesure à chaud",
+      "gpuMedianMs": 0.215279,
+      "loaded": {
+        "medianMs": 0.215279,
+        "meanMs": 0.2161287,
+        "p90Ms": 0.237781,
+        "minMs": 0.204616
+      },
+      "isolated": {
+        "medianMs": 0.226945,
+        "meanMs": 0.34446942500000005,
+        "p90Ms": 0.916778,
+        "minMs": 0.20228
+      },
+      "quantized": false,
+      "diffCopy": {
+        "medianMs": 0.008667999999999999,
+        "meanMs": 0.012205375000000003,
+        "withMedianMs": 0.010084,
+        "withoutMedianMs": 0.001416
+      },
+      "breakdown": {
+        "material_base": {
+          "medianMs": 0.019416,
+          "minMs": 0.018125,
+          "dispatches": 1
+        },
+        "motif_base": {
+          "medianMs": 0.10554,
+          "minMs": 0.098998,
+          "dispatches": 1
+        },
+        "brdf_lut": {
+          "medianMs": 0.031999,
+          "minMs": 0.029832,
+          "dispatches": 1
+        },
+        "mipsPbr": {
+          "medianMs": 0.042125,
+          "minMs": 0.040416,
+          "dispatches": 24
+        },
+        "mipsMotifs": {
+          "medianMs": 0.018541,
+          "minMs": 0.017999,
+          "dispatches": 7
+        }
+      },
+      "bakeTotalMedianMs": 0.223947,
+      "cpuMedianMs": 0.5,
+      "motifsAndLutMedianMs": 0.152912,
+      "motifsAndLutIsolatedMedianMs": 0.153453,
+      "legacyCanvasMedianMs": 9.100000001490116,
+      "legacyCanvasMs": [
+        16.199999999254942,
+        9.100000001490116,
+        9,
+        9,
+        9.199999999254942
+      ],
+      "samples": {
+        "loaded": [
+          0.221944,
+          0.215279,
+          0.209321,
+          0.237781,
+          0.21649,
+          0.208907,
+          0.21699,
+          0.21499,
+          0.240739,
+          0.205407,
+          0.217282,
+          0.208115,
+          0.21224,
+          0.209408,
+          0.212281,
+          0.215698,
+          0.242531,
+          0.219574,
+          0.241573,
+          0.21174,
+          0.217949,
+          0.204616,
+          0.216115,
+          0.208994,
+          0.214618,
+          0.205535,
+          0.218326,
+          0.208326,
+          0.218869,
+          0.204701,
+          0.217577,
+          0.209744,
+          0.218618,
+          0.214119,
+          0.213452,
+          0.215785,
+          0.208868,
+          0.218119,
+          0.217993,
+          0.214534
+        ],
+        "isolated": [
+          0.917652,
+          0.897071,
+          0.911236,
+          0.916778,
+          0.924194,
+          0.894528,
+          0.92111,
+          0.228195,
+          0.308022,
+          0.220903,
+          0.225694,
+          0.218487,
+          0.209404,
+          0.215945,
+          0.24361,
+          0.212487,
+          0.252026,
+          0.20228,
+          0.23386,
+          0.247652,
+          0.232318,
+          0.218152,
+          0.237818,
+          0.224236,
+          0.212571,
+          0.233278,
+          0.226945,
+          0.23661,
+          0.206404,
+          0.209195,
+          0.208653,
+          0.204155,
+          0.227569,
+          0.206612,
+          0.20832,
+          0.203695,
+          0.215486,
+          0.247193,
+          0.21507,
+          0.203363
+        ]
+      }
+    }
+  },
+  "ab": {
+    "max": 2,
+    "pixels": 256000,
+    "histogram": {
+      "0": 244283,
+      "1": 11595,
+      "2": 122,
+      "3+": 0
+    }
+  },
+  "repeat": {
+    "base": 0,
+    "candidate": 0
+  },
+  "creation": {
+    "base": {
+      "loadedMs": 32.899999998509884,
+      "createdMs": 51.899999998509884,
+      "runs": [
+        {
+          "loadedMs": 34.5,
+          "createdMs": 125
+        },
+        {
+          "loadedMs": 32.899999998509884,
+          "createdMs": 51.5
+        },
+        {
+          "loadedMs": 32.899999998509884,
+          "createdMs": 51.899999998509884
+        }
+      ]
+    },
+    "candidate": {
+      "loadedMs": 0,
+      "createdMs": 20.100000001490116,
+      "runs": [
+        {
+          "loadedMs": 0,
+          "createdMs": 21.899999998509884
+        },
+        {
+          "loadedMs": 0,
+          "createdMs": 20.100000001490116
+        },
+        {
+          "loadedMs": 0,
+          "createdMs": 18.200000002980232
+        }
+      ]
+    }
+  },
+  "stats": {
+    "base": {
+      "pbrLayers": 2,
+      "bootBake": null,
+      "errors": []
+    },
+    "candidate": {
+      "pbrLayers": 2,
+      "bootBake": {
+        "pbr": "gpu",
+        "motifs": 16,
+        "motifSize": 128,
+        "motifLevels": 8,
+        "slopeGain": 4,
+        "lutSize": 64,
+        "dispatches": 34,
+        "bytes": {
+          "motifs": 1398080,
+          "lut": 32768,
+          "pbr": 2097144
+        },
+        "gpuMs": 0.973583,
+        "error": null
+      },
+      "errors": []
+    }
+  }
+}

@@ -277,6 +277,20 @@ def compile_native(name,path):
  out['output']='display' if name=='post' else 'linear'
  return out
 
+# LOT 0.4 : programmes compute natifs (cuisson d'amorçage). Aucun bloc d'uniformes : chaque point d'entrée lit ses tailles
+# dans ses textures et ses liaisons sont déduites par `layout: 'auto'`. Le manifeste garde la source validée par Naga
+# strict, ses points d'entrée et leur groupe de travail.
+NATIVE_COMPUTE={'bootBake':'src/ferro/wgsl/boot_bake.wgsl'}
+ENTRY=re.compile(r'@compute\s+@workgroup_size\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*fn\s+(\w+)')
+def compile_compute(name,path):
+ code=(ROOT/path).read_text();entries=[dict(name=m[4],workgroupSize=[int(m[1]),int(m[2]),int(m[3])]) for m in ENTRY.finditer(code)]
+ if not entries:raise ValueError(name+': no @compute entry point')
+ if re.search(r'@(vertex|fragment)\b',code):raise ValueError(name+': compute program with a render stage')
+ work=WORK/(name+'.compute.wgsl');work.write_text(code)
+ r=subprocess.run([str(COMPILER),'wgsl-strict',str(work),str(work.with_suffix('.validated.wgsl'))],capture_output=True,text=True)
+ if r.returncode:raise RuntimeError(f'{name} native compute WGSL\n'+r.stdout+r.stderr)
+ return {'kind':'compute','source':'native','sourcePath':path,'sourceSha256':hashlib.sha256(code.encode()).hexdigest(),'entryPoints':entries,'output':'bake','compute':code}
+
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--only');args=parser.parse_args()
  if not COMPILER.exists():
@@ -290,7 +304,7 @@ def main():
  previous=target.read_text().split('globalThis.FRenderWebGPUShaders=',1)[1].rsplit(';',1)[0] if target.exists() else '{}'
  output=json.loads(previous).get('programs',{})
  if args.only:
-  unknown=set(args.only.split(','))-programs.keys()-NATIVE.keys()
+  unknown=set(args.only.split(','))-programs.keys()-NATIVE.keys()-NATIVE_COMPUTE.keys()
   if unknown:raise ValueError('Unknown core shader program(s): '+','.join(sorted(unknown)))
  for name,pair in programs.items():
   if args.only and name not in args.only.split(','):continue
@@ -299,9 +313,12 @@ def main():
  for name,path in NATIVE.items():
   if args.only and name not in args.only.split(','):continue
   output[name]=compile_native(name,path);print(name,'native',output[name]['uniforms']['byteLength'],len(output[name]['vertex']),flush=True)
+ for name,path in NATIVE_COMPUTE.items():
+  if args.only and name not in args.only.split(','):continue
+  output[name]=compile_compute(name,path);print(name,'compute',','.join(e['name'] for e in output[name]['entryPoints']),len(output[name]['compute']),flush=True)
  for name in CROWD_LINEAR:
   if name in output:output[name]=linear_crowd(name,output[name])
  data={'generator':'FERRO WGSL natif + GLSL→WGSL / Naga 30.0.1','programs':output}
  target=ROOT/'src/ferro/webgpu-shaders.js';target.write_text('/* Generated offline from the original procedural FERRO shaders. Regenerate: python3 tools/webgpu-shaders.py */\nglobalThis.FRenderWebGPUShaders='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n')
- (WORK/'manifest.json').write_text(json.dumps({k:{a:b for a,b in v.items() if a not in ('vertex','fragment')} for k,v in output.items()},indent=2)+'\n')
+ (WORK/'manifest.json').write_text(json.dumps({k:{a:b for a,b in v.items() if a not in ('vertex','fragment','compute')} for k,v in output.items()},indent=2)+'\n')
 if __name__=='__main__':main()

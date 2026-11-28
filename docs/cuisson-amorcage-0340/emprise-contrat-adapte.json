@@ -1,0 +1,13 @@
+{
+ "test": "webgpu-renderer.mjs",
+ "change": "lignes 38-39, comme pour 0.3.39 : 7 passes « FERRO bloom » au lieu de 3 ; uPass lu en flottant [0,1,1,1,2,2,2] au lieu d'entiers [0,1,2]",
+ "baseline": "0.3.39 (951571e)",
+ "candidate": "0.3.40",
+ "exitCode": 1,
+ "signature": "128 !== 0",
+ "line": 57,
+ "normalizedLogSha256": "509ff5f90084d0416b28f922b516a55071e6629d1eb5a865b72926758736c562",
+ "baselineNormalizedLogSha256": "509ff5f90084d0416b28f922b516a55071e6629d1eb5a865b72926758736c562",
+ "identicalToBaseline": true,
+ "sameAsRecordedFor0339": true
+}

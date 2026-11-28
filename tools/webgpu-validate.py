@@ -18,6 +18,16 @@ with Browser() as browser:
  const crowdBuffers=[{arrayStride:36,attributes:[{shaderLocation:0,offset:0,format:'float32x3'},{shaderLocation:1,offset:12,format:'float32x3'},{shaderLocation:2,offset:24,format:'float32x2'},{shaderLocation:3,offset:32,format:'uint8x4'}]},{arrayStride:4,stepMode:'instance',attributes:[{shaderLocation:4,offset:0,format:'uint32'}]}];
  for(const [name,p]of Object.entries(FRenderWebGPUShaders.programs)){
   const row={name,messages:[],pipeline:false,stageSha256:{},discards:{}};report.programs.push(row);const modules={};
+  // LOT 0.4 (0.3.40) : programme compute natif (boot_bake.wgsl), un pipeline par point d'entrée, `layout: 'auto'`.
+  if(p.kind==='compute'){
+   row.kind='compute';row.stageSha256.compute=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p.compute))),b=>b.toString(16).padStart(2,'0')).join('');
+   const module=device.createShaderModule({label:name+' compute',code:p.compute}),info=await module.getCompilationInfo();
+   row.messages.push(...info.messages.map(m=>({stage:'compute',type:m.type,line:m.lineNum,message:m.message})));
+   if(row.messages.some(m=>m.type==='error'))continue;
+   row.pipeline=true;row.entryPoints=[];
+   for(const e of p.entryPoints){let ok=true;try{await device.createComputePipelineAsync({label:name+' '+e.name,layout:'auto',compute:{module,entryPoint:e.name}});}catch(error){ok=false;row.messages.push({type:'error',stage:'pipeline '+e.name,message:error.message});}row.entryPoints.push({name:e.name,workgroupSize:e.workgroupSize,pipeline:ok});row.pipeline=row.pipeline&&ok;}
+   continue;
+  }
   // LOT 0.2 : fragment null = pipeline sans étage fragment (profondeur opaque) ; fragmentMasked = second pipeline.
   const stages=['vertex','fragment','fragmentMasked'].filter(stage=>typeof p[stage]==='string');
   for(const stage of stages){row.stageSha256[stage]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p[stage]))),b=>b.toString(16).padStart(2,'0')).join('');row.discards[stage]=(p[stage].match(/\\bdiscard\\b/g)||[]).length;if(stage!=='vertex'&&p[stage]===p.vertex){modules[stage]=modules.vertex;continue;}modules[stage]=device.createShaderModule({label:name+' '+stage,code:p[stage]});const info=await modules[stage].getCompilationInfo();row.messages.push(...info.messages.map(m=>({stage,type:m.type,line:m.lineNum,message:m.message})));}

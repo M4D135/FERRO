@@ -1,0 +1,254 @@
+{
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": ""
+  },
+  "sceneFormats": [
+    "rgba16float",
+    "rg11b10ufloat"
+  ],
+  "canvasFormat": "bgra8unorm",
+  "programs": [
+    {
+      "name": "world",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "0f607689d79655a3cea27d22c489d375505586124aa83b3d7509a23889eea67c",
+        "fragment": "af65a8458eff34ea655c5235d18dace675d25714d345ba2d9c075561b0c1e3de",
+        "fragmentMasked": "3cc709e64e1214d0938e3271eb7b52cc778b1c1f88e8ff99d2d282a4fa0653a8"
+      },
+      "discards": {
+        "vertex": 0,
+        "fragment": 0,
+        "fragmentMasked": 6
+      },
+      "targets": [
+        "rgba16float x4",
+        "rg11b10ufloat x4"
+      ],
+      "maskedPipeline": true
+    },
+    {
+      "name": "depth",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "7f863d6e8e4de54f9fc899b7efc4b490c9a79d3abb4f18916e3bcbfc46f04e42",
+        "fragmentMasked": "e55f77d64c4ce7b84d57a647e4d962f8c96b8b4606d35284b0474dfc7d39b5cc"
+      },
+      "discards": {
+        "vertex": 0,
+        "fragmentMasked": 5
+      },
+      "targets": [
+        "depth32float"
+      ],
+      "maskedPipeline": true
+    },
+    {
+      "name": "sky",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "2348af82cd756d7167aebcc446916dcfd122bf3229847928cab724cabd7e87b8",
+        "fragment": "74c20c250f60e0bbd197ad54fa0047cd53a4fc351a0c482bf6d337db7ce1fb71"
+      },
+      "discards": {
+        "vertex": 0,
+        "fragment": 0
+      },
+      "targets": [
+        "rgba16float x4",
+        "rg11b10ufloat x4"
+      ]
+    },
+    {
+      "name": "fx",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "3cb22d9f90185405fe42ece3b5716bb781e7928da52273e6e2385499103e9acf",
+        "fragment": "3cb22d9f90185405fe42ece3b5716bb781e7928da52273e6e2385499103e9acf"
+      },
+      "discards": {
+        "vertex": 1,
+        "fragment": 1
+      },
+      "targets": [
+        "rgba16float x4 blend",
+        "rg11b10ufloat x4 blend"
+      ]
+    },
+    {
+      "name": "post",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "7126bbc50013d152aedd40cecbd12c12d6dba8aa05efca99d0ab28f9ddc8dd66",
+        "fragment": "7126bbc50013d152aedd40cecbd12c12d6dba8aa05efca99d0ab28f9ddc8dd66"
+      },
+      "discards": {
+        "vertex": 0,
+        "fragment": 0
+      },
+      "targets": [
+        "rgba16float",
+        "rgba16float additive",
+        "rg11b10ufloat",
+        "rg11b10ufloat additive",
+        "bgra8unorm"
+      ]
+    },
+    {
+      "name": "ssr",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "cc91f2fa8b5aff5c79684fd147e7dbc39b62688ecc1bbe3ab124004d2cd40652",
+        "fragment": "bb5b4d30e3eacfd2329b78d7cc271bd67f4d7a2ceaf39e765b604be8c5e16ac0"
+      },
+      "discards": {
+        "vertex": 0,
+        "fragment": 0
+      },
+      "targets": [
+        "rgba16float",
+        "rg11b10ufloat"
+      ]
+    },
+    {
+      "name": "crowd",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "df01bcc4c8667d9a439ce7876ab97132579aa2863df13cc32963c7475e85a053",
+        "fragment": "e8546ccc2c5b46ecd98b2bc7115d4cc398363be83df0c7fe861adc257f9a413d"
+      },
+      "discards": {
+        "vertex": 0,
+        "fragment": 0
+      },
+      "targets": [
+        "rgba16float x4",
+        "rg11b10ufloat x4"
+      ]
+    },
+    {
+      "name": "crowdShadow",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "ec5107a9593a58b852a44e79a4121b1fd12c67c6abbd8f189bd8f514b401a04c",
+        "fragment": "f11c8890f1bac5c59507677acda88f6ec1629e9380afa38095e7b4d28d108055"
+      },
+      "discards": {
+        "vertex": 0,
+        "fragment": 0
+      },
+      "targets": [
+        "depth32float"
+      ]
+    },
+    {
+      "name": "crowdPoint",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "17e344103a2386bdcc120bc5557f11c682d6e52b69e79d1e5a322a145e1330d5",
+        "fragment": "8fd12202303c23b6fb2a99dd061ae496d92afc960b265265e5df890a5ad5c066"
+      },
+      "discards": {
+        "vertex": 0,
+        "fragment": 1
+      },
+      "targets": [
+        "rgba16float x4",
+        "rg11b10ufloat x4"
+      ]
+    },
+    {
+      "name": "worldPhoto",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "vertex": "e92ceb7015728515d476a1c7e38ce8be49aed7d85126372889921bb26bfb098a",
+        "fragment": "5dbecfaff19fd2912a9668e06658b5bf712414b4b904458a43cc2683b889ffc9",
+        "fragmentMasked": "8bb521600a09607748f0399badc06c774abc43a96bf09ba4aa049803dc9f8a52"
+      },
+      "discards": {
+        "vertex": 0,
+        "fragment": 0,
+        "fragmentMasked": 6
+      },
+      "targets": [
+        "rgba16float x4",
+        "rg11b10ufloat x4"
+      ],
+      "maskedPipeline": true
+    },
+    {
+      "name": "bootBake",
+      "messages": [],
+      "pipeline": true,
+      "stageSha256": {
+        "compute": "8cd6fa46cd1ecf6e2baaa08baef4fa6ae799a1b86427a6c4fb8eb0c0c1a2fc41"
+      },
+      "discards": {},
+      "kind": "compute",
+      "entryPoints": [
+        {
+          "name": "motif_base",
+          "workgroupSize": [
+            16,
+            16,
+            1
+          ],
+          "pipeline": true
+        },
+        {
+          "name": "material_base",
+          "workgroupSize": [
+            16,
+            16,
+            1
+          ],
+          "pipeline": true
+        },
+        {
+          "name": "mip_average",
+          "workgroupSize": [
+            8,
+            8,
+            1
+          ],
+          "pipeline": true
+        },
+        {
+          "name": "mip_srgb",
+          "workgroupSize": [
+            8,
+            8,
+            1
+          ],
+          "pipeline": true
+        },
+        {
+          "name": "brdf_lut",
+          "workgroupSize": [
+            8,
+            8,
+            4
+          ],
+          "pipeline": true
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "shaderFileSha256": "7ffa5c531964450fb30b2324489cf6263b9d81714f50354725bbf3303f87120a",
+  "compiler": "Naga 30.0.1; Dawn native validation via Chrome",
+  "programCount": 11
+}
