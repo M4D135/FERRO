@@ -49,6 +49,49 @@ def array_replace(src,name):
   src=src[:m.start()]+replacement+src[end+1:];at=m.start()+len(replacement)
  return src
 
+# LOT 0.2 of FERRO 0.4: opaque and masked world fragments. The opaque fragment holds no discard at all, so the GPU
+# keeps its early depth test and hidden surface removal; the opaque depth pipeline has no fragment stage. The masked
+# fragment rejects first, before any material or lighting work: ground cover, opacity fades and the holed sea planes
+# (materials 11.5 to 12.1). WGSL discard demotes to a helper invocation, so the derivatives of surviving fragments are
+# unchanged. The renderer routes each instance group to the right pipeline.
+MASK_VARIANTS={'world','worldPhoto','depth'}
+SEA_DISCARDS=('if(m>12.04&&m<12.06&&max(abs(vWorld.x),abs(vWorld.z))<=4000.)discard;',
+              'if(m<12.1&&max(seaOffset.x,seaOffset.y)<uSeaOrigin.z)discard;')
+MASK_PROLOGUE='''
+void ferroMaskPrologue(){
+  groundCoverDiscard();
+  opaqueOpacityDiscard();
+  if(vMaterial>=11.5&&vMaterial<12.5){
+    if(vMaterial>12.04&&vMaterial<12.06&&max(abs(vWorld.x),abs(vWorld.z))<=4000.)discard;
+    if(vAnchor.y<0.&&uSeaMotion.w>.5){vec2 seaOffset=abs(vWorld.xz-uSeaOrigin.xy);if(vMaterial<12.1&&max(seaOffset.x,seaOffset.y)<uSeaOrigin.z)discard;}
+  }
+}
+'''
+DEPTH_MASK='void main() {groundCoverDiscard();opaqueOpacityDiscard();if(vMaterial>12.1&&vMaterial<12.4)discard;}'
+def exact(src,target,replacement=''):
+ if src.count(target)!=1:raise ValueError(f'cible attendue une fois, trouvée {src.count(target)} : {target}')
+ return src.replace(target,replacement)
+def remove_function(src,name):
+ m=re.search(r'\bvoid\s+'+re.escape(name)+r'\s*\(\s*\)\s*\{',src)
+ if not m:raise ValueError('fonction absente : '+name)
+ depth=1;at=m.end()
+ while depth:
+  depth+={'{':1,'}':-1}.get(src[at],0);at+=1
+ return src[:m.start()]+src[at:]
+def mask_variants(name,fragment):
+ """(opaque, masked) fragment GLSL; opaque is None when the pass needs no fragment stage."""
+ if name=='depth':
+  exact(fragment,DEPTH_MASK,DEPTH_MASK)
+  return None,fragment
+ core=exact(exact(fragment,'groundCoverDiscard();'),'opaqueOpacityDiscard();')
+ for target in SEA_DISCARDS:core=exact(core,target)
+ opaque=remove_function(remove_function(core,'groundCoverDiscard'),'opaqueOpacityDiscard')
+ if re.search(r'\bdiscard\b',opaque):raise ValueError(name+' : discard restant dans le fragment opaque')
+ main=list(re.finditer(r'\bvoid\s+main\s*\(\s*\)\s*\{',core))
+ if len(main)!=1:raise ValueError(name+' : main attendu une fois')
+ m=main[0];masked=core[:m.start()]+MASK_PROLOGUE+core[m.start():m.end()]+'\n  ferroMaskPrologue();'+core[m.end():]
+ return opaque,masked
+
 def compile_pair(name,pair):
  srcs={k:strip_comments(pair[k]) for k in ('vertex','fragment')}
  if name in ('world','worldPhoto'):srcs['fragment']=srcs['fragment'].replace('color*=mix(.59,1.,vignette);','color*=mix(uVignette,1.,vignette);')+'\nuniform float uVignette;\n'
@@ -83,20 +126,26 @@ def compile_pair(name,pair):
   columns=4 if typ=='mat4' else 1
   fields.append(dict(name=uname,type=typ,offset=slots*16,count=count,arrayStride=columns*16,matrixStride=16 if typ=='mat4' else 0));slots+=count*columns
  uniforms={'byteLength':max(16,slots*16),'fields':fields}
+ # Both world fragments share the uniforms, textures and varyings declared by the original GLSL.
+ if name in MASK_VARIANTS:
+  opaque,srcs['fragmentMasked']=mask_variants(name,srcs['fragment'])
+  if opaque is None:del srcs['fragment']
+  else:srcs['fragment']=opaque
  # Vertex output and fragment input locations must match by semantic name.
  varyings={}
  for stage,src in srcs.items():
   for m in IO.finditer(src):
-   if (stage=='vertex' and m['way']=='out') or (stage=='fragment' and m['way']=='in'):
+   if (stage=='vertex' and m['way']=='out') or (stage!='vertex' and m['way']=='in'):
     if m['name'] not in varyings:varyings[m['name']]=len(varyings)
  out={'uniforms':uniforms,'textures':textures,'entryPoint':'main','sourceSha256':hashlib.sha256((pair['vertex']+pair['fragment']).encode()).hexdigest()}
+ if name in MASK_VARIANTS:out['fragment']=None
  for stage,src in srcs.items():
   src=UNIFORM.sub('',src);src=re.sub(r'#version[^\n]*','',src);src=re.sub(r'precision\s+\w+\s+\w+\s*;','',src)
   src=re.sub(r'\bgl_VertexID\b','gl_VertexIndex',src);src=re.sub(r'\bgl_InstanceID\b','int(gl_InstanceIndex)',src)
   def io(m):
    if m['layout']:return m[0]
    if stage=='vertex' and m['way']=='in':raise ValueError('Vertex input missing location '+m[0])
-   loc=0 if stage=='fragment' and m['way']=='out' else varyings[m['name']]
+   loc=0 if stage!='vertex' and m['way']=='out' else varyings[m['name']]
    return f"layout(location={loc}) "+(m['flat'] or '')+m['way']+' '+m['type']+' '+m['name']+';'
   src=IO.sub(io,src)
   definitions=[f'layout(set=0,binding=0,std140) uniform FerroUniforms {{ vec4 data[{max(1,slots)}]; }} ferroUniforms;']
@@ -142,7 +191,7 @@ def compile_pair(name,pair):
    src=re.sub(r'\bvoid\s+main\s*\(', 'void ferro_main(',src)
    src+='\nvoid main(){ferro_main();gl_Position.z=(gl_Position.z+gl_Position.w)*.5;}\n'
   glsl='#version 450 core\n'+'\n'.join(definitions)+'\n'+src
-  path=WORK/(name+'.'+('vert' if stage=='vertex' else 'frag'));path.write_text(glsl)
+  path=WORK/(name+'.'+('vert' if stage=='vertex' else 'masked.frag' if stage=='fragmentMasked' else 'frag'));path.write_text(glsl)
   wgsl=path.with_suffix(path.suffix+'.wgsl')
   result=subprocess.run([str(COMPILER),'vert' if stage=='vertex' else 'frag',str(path),str(wgsl)],capture_output=True,text=True)
   if result.returncode:raise RuntimeError(f'{name} {stage}\n'+result.stdout+result.stderr)
@@ -163,6 +212,7 @@ def compile_pair(name,pair):
   wgsl.write_text(code)
   validated=wgsl.with_suffix('.validated.wgsl');r=subprocess.run([str(COMPILER),'wgsl',str(wgsl),str(validated)],capture_output=True,text=True)
   if r.returncode:raise RuntimeError(f'{name} {stage} post-port validation\n'+r.stdout+r.stderr)
+  if stage=='fragment' and name in MASK_VARIANTS and re.search(r'\bdiscard\b',code):raise ValueError(name+' : discard dans le WGSL opaque')
   out[stage]=code
  return out
 
@@ -209,7 +259,7 @@ def main():
  for name,pair in programs.items():
   if args.only and name not in args.only.split(','):continue
   if name in NATIVE:continue
-  output[name]=compile_pair(name,pair);print(name,output[name]['uniforms']['byteLength'],len(output[name]['vertex'])+len(output[name]['fragment']),flush=True)
+  output[name]=compile_pair(name,pair);print(name,output[name]['uniforms']['byteLength'],sum(len(output[name].get(k) or '') for k in ('vertex','fragment','fragmentMasked')),flush=True)
  for name,path in NATIVE.items():
   if args.only and name not in args.only.split(','):continue
   output[name]=compile_native(name,path);print(name,'native',output[name]['uniforms']['byteLength'],len(output[name]['vertex']),flush=True)

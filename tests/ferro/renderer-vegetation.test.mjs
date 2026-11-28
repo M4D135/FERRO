@@ -70,7 +70,12 @@ test('canonical generated shaders expose matching coverage and night without ano
     assert.equal(generated.sourceSha256,createHash('sha256').update(vertex+fragment).digest('hex'));
     const fields=new Set(generated.uniforms.fields.map(f=>f.name));
     for(const field of name==='sky'?['uSkyNight']:['uWindStrength','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange'])assert(fields.has(field),name+': '+field);
-    if(name!=='sky')assert.match(generated.fragment,/fn groundCoverDiscard/);
+    // 0.3.38 (LOT 0.2 of FERRO 0.4): ground cover rejects on the masked pipeline only. The opaque world fragment holds
+    // no discard and the opaque depth pass has no fragment stage.
+    if(name!=='sky'){
+      assert.match(generated.fragmentMasked,/fn groundCoverDiscard/);
+      if(name==='world')assert.doesNotMatch(generated.fragment,/\bdiscard\b/);else assert.equal(generated.fragment,null);
+    }
   }
   for(const input of [undefined,NaN,Infinity,-2,0])assert.equal(S.environmentInfo({night:input}).night,0);
   assert.equal(S.environmentInfo({night:2}).night,1);assert.equal(S.environmentInfo({night:.45}).night,.45);
