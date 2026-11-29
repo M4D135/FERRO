@@ -22,7 +22,8 @@ addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
   const shaderDevice=await adapter.requestDevice();
   try{
     for(const [name,program] of Object.entries(FRenderWebGPUShaders.programs)){
-      for(const stage of ['vertex','fragment']){
+      const stages=program.kind==='compute'?['compute']:['vertex','fragment','fragmentMasked'].filter(stage=>program[stage]!=null);
+      for(const stage of stages){
         const module=shaderDevice.createShaderModule({label:name+' '+stage,code:program[stage]});
         const result=await module.getCompilationInfo();
         const messages=result.messages.map(m=>({type:m.type,line:m.lineNum,message:m.message}));
@@ -120,7 +121,8 @@ addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
       const box={shape:'box',p:[0,0,-4],s:[1.2,1.2,1.2],color:[.4,.4,.4],mat:4};
       const glass={...box,fx:true,alpha:.3,glass:true};
       const camera={pos:[0,0,0],yaw:0,pitch:0,fov:60,far:100};
-      renderer.draw(camera,[box,{...box,overlay:true},glass,{...glass,overlay:true}],{surfaceGPU,msaa:samples===4,shadows:false,bloom:reflect,reflections:reflect,adaptive:false});
+      // Cette mire vérifie les primaires à travers la courbe historique. À exposition 2 les deux primaires dépassent 200/255.
+      renderer.draw(camera,[box,{...box,overlay:true},glass,{...glass,overlay:true}],{tonemap:'ferro',exposure:2,surfaceGPU,msaa:samples===4,shadows:false,bloom:reflect,reflections:reflect,adaptive:false});
       const buffer=device.createBuffer({size:768,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ}),enc=device.createCommandEncoder();
       const texture=context.getCurrentTexture();
       for(const [i,x] of [.1,.9,.52].entries())enc.copyTextureToBuffer({texture,origin:[Math.floor(canvas.width*x),canvas.height>>1]},{buffer,offset:i*256,bytesPerRow:256},[1,1]);

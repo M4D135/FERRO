@@ -74,7 +74,12 @@ def main():
                 time.sleep(.05)
             report.update(evaluate('({supported:gpuTest.supported,environment:gpuTest.environment,modules:gpuTest.modules,errors})'))
             assert not report['errors'], report['errors']
-            assert len(report['modules']) == 20, report['modules']
+            render_programs = ['world', 'worldPhoto', 'sky', 'fx', 'post', 'ssr', 'crowd', 'crowdShadow', 'crowdPoint']
+            expected = {(name, stage) for name in render_programs for stage in ('vertex', 'fragment')}
+            expected.update({('depth', 'vertex'), ('depth', 'fragmentMasked'), ('world', 'fragmentMasked'),
+                             ('worldPhoto', 'fragmentMasked'), ('bootBake', 'compute')})
+            compiled = {(item['name'], item['stage']) for item in report['modules']}
+            assert expected == compiled, (expected - compiled, compiled - expected)
             report['rendererInitialized'] = True
             for material in [21, 22, 23, 24, 25, 26, 27]:
                 hashes = []

@@ -3070,6 +3070,19 @@
     float determinant=dx.x*dy.y-dx.y*dy.x;
     return abs(determinant)>.00000000001?vec2(dx.z*dy.y-dy.z*dx.y,dy.z*dx.x-dx.z*dy.x)/determinant:vec2(0.);
   }
+  // PCF bilinéaire : comparer les quatre profondeurs voisines avant d’interpoler la visibilité.
+  float photoPcf2x2(vec2 uv,float z,vec2 slope,float texel,bool full){
+    vec2 cell=uv/texel-.5,part=fract(cell),base=floor(cell);
+    vec2 lo=(full?vec2(0.):vec2(.5,0.))+.5*texel;
+    vec2 hi=(full?vec2(1.):vec2(1.,.5))-.5*texel;
+    float vis=0.;
+    for(int y=0;y<2;y++)for(int x=0;x<2;x++){
+      vec2 tap=clamp((base+vec2(float(x),float(y))+.5)*texel,lo,hi);
+      float poids=(x==0?1.-part.x:part.x)*(y==0?1.-part.y:part.y);
+      vis+=poids*step(z+dot(slope,tap-uv),texture(uShadowMap,tap).r);
+    }
+    return vis;
+  }
   // B-spline quadratique à neuf comparaisons, comme shadow() (plan du récepteur compris).
   float photoBspline(highp sampler2D carte,vec2 uv,float z,vec2 slope,float texel){
     vec2 cell=uv/texel,f=fract(cell)-.5,centre=(floor(cell)+.5)*texel;
@@ -3142,9 +3155,7 @@
       vec3 wy=vec3(.5*(.5-f.y)*(.5-f.y),.75-f.y*f.y,.5*(.5+f.y)*(.5+f.y));
       float fovea=foveaEccentricity();
       float v=0.;
-      if(fovea>.42){
-        v=step(z,texture(uShadowMap,uv).r);
-      }else{${pcss?`
+      if(fovea<.48){${pcss?`
       if(uPenombre.x>1.5&&full)v=photoPcss(uv,centre,wx,wy,z,slope,texel,p.z,n);
       else`:''}
         for(int y=0;y<3;y++)for(int x=0;x<3;x++){
@@ -3153,6 +3164,10 @@
         }
       }
       float edge=min(min(p.x,p.y),min(1.-p.x,1.-p.y));
+      if(fovea>.36){
+        float peripherie=photoPcf2x2(uv,z,slope,texel,full);
+        v=mix(v,peripherie,smoothstep(.36,.48,fovea));
+      }
       proche=v;poids=smoothstep(.012,.085,edge);
     }
     float loin=1.;

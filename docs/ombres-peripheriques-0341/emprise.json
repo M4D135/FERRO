@@ -1,0 +1,135 @@
+{
+  "source": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+  "hote": "EMPRISE 0.6.8",
+  "construction": "Copie isolée du jeu, installateur FERRO et liste de modules de la version testée, puis python3 build.py. Partie de test hors ligne, Chrome à 1280 × 720.",
+  "navigateurs": [
+    {
+      "phase": "avant",
+      "requested": "webgpu",
+      "sha256": "5d941c5a302cd73374981346370eee6e5286e1ab065e236b688cedb63fdbf641",
+      "errors": [],
+      "title": "EMPRISE · Seille",
+      "start": 2,
+      "drawCount": 32,
+      "running": true,
+      "visible": "visible",
+      "actual": "webgpu",
+      "sessionErrors": [],
+      "backendEvents": [],
+      "resolution": [
+        1280,
+        720
+      ],
+      "residentChunks": 5,
+      "valid": true
+    },
+    {
+      "phase": "avant",
+      "requested": "webgl2",
+      "sha256": "5d941c5a302cd73374981346370eee6e5286e1ab065e236b688cedb63fdbf641",
+      "errors": [],
+      "title": "EMPRISE · Seille",
+      "start": 2,
+      "drawCount": 32,
+      "running": true,
+      "visible": "visible",
+      "actual": "webgl2",
+      "sessionErrors": [],
+      "backendEvents": [],
+      "resolution": [
+        1280,
+        720
+      ],
+      "residentChunks": 5,
+      "valid": true
+    },
+    {
+      "phase": "apres",
+      "requested": "webgpu",
+      "sha256": "95ec4874b5a5d22cb70023ead0538c0b662c5ba4fa03fd3f677ea08ec66cb092",
+      "errors": [],
+      "title": "EMPRISE · Seille",
+      "start": 2,
+      "drawCount": 32,
+      "running": true,
+      "visible": "visible",
+      "actual": "webgpu",
+      "sessionErrors": [],
+      "backendEvents": [],
+      "resolution": [
+        1280,
+        720
+      ],
+      "residentChunks": 5,
+      "valid": true
+    },
+    {
+      "phase": "apres",
+      "requested": "webgl2",
+      "sha256": "95ec4874b5a5d22cb70023ead0538c0b662c5ba4fa03fd3f677ea08ec66cb092",
+      "errors": [],
+      "title": "EMPRISE · Seille",
+      "start": 2,
+      "drawCount": 32,
+      "running": true,
+      "visible": "visible",
+      "actual": "webgl2",
+      "sessionErrors": [],
+      "backendEvents": [],
+      "resolution": [
+        1280,
+        720
+      ],
+      "residentChunks": 5,
+      "valid": true
+    }
+  ],
+  "contrats": [
+    {
+      "nom": "frame-timestamp.mjs",
+      "code_040": 0,
+      "code_041": 0,
+      "sha256_commun_log_normalise": "e3a05013da7d993d4286e1aa060cbab302f651549fdb5b499b415347222d1086"
+    },
+    {
+      "nom": "render-backends-handoff.mjs",
+      "code_040": 0,
+      "code_041": 0,
+      "sha256_commun_log_normalise": "679a3ee47eb1e3ef7651de4f8d0a5481332fc52d61e8e64df6083250222f0ebd"
+    },
+    {
+      "nom": "render-backends.mjs",
+      "code_040": 0,
+      "code_041": 0,
+      "sha256_commun_log_normalise": "ca3298dd36244cdce792aa44e071deb4fd636e7d01899b0517f94d904137cfec"
+    },
+    {
+      "nom": "renderer-overlay.mjs",
+      "code_040": 1,
+      "code_041": 1,
+      "sha256_commun_log_normalise": "19d06f43af89d5886e2010c1464a9562cfb6317a4d5635fd31477f6bdc67017a"
+    },
+    {
+      "nom": "renderer-recovery-lifecycle.mjs",
+      "code_040": 0,
+      "code_041": 0,
+      "sha256_commun_log_normalise": "6b22ec9259c60eff359f98baeda84f81fce32afdeb8de98ee14b2d88a004e60b"
+    },
+    {
+      "nom": "shadow-bias.mjs",
+      "code_040": 0,
+      "code_041": 0,
+      "sha256_commun_log_normalise": "881d96f250e33926b79424237ae8716daec10d8fb0a94770fab7b0a695142136"
+    },
+    {
+      "nom": "webgpu-renderer.mjs",
+      "code_040": 1,
+      "code_041": 1,
+      "sha256_commun_log_normalise": "aaa502a3df605eaffc9c34e784ceaa74aa14c0d49a0d4f6cb4952a438b42ba8e"
+    }
+  ],
+  "verdict_script_original": {
+    "passed": false,
+    "noNewFailures": false
+  }
+}

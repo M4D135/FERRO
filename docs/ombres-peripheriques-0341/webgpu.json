@@ -1,0 +1,412 @@
+{
+  "base_040_meme_mire": {
+    "reussie": true,
+    "empreintes_14_cas": [
+      "1731ffa7",
+      "64c2f43",
+      "80e4bc70",
+      "b4395dc4",
+      "665642ef",
+      "e5778022",
+      "92c687d3",
+      "8ec0e298",
+      "4f332879",
+      "682641e1",
+      "6fd8d62b",
+      "d3b17229",
+      "b2a735ad",
+      "dd350eb3"
+    ],
+    "racing": "de9532ad"
+  },
+  "modules": [
+    {
+      "name": "world",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "31f59c30edf0d03032060dca45901632f6a74499561ca51b1bc2f61a82732ccd"
+    },
+    {
+      "name": "world",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "31f59c30edf0d03032060dca45901632f6a74499561ca51b1bc2f61a82732ccd"
+    },
+    {
+      "name": "world",
+      "stage": "fragmentMasked",
+      "messages": [],
+      "sourceSha256": "31f59c30edf0d03032060dca45901632f6a74499561ca51b1bc2f61a82732ccd"
+    },
+    {
+      "name": "depth",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "e34f5d5584f9267bf410f04e6f00d721f0e678fdd1657226fda09fd6005e6ee3"
+    },
+    {
+      "name": "depth",
+      "stage": "fragmentMasked",
+      "messages": [],
+      "sourceSha256": "e34f5d5584f9267bf410f04e6f00d721f0e678fdd1657226fda09fd6005e6ee3"
+    },
+    {
+      "name": "sky",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "ae10e0fdbce6fe4dec3cf22d1cba578577e6ff913e3918c4c6b5aff3a1a8759e"
+    },
+    {
+      "name": "sky",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "ae10e0fdbce6fe4dec3cf22d1cba578577e6ff913e3918c4c6b5aff3a1a8759e"
+    },
+    {
+      "name": "fx",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "3cb22d9f90185405fe42ece3b5716bb781e7928da52273e6e2385499103e9acf"
+    },
+    {
+      "name": "fx",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "3cb22d9f90185405fe42ece3b5716bb781e7928da52273e6e2385499103e9acf"
+    },
+    {
+      "name": "post",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "7126bbc50013d152aedd40cecbd12c12d6dba8aa05efca99d0ab28f9ddc8dd66"
+    },
+    {
+      "name": "post",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "7126bbc50013d152aedd40cecbd12c12d6dba8aa05efca99d0ab28f9ddc8dd66"
+    },
+    {
+      "name": "ssr",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "60d0947b91203d965cb55d5ec0c56465cb4f549d21c8b0e64505f62d3ee8bc72"
+    },
+    {
+      "name": "ssr",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "60d0947b91203d965cb55d5ec0c56465cb4f549d21c8b0e64505f62d3ee8bc72"
+    },
+    {
+      "name": "crowd",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "5291b9cb1e6fb9168f348c87577ad8fd42b698a4d2146668670134b999823311"
+    },
+    {
+      "name": "crowd",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "5291b9cb1e6fb9168f348c87577ad8fd42b698a4d2146668670134b999823311"
+    },
+    {
+      "name": "crowdShadow",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "0c0fbf628f58290b72210ed452845eed9ea5ce804796748582780a6cf06a3340"
+    },
+    {
+      "name": "crowdShadow",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "0c0fbf628f58290b72210ed452845eed9ea5ce804796748582780a6cf06a3340"
+    },
+    {
+      "name": "crowdPoint",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "7ab14d57c03ef9d18edb6610c1aed33bf8c6eda7c49a8f321c6c0a586578f9b9"
+    },
+    {
+      "name": "crowdPoint",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "7ab14d57c03ef9d18edb6610c1aed33bf8c6eda7c49a8f321c6c0a586578f9b9"
+    },
+    {
+      "name": "worldPhoto",
+      "stage": "vertex",
+      "messages": [],
+      "sourceSha256": "194023e6185465d25271f30ebe327f5d679e05a35bd2a03ab792aba2a2ec939c"
+    },
+    {
+      "name": "worldPhoto",
+      "stage": "fragment",
+      "messages": [],
+      "sourceSha256": "194023e6185465d25271f30ebe327f5d679e05a35bd2a03ab792aba2a2ec939c"
+    },
+    {
+      "name": "worldPhoto",
+      "stage": "fragmentMasked",
+      "messages": [],
+      "sourceSha256": "194023e6185465d25271f30ebe327f5d679e05a35bd2a03ab792aba2a2ec939c"
+    },
+    {
+      "name": "bootBake",
+      "stage": "compute",
+      "messages": [],
+      "sourceSha256": "8cd6fa46cd1ecf6e2baaa08baef4fa6ae799a1b86427a6c4fb8eb0c0c1a2fc41"
+    }
+  ],
+  "cas": [
+    {
+      "material": 21,
+      "wet": 0,
+      "hash": "1731ffa7"
+    },
+    {
+      "material": 21,
+      "wet": 1,
+      "hash": "64c2f43"
+    },
+    {
+      "material": 22,
+      "wet": 0,
+      "hash": "80e4bc70"
+    },
+    {
+      "material": 22,
+      "wet": 1,
+      "hash": "b4395dc4"
+    },
+    {
+      "material": 23,
+      "wet": 0,
+      "hash": "665642ef"
+    },
+    {
+      "material": 23,
+      "wet": 1,
+      "hash": "e5778022"
+    },
+    {
+      "material": 24,
+      "wet": 0,
+      "hash": "92c687d3"
+    },
+    {
+      "material": 24,
+      "wet": 1,
+      "hash": "8ec0e298"
+    },
+    {
+      "material": 25,
+      "wet": 0,
+      "hash": "4f332879"
+    },
+    {
+      "material": 25,
+      "wet": 1,
+      "hash": "682641e1"
+    },
+    {
+      "material": 26,
+      "wet": 0,
+      "hash": "6fd8d62b"
+    },
+    {
+      "material": 26,
+      "wet": 1,
+      "hash": "d3b17229"
+    },
+    {
+      "material": 27,
+      "wet": 0,
+      "hash": "b2a735ad"
+    },
+    {
+      "material": 27,
+      "wet": 1,
+      "hash": "dd350eb3"
+    }
+  ],
+  "racing": {
+    "material": 21,
+    "wet": 0,
+    "farReport": {
+      "taille": 256,
+      "texel": 0.0546875,
+      "etendue": 7,
+      "profondeur": 19,
+      "centre": [
+        3.0000000000000004,
+        0.9999999999999999,
+        8.326672684688674e-17
+      ],
+      "octets": 262144,
+      "appels": 2,
+      "instances": 2,
+      "ms": 0.09999999962747097
+    },
+    "photo": {
+      "contacts": 1,
+      "tuile": true,
+      "loin": true,
+      "penombre": "pcss",
+      "loinTaille": 256
+    },
+    "mean": 114.98895925295183,
+    "std": 29.056828242941982,
+    "hash": "de9532ad",
+    "stats": {
+      "backend": "webgpu",
+      "pipelineCount": 26,
+      "drawCalls": 17,
+      "triangles": 72,
+      "instances": 3,
+      "msaa": 4,
+      "shadows": true,
+      "bloom": true,
+      "reflections": true
+    },
+    "readback": "GPUTexture copy, outside the game loop",
+    "errors": []
+  },
+  "optionsLegeres": [
+    [
+      0,
+      0,
+      0,
+      false,
+      false
+    ],
+    [
+      4,
+      1024,
+      512,
+      false,
+      true
+    ],
+    [
+      0,
+      2048,
+      1024,
+      false,
+      true
+    ],
+    [
+      4,
+      0,
+      0,
+      false,
+      false
+    ]
+  ],
+  "surfaces": [
+    {
+      "samples": 1,
+      "reflect": false,
+      "pixels": [
+        [
+          220,
+          0,
+          0
+        ],
+        [
+          0,
+          220,
+          0
+        ],
+        [
+          229,
+          231,
+          232
+        ]
+      ],
+      "errors": []
+    },
+    {
+      "samples": 4,
+      "reflect": false,
+      "pixels": [
+        [
+          220,
+          0,
+          0
+        ],
+        [
+          0,
+          220,
+          0
+        ],
+        [
+          229,
+          231,
+          232
+        ]
+      ],
+      "errors": []
+    },
+    {
+      "samples": 1,
+      "reflect": true,
+      "pixels": [
+        [
+          236,
+          0,
+          0
+        ],
+        [
+          0,
+          236,
+          0
+        ],
+        [
+          239,
+          241,
+          242
+        ]
+      ],
+      "errors": []
+    },
+    {
+      "samples": 4,
+      "reflect": true,
+      "pixels": [
+        [
+          236,
+          0,
+          0
+        ],
+        [
+          0,
+          236,
+          0
+        ],
+        [
+          239,
+          241,
+          242
+        ]
+      ],
+      "errors": []
+    }
+  ],
+  "errors": [],
+  "sourceSha256": {
+    "render-shared.js": "933f7b79b34716de2c2b35e8a277f79f0af06b54972fbdf30bcb942074913e84",
+    "webgpu-renderer.js": "0521c1735276c4c5dddba68e33f8a9bb089558e06b11efc1b646d25e67dee071",
+    "webgpu-shaders.js": "8fef248fa2515f98ad08088f1799013f5ee0341d58f49b201c847fe5ccac5fb7"
+  },
+  "environment": {
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": false
+    }
+  }
+}
