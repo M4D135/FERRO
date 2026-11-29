@@ -1156,6 +1156,34 @@
     out.cloudOffset[0]=time*(.0018+vx*.00015);out.cloudOffset[1]=vector?0:time*(.0005+vz*.00015);
     return out;
   }
+  // Ciel L(mu) = horizon + (zenith-horizon)*mu^.55 au-dessus, sol diffus en dessous.
+  // Projection de Legendre de L, convoluée par le cosinus de Lambert (1, 2/3, 1/4).
+  // Le soleil direct garde son éclairage dédié. Une exposition commune conserve la
+  // luminance ambiante d'une surface horizontale tout en laissant sa teinte suivre le ciel.
+  function skyIrradiance(weather) {
+    const top=weather.skyTop, horizon=weather.skyBottom, ambient=weather.ambient;
+    let cache=weather.diffuseSky;
+    if(!cache)cache=weather.diffuseSky={inputs:new Float32Array(9).fill(NaN),c0:new Float32Array(4),c1:new Float32Array(3),c2:new Float32Array(3)};
+    const key=cache.inputs;
+    let changed=false;
+    for(let i=0;i<3;i++){
+      if(key[i]!==top[i]||key[i+3]!==horizon[i]||key[i+6]!==ambient[i])changed=true;
+      key[i]=top[i];key[i+3]=horizon[i];key[i+6]=ambient[i];
+    }
+    if(!changed)return cache;
+    const luminance=c=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+    const zenith=luminance(top), rim=luminance(horizon);
+    const exposure=Math.min(4,luminance(ambient)/Math.max(.0001,rim+(zenith-rim)*2/2.55));
+    for(let i=0;i<3;i++){
+      const h=horizon[i]*exposure, delta=(top[i]-horizon[i])*exposure;
+      const g=ambient[i]*(i===0?.44:i===1?.39:.33);
+      cache.c0[i]=.5*(g+h+delta/1.55);
+      cache.c1[i]=.5*(h-g)+delta/2.55;
+      cache.c2[i]=.3125*(3/3.55-1/1.55)*delta;
+    }
+    cache.c0[3]=1;
+    return cache;
+  }
   function settings(options){
     const o=options||{},unit=(v,d)=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):d;
     const bloom=Array.isArray(o.bloomThreshold)?[unit(o.bloomThreshold[0],.56),unit(o.bloomThreshold[1],.86)]:[.56,.86];
@@ -1167,7 +1195,7 @@
       tonemap,exposure:Number.isFinite(o.exposure)&&o.exposure>0?Math.min(16,o.exposure):1,
       bloomStrength:Number.isFinite(o.bloomStrength)?Math.max(0,Math.min(4,o.bloomStrength)):1,dither:o.dither!==false};
   }
-  const shared={orthographicSun,sunBounds,bitumeWeather,localWindState,vegetationFrame,groundCoverRank,groundCoverGeometry,groundCoverPlan,prepareGroundCover,lotViewState,terrainViewState,rigidOverlayView,rigidTerrainVertices,writeRigidTerrain,geometry,indexPrimitiveVertices,pack,packEffects,instancePacker,splitPacker,effectsPacker,packIndexed,spatialIndex,partitionWorld,planChunks,visible,setFrustumRadii,metadata,environmentInfo,outdoorMesh,surfaceFlags,transientLights,horrorLights,cameraAxes,multiply,detailRanges,lotDetailDistance,materialFamily,extendedDistance,resolutionGovernor,settings,indoor:PDR_INDOOR,shapes:FORMES_LIBRES};
+  const shared={skyIrradiance,orthographicSun,sunBounds,bitumeWeather,localWindState,vegetationFrame,groundCoverRank,groundCoverGeometry,groundCoverPlan,prepareGroundCover,lotViewState,terrainViewState,rigidOverlayView,rigidTerrainVertices,writeRigidTerrain,geometry,indexPrimitiveVertices,pack,packEffects,instancePacker,splitPacker,effectsPacker,packIndexed,spatialIndex,partitionWorld,planChunks,visible,setFrustumRadii,metadata,environmentInfo,outdoorMesh,surfaceFlags,transientLights,horrorLights,cameraAxes,multiply,detailRanges,lotDetailDistance,materialFamily,extendedDistance,resolutionGovernor,settings,indoor:PDR_INDOOR,shapes:FORMES_LIBRES};
   function mesh(shape,p,s,mat,r=[0,0,0],emissive=0){
     return {shape,p,s,mat,r,emissive,color:undefined,surface:undefined,overlay:false,fx:false,
       alpha:undefined,opacity:1,additive:undefined,outdoor:undefined,actorPart:undefined,actorLod:0,

@@ -1,6 +1,6 @@
 {
   "format": "ferro-lock",
-  "version": "0.3.42",
+  "version": "0.3.43",
   "reference": "M4D135/FERRO:src/ferro",
   "game": "emprise",
   "modules": [
@@ -12,17 +12,17 @@
     {
       "id": "render",
       "path": "src/ferro/renderer.js",
-      "sha256": "90b7c5f128af588f72af7a1175a54aadc5c5c8f06116f94dc27cc2ae7e35ec28"
+      "sha256": "e650b7ee221fc0559687330d305c11bbe76fa9bc96e777d57392842b9e1cb315"
     },
     {
       "id": "webgpu-shaders",
       "path": "src/ferro/webgpu-shaders.js",
-      "sha256": "3814504b9a45b5448357759dd0724ae9b2ac824a78534e6d7b3819e593441d5a"
+      "sha256": "451b3108f436246062f9a336d57720a2f65cca4e3413e4d09ca833532c424f5c"
     },
     {
       "id": "webgpu",
       "path": "src/ferro/webgpu-renderer.js",
-      "sha256": "0521c1735276c4c5dddba68e33f8a9bb089558e06b11efc1b646d25e67dee071"
+      "sha256": "dccfb81cc6e84f763e929f912d83b4585ad4bc77d6ccccad6f75614df881e32e"
     },
     {
       "id": "backends",
@@ -32,7 +32,7 @@
     {
       "id": "geometry",
       "path": "src/ferro/geometry.js",
-      "sha256": "8d0a044069ccb0eb2dec76c5f203ff1b4335a70f34b6d0aa971861cd2262eda7"
+      "sha256": "5f117aa8cbc211f524f454b77084c6570c2568af2a1d7e586daf19e9044cc040"
     },
     {
       "id": "materials",
@@ -112,7 +112,7 @@
     {
       "id": "render-shared",
       "path": "src/ferro/render-shared.js",
-      "sha256": "933f7b79b34716de2c2b35e8a277f79f0af06b54972fbdf30bcb942074913e84"
+      "sha256": "03cd919b747b9995c262e6f466ea1e91271206429aa25fb176e128e44660db5d"
     },
     {
       "id": "imuse",
@@ -177,7 +177,7 @@
     {
       "id": "host",
       "path": "src/ferro/engine.js",
-      "sha256": "f6c889899bcf3d2c43c31fb216a7fee638d9ccdffbdabe30cba9e32d93b13865"
+      "sha256": "f51569236d390706078ff4944d572f8e12d836251e0809e6ffa1bf2404ec1eb4"
     }
   ]
 }

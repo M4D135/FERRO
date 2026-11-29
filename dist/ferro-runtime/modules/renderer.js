@@ -524,7 +524,7 @@
       color=color*(1.-fresnel)+coatEnv*fresnel+solar*(.54*flakes);
     }
 `;
-  const FRAG = `#version 300 es
+  const BASE_FRAG = `#version 300 es
   precision highp float;
   in vec3 vWorld;
   in vec3 vNormal;
@@ -3009,6 +3009,34 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     out.cloudOffset[0]=time*(.0018+vx*.00015);out.cloudOffset[1]=vector?0:time*(.0005+vz*.00015);
     return out;
   }
+  // Ciel L(mu) = horizon + (zenith-horizon)*mu^.55 au-dessus, sol diffus en dessous.
+  // Projection de Legendre de L, convoluée par le cosinus de Lambert (1, 2/3, 1/4).
+  // Le soleil direct garde son éclairage dédié. Une exposition commune conserve la
+  // luminance ambiante d'une surface horizontale tout en laissant sa teinte suivre le ciel.
+  function skyIrradiance(weather) {
+    const top=weather.skyTop, horizon=weather.skyBottom, ambient=weather.ambient;
+    let cache=weather.diffuseSky;
+    if(!cache)cache=weather.diffuseSky={inputs:new Float32Array(9).fill(NaN),c0:new Float32Array(4),c1:new Float32Array(3),c2:new Float32Array(3)};
+    const key=cache.inputs;
+    let changed=false;
+    for(let i=0;i<3;i++){
+      if(key[i]!==top[i]||key[i+3]!==horizon[i]||key[i+6]!==ambient[i])changed=true;
+      key[i]=top[i];key[i+3]=horizon[i];key[i+6]=ambient[i];
+    }
+    if(!changed)return cache;
+    const luminance=c=>.2126*c[0]+.7152*c[1]+.0722*c[2];
+    const zenith=luminance(top), rim=luminance(horizon);
+    const exposure=Math.min(4,luminance(ambient)/Math.max(.0001,rim+(zenith-rim)*2/2.55));
+    for(let i=0;i<3;i++){
+      const h=horizon[i]*exposure, delta=(top[i]-horizon[i])*exposure;
+      const g=ambient[i]*(i===0?.44:i===1?.39:.33);
+      cache.c0[i]=.5*(g+h+delta/1.55);
+      cache.c1[i]=.5*(h-g)+delta/2.55;
+      cache.c2[i]=.3125*(3/3.55-1/1.55)*delta;
+    }
+    cache.c0[3]=1;
+    return cache;
+  }
   function settings(options){
     const o=options||{},unit=(v,d)=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):d;
     const bloom=Array.isArray(o.bloomThreshold)?[unit(o.bloomThreshold[0],.56),unit(o.bloomThreshold[1],.86)]:[.56,.86];
@@ -3235,9 +3263,17 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     return source;
   }
   const glslFloat=v=>v.toFixed(4);
-  const WORLD_NO_COAT=FRAG.replace(VEHICLE_PAINT_GLSL,'');
-  function worldFragment(config,vehiclePaint){
-    const fragment=vehiclePaint?FRAG:WORLD_NO_COAT;
+  const FRAG=withSkyIrradiance(BASE_FRAG);
+  const WORLD_NO_COAT=BASE_FRAG.replace(VEHICLE_PAINT_GLSL,'');
+  // L'irradiance d'un ciel de révolution utilise les trois termes zonaux de l'ordre 2.
+  // .w est nul dans les tampons WebGPU des hôtes qui gardent leur éclairage historique.
+  function withSkyIrradiance(source) {
+    return source.replace('uniform vec3 uAmbient;', 'uniform vec3 uAmbient; uniform vec4 uSkySH0; uniform vec3 uSkySH1; uniform vec3 uSkySH2;')
+      .replace('light=mix(light,uAmbient*(.72+.28*max(n.y,0.)),outdoors);',
+        'vec3 diffuseSky=uAmbient*(.72+.28*max(n.y,0.)); if(uSkySH0.w>0.)diffuseSky=max(vec3(0.),uSkySH0.rgb+n.y*uSkySH1+(1.5*n.y*n.y-.5)*uSkySH2); light=mix(light,diffuseSky,outdoors);');
+  }
+  function worldFragment(config,vehiclePaint,skyIrradiance){
+    const fragment=skyIrradiance?(vehiclePaint?FRAG:withSkyIrradiance(WORLD_NO_COAT)):(vehiclePaint?BASE_FRAG:WORLD_NO_COAT);
     return config.vignette===.59?fragment:fragment.replace('color*=mix(.59,1.,vignette);',`color*=mix(${glslFloat(config.vignette)},1.,vignette);`);
   }
   function postFragment(config){
@@ -3272,7 +3308,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       const distance=Math.max(1,Math.min(16,motion.speed*.15)),tilt=Math.min(demiDiag*.5,Math.max(4*Math.PI/180,Math.min(12*Math.PI/180,motion.turn*.1)));
       out.distance=distance;out.tilt=tilt;return out;
     }
-    const config=settings(options.sceneReflections?{...options,msaa:0}:options),baseWorld=worldFragment(config,options.vehiclePaint),worldFrag=options.ombresPhoto?photoFragment(baseWorld,options.ombresPhoto.pcss!==false):baseWorld,postFrag=postFragment(config);
+    const config=settings(options.sceneReflections?{...options,msaa:0}:options),baseWorld=worldFragment(config,options.vehiclePaint,options.skyIrradiance),worldFrag=options.ombresPhoto?photoFragment(baseWorld,options.ombresPhoto.pcss!==false):baseWorld,postFrag=postFragment(config);
     const source=geometry(),primitiveIndex=indexPrimitiveVertices(source,options.indexRegisteredShapes===true),groundIndex=groundCoverGeometry(source,primitiveIndex.indices),view=new Float32Array(16),projection=new Float32Array(16),vp=new Float32Array(16),overlayProjection=new Float32Array(16),overlayVP=new Float32Array(16);
     const shadowView=new Float32Array(16),shadowProjection=new Float32Array(16),shadowMatrix=new Float32Array(16),shadowMatrices=new Float32Array(48);
     const lightPositions=new Float32Array(36),lightColors=new Float32Array(36),lightRanges=new Float32Array(12),lightDirections=new Float32Array(36),lightCones=new Float32Array(24);
@@ -3567,7 +3603,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         [ssrProgram,program,depthProgram,postProgram,skyProgram,fxProgram]=linked;
       }catch(error){fskyProgram=null;throw error;}
       ssrUniforms={};for(const name of ['uColor','uDepth','uReceiverTiles','uReceiverMask','uProjection','uPixel','uFovea'])ssrUniforms[name]=gl.getUniformLocation(ssrProgram,name);
-      uniforms={};for(const name of ['uViewProjection','uWindTime','uWindStrength','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion','uSeaOrigin','uSeaMotion','uEye','uForward','uLightPosition','uLightColor','uLightRange','uLightDirection','uLightCone','uWeather','uCloudOffset','uPbrAlbedo','uPbrNormal','uPbrRough','uPbrReady','uLightCount','uResolution','uEffects','uShadowMap','uShadowMatrix','uShadowSettings','uTorchPosition','uSunDirection','uSunColor','uAmbient','uFogColor','uSkyTop','uSkyBottom','uEnvironment','uNightHour','uPhoto','uFovea','uOverlayMode','uSeaMode','uSceneProbe','uProbeReady','uProbeOrigin']) uniforms[name]=gl.getUniformLocation(program,name);
+      uniforms={};for(const name of ['uViewProjection','uWindTime','uWindStrength','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion','uSeaOrigin','uSeaMotion','uEye','uForward','uLightPosition','uLightColor','uLightRange','uLightDirection','uLightCone','uWeather','uCloudOffset','uPbrAlbedo','uPbrNormal','uPbrRough','uPbrReady','uLightCount','uResolution','uEffects','uShadowMap','uShadowMatrix','uShadowSettings','uTorchPosition','uSunDirection','uSunColor','uAmbient','uSkySH0','uSkySH1','uSkySH2','uFogColor','uSkyTop','uSkyBottom','uEnvironment','uNightHour','uPhoto','uFovea','uOverlayMode','uSeaMode','uSceneProbe','uProbeReady','uProbeOrigin']) uniforms[name]=gl.getUniformLocation(program,name);
       postUniforms={};for(const name of ['uScene','uBloom','uReflection','uReflections','uTexel','uPass'])postUniforms[name]=gl.getUniformLocation(postProgram,name);
       skyUniforms={};for(const name of ['uSkyRight','uSkyUp','uSkyForward','uSkyTop','uSkyBottom','uSkyFog','uSunDirection','uSunColor','uSkyFov','uSkyMotion','uWeather','uCloudOffset','uSkyNight'])skyUniforms[name]=gl.getUniformLocation(skyProgram,name);
       fxUniforms={};for(const name of ['uViewProjection','uWindTime','uEye','uAmbient','uSkyTop','uSkyBottom','uFogColor','uEnvironment','uTime'])fxUniforms[name]=gl.getUniformLocation(fxProgram,name);
@@ -4521,6 +4557,10 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       gl.uniform4fv(uniforms.uSeaOrigin,fx.sea?.origin||SEA_ORIGIN);gl.uniform4fv(uniforms.uSeaMotion,fx.sea?.motion||SEA_MOTION);
       gl.uniform2fv(uniforms.uCloudOffset,fx.cloudOffset||weather.cloudOffset);gl.uniform2f(uniforms.uWindTime,weather.wind,t);gl.uniform3fv(uniforms.uSunDirection,environment?environment.sunDirection:[.4,.8,.3]);gl.uniform3fv(uniforms.uSunColor,weather.sunColor);
       bindLocalWind(uniforms);
+      if(options.skyIrradiance){
+        const sh=skyIrradiance(weather);
+        gl.uniform4fv(uniforms.uSkySH0,sh.c0);gl.uniform3fv(uniforms.uSkySH1,sh.c1);gl.uniform3fv(uniforms.uSkySH2,sh.c2);
+      }
       gl.uniform3fv(uniforms.uAmbient,weather.ambient);gl.uniform3fv(uniforms.uFogColor,weather.fog);gl.uniform2f(uniforms.uEnvironment,environment?1:0,weather.fogDensity);
       gl.uniform2f(uniforms.uNightHour,environment?.night||0,environment?.hour??14);
       gl.uniform3fv(uniforms.uSkyTop,weather.skyTop);gl.uniform3fv(uniforms.uSkyBottom,weather.skyBottom);
@@ -5071,7 +5111,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
   }
   // Both GPU backends share the procedural shapes, instance layout and visibility
   // rules. No rendering calls or GPU state are shared between the APIs.
-  const shared={orthographicSun,sunBounds,bitumeWeather,localWindState,vegetationFrame,groundCoverRank,groundCoverGeometry,groundCoverPlan,prepareGroundCover,lotViewState,terrainViewState,rigidOverlayView,rigidTerrainVertices,writeRigidTerrain,geometry,indexPrimitiveVertices,pack,packEffects,instancePacker,splitPacker,effectsPacker,packIndexed,spatialIndex,partitionWorld,planChunks,visible,setFrustumRadii,metadata,environmentInfo,outdoorMesh,surfaceFlags,transientLights,horrorLights,cameraAxes,multiply,detailRanges,lotDetailDistance,materialFamily,extendedDistance,resolutionGovernor,settings,indoor:PDR_INDOOR,shapes:FORMES_LIBRES};
+  const shared={skyIrradiance,orthographicSun,sunBounds,bitumeWeather,localWindState,vegetationFrame,groundCoverRank,groundCoverGeometry,groundCoverPlan,prepareGroundCover,lotViewState,terrainViewState,rigidOverlayView,rigidTerrainVertices,writeRigidTerrain,geometry,indexPrimitiveVertices,pack,packEffects,instancePacker,splitPacker,effectsPacker,packIndexed,spatialIndex,partitionWorld,planChunks,visible,setFrustumRadii,metadata,environmentInfo,outdoorMesh,surfaceFlags,transientLights,horrorLights,cameraAxes,multiply,detailRanges,lotDetailDistance,materialFamily,extendedDistance,resolutionGovernor,settings,indoor:PDR_INDOOR,shapes:FORMES_LIBRES};
   function mesh(shape,p,s,mat,r=[0,0,0],emissive=0){
     return {shape,p,s,mat,r,emissive,color:undefined,surface:undefined,overlay:false,fx:false,
       alpha:undefined,opacity:1,additive:undefined,outdoor:undefined,actorPart:undefined,actorLod:0,

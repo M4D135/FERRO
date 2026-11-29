@@ -233,8 +233,8 @@
   // p = centre (dans le repère de construction) et s = taille. Les normales sont multipliées par la taille puis
   // renormalisées (inverse transposée de la mise à l'échelle) : le nuanceur, qui les divise par s, retrouve celles du
   // volume à sa vraie taille.
-  function normaliser(triangles) {
-    const { lo, hi } = boite(triangles), centre = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2), taille = [0, 1, 2].map(k => Math.max(1e-4, hi[k] - lo[k]));
+  function normaliser(triangles, bornes = boite(triangles)) {
+    const { lo, hi } = bornes, centre = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2), taille = [0, 1, 2].map(k => Math.max(1e-4, hi[k] - lo[k]));
     const p = q => [0, 1, 2].map(k => (q[k] - centre[k]) / taille[k]), n = q => unitaire([0, 1, 2].map(k => q[k] * taille[k]));
     return { triangles: triangles.map(t => [p(t[0]), p(t[1]), p(t[2]), n(t[3]), n(t[4]), n(t[5])]), centre, taille };
   }
