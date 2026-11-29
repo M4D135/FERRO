@@ -4,6 +4,8 @@ Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupt
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
+La 0.3.42 ajoute un vernis diélectrique aux matières automobiles 16.125 (métallisée) et 17.125 (unie). L’hôte WebGL2 active `vehiclePaint` à la création. En WebGPU, ces deux matières emploient le programme de monde existant. Le reflet du ciel et le lobe solaire réutilisent les données de la scène. Les paillettes disparaissent progressivement sous le seuil d’un pixel.
+
 Le filtre périphérique des ombres photo de la 0.3.41 adoucit les ombres longues des voitures dans Bitume. [Rendu et vérifications dans Bitume et EMPRISE](docs/ombres-peripheriques-0341/README.md)
 
 ## Construire et vérifier
@@ -15,7 +17,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.41.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.42.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py

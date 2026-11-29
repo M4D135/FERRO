@@ -505,6 +505,25 @@
     vColor=vec4(iColor.rgb,smoothTerrainTint?2.:iColor.w>1.?1.:iColor.w<0.?0.:iColor.w);
   }`;
 
+  const VEHICLE_PAINT_GLSL = `    // Automotive topcoat, explicitly requested by the host. Dielectric Fresnel
+    // attenuates the base paint as it reflects the environment at grazing angles.
+    // Variance and grain are already filtered in the object-space material pass.
+    bool coatedMetal=vMaterial==16.125;
+    if(coatedMetal||vMaterial==17.125){
+      float fresnel=.04+.96*grazing;
+      float variance=max(dot(ndx,ndx),dot(ndy,ndy));
+      float coatRough=sqrt(.0324+min(.18,.30*variance));
+      float flakes=1.;
+      if(coatedMetal && pixelSpan<.0012){
+        float resolved=1.-smoothstep(.00025,.0012,pixelSpan);
+        flakes+=.12*(hash(floor(uv*1800.))-.5)*resolved;
+      }
+      vec3 coatEnv=mix(mix(uAmbient*.24,uSkyBottom,.18),sky,smoothstep(-.20,.22,reflected.y));
+      coatEnv=mix(inside,coatEnv,outdoors);
+      vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor;
+      color=color*(1.-fresnel)+coatEnv*fresnel+solar*(.54*flakes);
+    }
+`;
   const FRAG = `#version 300 es
   precision highp float;
   in vec3 vWorld;
@@ -1230,7 +1249,7 @@
     float nv=max(dot(n,view),0.),grazing=pow(1.-nv,5.);
     vec3 environmentFresnel=f0+(max(vec3(1.-roughness),f0)-f0)*grazing;
     color+=environmentReflection*environmentFresnel*(.18+1.3*(1.-roughness)*(1.-roughness))*(.5+metalness*2.5);
-    // BITUME : boost « photoréaliste » en qualité Fine — reflet net du soleil, renvoi chaud du sol et reflet
+${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine — reflet net du soleil, renvoi chaud du sol et reflet
     // d'environnement renforcé sur les surfaces lisses. Réservé à uPhoto>0 ; la qualité Légère reste identique.
     if(uPhoto>.5){
       vec3 sunDir=normalize(uSunDirection);
@@ -3216,8 +3235,10 @@
     return source;
   }
   const glslFloat=v=>v.toFixed(4);
-  function worldFragment(config){
-    return config.vignette===.59?FRAG:FRAG.replace('color*=mix(.59,1.,vignette);',`color*=mix(${glslFloat(config.vignette)},1.,vignette);`);
+  const WORLD_NO_COAT=FRAG.replace(VEHICLE_PAINT_GLSL,'');
+  function worldFragment(config,vehiclePaint){
+    const fragment=vehiclePaint?FRAG:WORLD_NO_COAT;
+    return config.vignette===.59?fragment:fragment.replace('color*=mix(.59,1.,vignette);',`color*=mix(${glslFloat(config.vignette)},1.,vignette);`);
   }
   function postFragment(config){
     const [a,b]=config.bloom;
@@ -3251,7 +3272,7 @@
       const distance=Math.max(1,Math.min(16,motion.speed*.15)),tilt=Math.min(demiDiag*.5,Math.max(4*Math.PI/180,Math.min(12*Math.PI/180,motion.turn*.1)));
       out.distance=distance;out.tilt=tilt;return out;
     }
-    const config=settings(options.sceneReflections?{...options,msaa:0}:options),worldFrag=options.ombresPhoto?photoFragment(worldFragment(config),options.ombresPhoto.pcss!==false):worldFragment(config),postFrag=postFragment(config);
+    const config=settings(options.sceneReflections?{...options,msaa:0}:options),baseWorld=worldFragment(config,options.vehiclePaint),worldFrag=options.ombresPhoto?photoFragment(baseWorld,options.ombresPhoto.pcss!==false):baseWorld,postFrag=postFragment(config);
     const source=geometry(),primitiveIndex=indexPrimitiveVertices(source,options.indexRegisteredShapes===true),groundIndex=groundCoverGeometry(source,primitiveIndex.indices),view=new Float32Array(16),projection=new Float32Array(16),vp=new Float32Array(16),overlayProjection=new Float32Array(16),overlayVP=new Float32Array(16);
     const shadowView=new Float32Array(16),shadowProjection=new Float32Array(16),shadowMatrix=new Float32Array(16),shadowMatrices=new Float32Array(48);
     const lightPositions=new Float32Array(36),lightColors=new Float32Array(36),lightRanges=new Float32Array(12),lightDirections=new Float32Array(36),lightCones=new Float32Array(24);
