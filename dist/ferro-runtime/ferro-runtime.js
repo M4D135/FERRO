@@ -1,4 +1,4 @@
-/* FERRO 0.3.43 — procedural engine. */
+/* FERRO 0.3.44 — procedural engine. */
 /* FERRO — FMath: sin, cos, atan, atan2 and hypot identical on every platform.
  *
  * A plain-JavaScript port of fdlibm 5.3 as adapted by V8 (src/base/ieee754.cc):
@@ -5917,6 +5917,9 @@ async function create(canvas,options={}){
   if(!constants[tint])constants[tint]=allocate(new Float32Array([1,1,1,0,0,0,0,tint?98:66,0,0,0,1]),GPUBufferUsage.VERTEX,'FERRO terrain constants');
   return constants[tint];
  }
+ // L'option ne change que la représentation privée du tampon d'indices.
+ // Les nappes PhysX et le cache CPU restent dans leur format d'origine.
+ const compactTerrainIndices=options.compactTerrainIndices===true;
  let terrainLease=null;
  function releaseTerrain(){
   if(terrainLease){
@@ -5963,10 +5966,18 @@ async function create(canvas,options={}){
     }
     instance=allocate(instances,GPUBufferUsage.VERTEX,'FERRO terrain materials');
    }
-   const index=n.indices instanceof Uint32Array?n.indices:new Uint32Array(n.indices);
+   const indices=n.indices instanceof Uint32Array || n.indices instanceof Uint16Array ? n.indices : new Uint32Array(n.indices);
+   const short=compactTerrainIndices && count<=65535 && indices.every(id=>id<count);
+   let index=indices;
+   if(short){
+    // GPUQueue.writeBuffer exige quatre octets d'alignement ; le dessin garde le nombre d'indices utile.
+    if(!(indices instanceof Uint16Array) || indices.length%2){
+     index=new Uint16Array(indices.length+(indices.length%2));index.set(indices);
+    }
+   }else if(!(index instanceof Uint32Array))index=new Uint32Array(index);
    let masked=false;if(!rigid)for(let i=9;i<data.length;i+=13)if(data[i]>=11.5&&data[i]<12.1){masked=true;break;}
-   nappes.push({...n,sourceIndex:listIndex,rigid,masked,vertex:allocate(vertices,GPUBufferUsage.VERTEX,'FERRO terrain vertices'),constant,instance,index:allocate(index,GPUBufferUsage.INDEX,'FERRO terrain indices')});
-   triangles+=index.length/3;
+   nappes.push({...n,indexFormat:short?'uint16':'uint32',sourceIndex:listIndex,rigid,masked,vertex:allocate(vertices,GPUBufferUsage.VERTEX,'FERRO terrain vertices'),constant,instance,index:allocate(index,GPUBufferUsage.INDEX,'FERRO terrain indices')});
+   triangles+=n.indices.length/3;
   }
   terrainView.reset(nappes,options?.staticBounds===true);stats.nappeTriangles=triangles;
   if(share){terrainLease.triangles=triangles;terrainLease.cache.set(list,terrainLease);}
@@ -6269,7 +6280,7 @@ async function create(canvas,options={}){
   }
   pass.setPipeline(pipeline('world'));pass.setBindGroup(0,uniforms);return drawn;
  }
- function drawNappe(pass,n){pass.setVertexBuffer(0,n.vertex);pass.setVertexBuffer(1,n.constant||n.instance);pass.setIndexBuffer(n.index,'uint32');pass.drawIndexed(n.indices.length);stats.drawCalls++;stats.triangles+=n.indices.length/3;}
+ function drawNappe(pass,n){pass.setVertexBuffer(0,n.vertex);pass.setVertexBuffer(1,n.constant||n.instance);pass.setIndexBuffer(n.index,n.indexFormat);pass.drawIndexed(n.indices.length);stats.drawCalls++;stats.triangles+=n.indices.length/3;}
  // Préchauffage : chaque lot, proche ET lointain, sans test de champ ni de portée, puis chaque sous-ensemble d'indices
  // des prairies une fois par passe. En passe d'ombre, les lots « ombre: false » restent exclus, comme en jeu.
  function renderLotsWarm(pass,shadow){
@@ -65375,7 +65386,7 @@ G.FCrowd=Object.freeze({createProfile});
 (function(G){'use strict';
  const names={passages:'FPassages',tacticalNetwork:'FBrain',loop:'FLoop',scheduler:'FSchedule',jobs:'FJobs',demo:'FDemo',surface:'FSurface',gpuProfile:'FGPUProfile',skies:'FSky',reflections:'FSceneReflections',render:'FRender',backends:'FRenderBackends',physics:'FPhysics',physx:'FPhysX',physicsGeometry:'FPhysicsGeometry',geometry:'FGeometry',vehicleDynamics:'FVehicleDynamics',navigation:'FNavigation',crowd:'FCrowd',crowdWebGPU:'FCrowdWebGPU',materials:'FMaterials',destruction:'FDestruction',input:'FInput',audio:'FAudio',motion:'FMotion',effects:'FEffects',recipes:'FRecipes',math:'FMath',music:'FMusic',musicTransitions:'FImuse'};
  function requireModule(name){const module=G[names[name]];if(!module)throw new Error('FERRO : module '+name+' non chargé.');return module;}
- const api={version:'0.3.43',apiVersion:1,
+ const api={version:'0.3.44',apiVersion:1,
   capabilities(){return Object.fromEntries(Object.entries(names).map(([name,key])=>[name,!!G[key]]));},
   require:requireModule,
   // 0.3.40 : la banque de FMaterials n'est plus dessinée d'avance ; WebGPU la cuit, FRenderBackends la charge pour WebGL2.

@@ -1,6 +1,6 @@
 {
   "format": "ferro-lock",
-  "version": "0.3.43",
+  "version": "0.3.44",
   "reference": "M4D135/FERRO:src/ferro",
   "game": "emprise",
   "modules": [
@@ -22,7 +22,7 @@
     {
       "id": "webgpu",
       "path": "src/ferro/webgpu-renderer.js",
-      "sha256": "dccfb81cc6e84f763e929f912d83b4585ad4bc77d6ccccad6f75614df881e32e"
+      "sha256": "7713b9cf77503a6d56121322acbcc16a49bd1ccf28a7a5c6709b4fc911592786"
     },
     {
       "id": "backends",
@@ -177,7 +177,7 @@
     {
       "id": "host",
       "path": "src/ferro/engine.js",
-      "sha256": "f51569236d390706078ff4944d572f8e12d836251e0809e6ffa1bf2404ec1eb4"
+      "sha256": "97700699ad829d81e55eb468c97ddd0a67ab770d29803ea5491ddf4c5c530ea8"
     }
   ]
 }

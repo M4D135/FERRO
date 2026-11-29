@@ -353,6 +353,9 @@ async function create(canvas,options={}){
   if(!constants[tint])constants[tint]=allocate(new Float32Array([1,1,1,0,0,0,0,tint?98:66,0,0,0,1]),GPUBufferUsage.VERTEX,'FERRO terrain constants');
   return constants[tint];
  }
+ // L'option ne change que la représentation privée du tampon d'indices.
+ // Les nappes PhysX et le cache CPU restent dans leur format d'origine.
+ const compactTerrainIndices=options.compactTerrainIndices===true;
  let terrainLease=null;
  function releaseTerrain(){
   if(terrainLease){
@@ -399,10 +402,18 @@ async function create(canvas,options={}){
     }
     instance=allocate(instances,GPUBufferUsage.VERTEX,'FERRO terrain materials');
    }
-   const index=n.indices instanceof Uint32Array?n.indices:new Uint32Array(n.indices);
+   const indices=n.indices instanceof Uint32Array || n.indices instanceof Uint16Array ? n.indices : new Uint32Array(n.indices);
+   const short=compactTerrainIndices && count<=65535 && indices.every(id=>id<count);
+   let index=indices;
+   if(short){
+    // GPUQueue.writeBuffer exige quatre octets d'alignement ; le dessin garde le nombre d'indices utile.
+    if(!(indices instanceof Uint16Array) || indices.length%2){
+     index=new Uint16Array(indices.length+(indices.length%2));index.set(indices);
+    }
+   }else if(!(index instanceof Uint32Array))index=new Uint32Array(index);
    let masked=false;if(!rigid)for(let i=9;i<data.length;i+=13)if(data[i]>=11.5&&data[i]<12.1){masked=true;break;}
-   nappes.push({...n,sourceIndex:listIndex,rigid,masked,vertex:allocate(vertices,GPUBufferUsage.VERTEX,'FERRO terrain vertices'),constant,instance,index:allocate(index,GPUBufferUsage.INDEX,'FERRO terrain indices')});
-   triangles+=index.length/3;
+   nappes.push({...n,indexFormat:short?'uint16':'uint32',sourceIndex:listIndex,rigid,masked,vertex:allocate(vertices,GPUBufferUsage.VERTEX,'FERRO terrain vertices'),constant,instance,index:allocate(index,GPUBufferUsage.INDEX,'FERRO terrain indices')});
+   triangles+=n.indices.length/3;
   }
   terrainView.reset(nappes,options?.staticBounds===true);stats.nappeTriangles=triangles;
   if(share){terrainLease.triangles=triangles;terrainLease.cache.set(list,terrainLease);}
@@ -705,7 +716,7 @@ async function create(canvas,options={}){
   }
   pass.setPipeline(pipeline('world'));pass.setBindGroup(0,uniforms);return drawn;
  }
- function drawNappe(pass,n){pass.setVertexBuffer(0,n.vertex);pass.setVertexBuffer(1,n.constant||n.instance);pass.setIndexBuffer(n.index,'uint32');pass.drawIndexed(n.indices.length);stats.drawCalls++;stats.triangles+=n.indices.length/3;}
+ function drawNappe(pass,n){pass.setVertexBuffer(0,n.vertex);pass.setVertexBuffer(1,n.constant||n.instance);pass.setIndexBuffer(n.index,n.indexFormat);pass.drawIndexed(n.indices.length);stats.drawCalls++;stats.triangles+=n.indices.length/3;}
  // Préchauffage : chaque lot, proche ET lointain, sans test de champ ni de portée, puis chaque sous-ensemble d'indices
  // des prairies une fois par passe. En passe d'ombre, les lots « ombre: false » restent exclus, comme en jeu.
  function renderLotsWarm(pass,shadow){

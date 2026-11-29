@@ -34,3 +34,18 @@ test('two devices and a mutable view each upload their own terrain',async()=>{
  assert.ok(own(a).slice(1).every(w=>w.buffer.destroyed));
  one.dispose();assert.equal(own(b)[0].buffer.destroyed,false);two.dispose();
 });
+
+test('indices de terrain opt-in à 16 bits, transfert aligné et repli 32 bits',async()=>{
+ const gpu=fakeDevice(),r=await FRenderWebGPU.create(install(gpu).canvas,{compactTerrainIndices:true});
+ const indices=new Uint32Array([3,1,2]);
+ const nappe=(sommets,indices)=>({sommets:new Float32Array(13*sommets),indices});
+ r.setNappes([nappe(4,indices),nappe(65537,new Uint32Array([65536,1,2])),nappe(4,new Uint32Array([65539,0,1]))]);
+ const writes=gpu.writes.filter(w=>w.buffer.descriptor.label==='FERRO terrain indices');
+ assert.deepEqual(writes.map(w=>w.size),[8,12,12]);
+ assert.deepEqual(Array.from(new Uint16Array(writes[0].buffer.data,0,4)),[3,1,2,0]);
+ assert.deepEqual(Array.from(new Uint32Array(writes[1].buffer.data,0,3)),[65536,1,2]);
+ assert.deepEqual(Array.from(new Uint32Array(writes[2].buffer.data,0,3)),[65539,0,1]);
+ assert.equal(r.stats.nappeTriangles,3);
+ assert.deepEqual(Array.from(indices),[3,1,2]);
+ r.dispose();
+});
