@@ -524,6 +524,7 @@
       color=color*(1.-fresnel)+coatEnv*fresnel+solar*(.54*flakes);
     }
 `;
+  const SURFACE_NOISE_RESULT='    return .5+(noise(uv*frequency)-.5)*detail;';
   const BASE_FRAG = `#version 300 es
   precision highp float;
   in vec3 vWorld;
@@ -589,7 +590,7 @@
   // Frequencies are in world/object metres, independently of display resolution.
   float surfaceNoise(vec2 uv,float frequency,float pixelSpan){
     float detail=1.-smoothstep(.35,.90,pixelSpan*frequency);
-    return .5+(noise(uv*frequency)-.5)*detail;
+${SURFACE_NOISE_RESULT}
   }
   vec3 soilSeed(vec2 cell){
     vec3 p=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973));
@@ -3281,7 +3282,10 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         'vec3 diffuseSky=uAmbient*(.72+.28*max(n.y,0.)); if(uSkySH0.w>0.)diffuseSky=max(vec3(0.),uSkySH0.rgb+n.y*uSkySH1+(1.5*n.y*n.y-.5)*uSkySH2); light=mix(light,diffuseSky,outdoors);');
   }
   function worldFragment(config,vehiclePaint,skyIrradiance){
-    const fragment=skyIrradiance?(vehiclePaint?FRAG:withSkyIrradiance(WORLD_NO_COAT)):(vehiclePaint?BASE_FRAG:WORLD_NO_COAT);
+    const source=skyIrradiance?(vehiclePaint?FRAG:withSkyIrradiance(WORLD_NO_COAT)):(vehiclePaint?BASE_FRAG:WORLD_NO_COAT);
+    // At zero filter weight the analytic noise contributes its exact mean. Radeon skips four hashes
+    // per call here. The offline WGSL generator uses FRAG directly, retaining its branchless form on Metal.
+    const fragment=source.replace(SURFACE_NOISE_RESULT,'    if(detail<=0.)return .5;\n'+SURFACE_NOISE_RESULT);
     return config.vignette===.59?fragment:fragment.replace('color*=mix(.59,1.,vignette);',`color*=mix(${glslFloat(config.vignette)},1.,vignette);`);
   }
   function postFragment(config){

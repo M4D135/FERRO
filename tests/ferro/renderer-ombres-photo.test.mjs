@@ -358,10 +358,13 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
   for(const [nom,creation,modules] of CREATIONS){
     const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
     // Restore just the intentional GLSL edit before enforcing the older whole-program oracle for every host.
-    const sources=sans.f.shaders.map(h=>h.code);
+    const gardienGrain='    if(detail<=0.)return .5;\n';
+    const compiles=sans.f.shaders.map(h=>h.code);
+    assert.equal(compiles.filter(code=>code.includes(gardienGrain)).length,1,nom+' : seul le matériau WebGL2 écarte le grain filtré');
+    const sources=compiles.map(code=>code.replace(gardienGrain,''));
     assert.equal(sources.filter(s=>blocHorizons0349.test(s)).length,1,nom+' : seul le ciel porte les nouveaux seuils');
     assert.equal(sha(sources.map(s=>s.replace(blocHorizons0349,HORIZONS_0348)).join('\n/* --- */\n')),SHADERS_FX_0337[nom],nom+' : tous les autres octets des programmes historiques');
-    assert.equal(sans.shaders,SHADERS_CIEL_0349[nom],nom+' : empreinte des programmes compilés avec le ciel 0.3.49');
+    assert.equal(sha(sources.join('\n/* --- */\n')),SHADERS_CIEL_0349[nom],nom+' : empreinte des programmes compilés avec le ciel 0.3.49');
     assert.equal(sans.traces,TRACES_0327_RENUMEROTEES[nom].appels,nom+' : appels GL de 0.3.27 (handles renumérotés)');
     assert.equal(avec.shaders,sans.shaders,nom+' : nouveaux champs ignorés (shaders)');
     assert.equal(avec.appels,sans.appels,nom+' : nouveaux champs ignorés (appels GL)');
