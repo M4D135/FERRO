@@ -424,16 +424,26 @@
       triangle(A,B,E,[0,0,-1]);triangle(D,F,C,[0,0,1]);
     }
     end('wedge');
-    // BITUME : formes libres, mêmes triangles aux trois niveaux de détail
-    for(const [nom,triangles] of FORMES_LIBRES){
-      begin(nom);
-      // BITUME : ordre du registre, déjà juste en vraie grandeur ; triangle() réorienterait à tort dans le cube
-      // (l'échelle de normaliser() ne conserve pas les angles : 90 faces fines étaient retournées puis éliminées par CULL_FACE)
-      for(const t of triangles)indices.push(vertex(t[0],t[3]),vertex(t[1],t[4]),vertex(t[2],t[5]));
-      end(nom);
+    // Les primitives sont déjà orientées. Les formes libres conservent strictement
+    // l'ordre du registre et leurs normales, même si l'échelle est anisotrope.
+    let count=indices.length;
+    for(const triangles of FORMES_LIBRES.values())count+=triangles.length*3;
+    const packedVertices=new Float32Array(count*6),packedIndices=new Uint32Array(count);
+    packedVertices.set(data);packedIndices.set(indices);
+    let v=data.length,i=indices.length;
+    for(const [name,triangles] of FORMES_LIBRES){
+      const first=i;
+      for(const triangle of triangles){
+        for(let corner=0;corner<3;corner++){
+          const position=triangle[corner],normal=triangle[corner+3];
+          packedVertices[v++]=position[0];packedVertices[v++]=position[1];packedVertices[v++]=position[2];
+          packedVertices[v++]=normal[0];packedVertices[v++]=normal[1];packedVertices[v++]=normal[2];
+          packedIndices[i]=i;i++;
+        }
+      }
+      ranges[name]={offset:first*INDEX_OCTETS,count:i-first};
     }
-    // BITUME : index sur 32 bits (retouche 10, UNSIGNED_INT) — les formes libres dépassent 65 535 sommets
-    return {vertices:new Float32Array(data),indices:new Uint32Array(indices),ranges};
+    return {vertices:packedVertices,indices:packedIndices,ranges};
   }
 
   // The host ABI stays at 13 floats. A single translated or wind/sea-driven vertex

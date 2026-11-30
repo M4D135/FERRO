@@ -63,3 +63,30 @@ test('coverage subsets are exact, and an edited meadow restores every mutable oc
   indexed.select(source.indices);indexed.select(packed.indices);
   assert.deepEqual(indexed.indices,current,'toggle after editing preserves the slot layout and every old reference');
 });
+
+test('each geometry snapshot packs the current registry independently at every detail level',()=>{
+  const R=renderer(), S=R.shared;
+  const p=new Float64Array([-.0,.3,-.4]), q=[.5,.2,.1], r=[-.3,.4,-.5];
+  const u=[-.0,0,1], v=[0,1,0], w=[1,0,0];
+  const triangle=[p,q,r,u,v,w];
+  const stream=new Float32Array([...p,...u,...q,...v,...r,...w]);
+  R.forme('qa-empty',[]);R.forme('qa-ordered',[triangle]);
+  for(const low of [false,true,2]){
+    const first=S.geometry(low),second=S.geometry(low);
+    const range=first.ranges['qa-ordered'], start=range.offset/4;
+    assert.equal(range.count,3);assert.equal(first.ranges['qa-empty'].count,0);
+    assert.equal(start,first.ranges['qa-empty'].offset/4);
+    assert.deepEqual([...first.indices.slice(start,start+3)],[start,start+1,start+2]);
+    assert.deepEqual([...first.vertices.slice(start*6,start*6+18)],[...stream]);
+    first.vertices.fill(42,start*6);first.indices[start]=0;range.count=0;
+    assert.deepEqual([...second.vertices.slice(start*6,start*6+18)],[...stream]);
+    assert.equal(second.indices[start],start);assert.equal(second.ranges['qa-ordered'].count,3);
+  }
+  const before=S.geometry(),start=before.ranges['qa-ordered'].offset/4;
+  p[0]=.25;
+  R.forme('qa-ordered',[triangle,triangle]);R.forme('qa-later',[triangle]);
+  const current=S.geometry();
+  assert.equal(before.vertices[start*6],-.0);assert.equal(before.ranges['qa-ordered'].count,3);
+  assert.equal(current.vertices[start*6],.25);assert.equal(current.ranges['qa-ordered'].count,6);
+  assert.equal(current.ranges['qa-later'].offset/4,start+6);
+});

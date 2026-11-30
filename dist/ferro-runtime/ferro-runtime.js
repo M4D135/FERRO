@@ -1,4 +1,4 @@
-/* FERRO 0.3.50 — procedural engine. */
+/* FERRO 0.3.51 — procedural engine. */
 /* FERRO — FMath: sin, cos, atan, atan2 and hypot identical on every platform.
  *
  * A plain-JavaScript port of fdlibm 5.3 as adapted by V8 (src/base/ieee754.cc):
@@ -2220,16 +2220,26 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       triangle(A,B,E,[0,0,-1]);triangle(D,F,C,[0,0,1]);
     }
     end('wedge');
-    // BITUME : formes libres, mêmes triangles aux trois niveaux de détail
-    for(const [nom,triangles] of FORMES_LIBRES){
-      begin(nom);
-      // BITUME : ordre du registre, déjà juste en vraie grandeur ; triangle() réorienterait à tort dans le cube
-      // (l'échelle de normaliser() ne conserve pas les angles : 90 faces fines étaient retournées puis éliminées par CULL_FACE)
-      for(const t of triangles)indices.push(vertex(t[0],t[3]),vertex(t[1],t[4]),vertex(t[2],t[5]));
-      end(nom);
+    // Les primitives sont déjà orientées. Les formes libres conservent strictement
+    // l'ordre du registre et leurs normales, même si l'échelle est anisotrope.
+    let count=indices.length;
+    for(const triangles of FORMES_LIBRES.values())count+=triangles.length*3;
+    const packedVertices=new Float32Array(count*6),packedIndices=new Uint32Array(count);
+    packedVertices.set(data);packedIndices.set(indices);
+    let v=data.length,i=indices.length;
+    for(const [name,triangles] of FORMES_LIBRES){
+      const first=i;
+      for(const triangle of triangles){
+        for(let corner=0;corner<3;corner++){
+          const position=triangle[corner],normal=triangle[corner+3];
+          packedVertices[v++]=position[0];packedVertices[v++]=position[1];packedVertices[v++]=position[2];
+          packedVertices[v++]=normal[0];packedVertices[v++]=normal[1];packedVertices[v++]=normal[2];
+          packedIndices[i]=i;i++;
+        }
+      }
+      ranges[name]={offset:first*INDEX_OCTETS,count:i-first};
     }
-    // BITUME : index sur 32 bits (retouche 10, UNSIGNED_INT) — les formes libres dépassent 65 535 sommets
-    return {vertices:new Float32Array(data),indices:new Uint32Array(indices),ranges};
+    return {vertices:packedVertices,indices:packedIndices,ranges};
   }
 
   // The host ABI stays at 13 floats. A single translated or wind/sea-driven vertex
@@ -5898,12 +5908,13 @@ async function create(canvas,options={}){
  const gpu={device,adapter,context,format,canvasFormat,depthFormat,samples:config.msaa?4:1,generation:1,shadowView:null,config,vignette:config.vignette,lineaire:true};
  const onError=event=>{const message=event.error?.message||String(event.error);stats.errorEvents.push(message);if(stats.errorEvents.length>32)stats.errorEvents.shift();options.onError?.(event.error);};
  device.addEventListener('uncapturederror',onError);
- const stopLoss=observeLoss(device,info=>{stats.contextLost=stats.deviceLost=true;if(!disposed)options.onDeviceLost?.(info);});
+ const preparations=new Map();
+ const stopLoss=observeLoss(device,info=>{stats.contextLost=stats.deviceLost=true;cancelPreparations();if(!disposed)options.onDeviceLost?.(info);});
  removeObservers=()=>{device.removeEventListener?.('uncapturederror',onError);stopLoss();};
  // stats.creations : tampons, textures et pipelines créés pendant draw (le préchauffage compte à part, warm.creations).
  let counting=false,retained=false,warm=null;
  function created(n){if(counting)stats.creations+=n;else if(warm)warm.creations+=n;}
- function buffer(data,usage,label){const size=Math.max(4,align(typeof data==='number'?data:data.byteLength)),b=device.createBuffer({label,size,usage:usage|GPUBufferUsage.COPY_DST});buffers.add(b);created(1);if(typeof data!=='number'&&data.byteLength)device.queue.writeBuffer(b,0,data);return b;}
+ function buffer(data,usage,label){const size=Math.max(4,align(typeof data==='number'?data:data.byteLength)),b=device.createBuffer({label,size,usage:usage|GPUBufferUsage.COPY_DST});buffers.add(b);created(1);if(typeof data!=='number'&&data.byteLength){try{device.queue.writeBuffer(b,0,data);}catch(error){freeBuffer(b);throw error;}}return b;}
  function freeBuffer(b){if(b){buffers.delete(b);b.destroy();}}
  function texture(width,height,texFormat=format,sampleCount=1,layers=1,mipLevelCount=1,label='FERRO texture'){
   const t=device.createTexture({label,size:{width,height,depthOrArrayLayers:layers},format:texFormat,sampleCount,mipLevelCount,usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING|(sampleCount===1?GPUTextureUsage.COPY_SRC|GPUTextureUsage.COPY_DST:0)});textures.add(t);created(1);return {texture:t,view:t.createView({dimension:layers>1?'2d-array':'2d'}),width,height,format:texFormat,sampleCount,layers,mipLevelCount};
@@ -6106,35 +6117,36 @@ async function create(canvas,options={}){
  // L'option ne change que la représentation privée du tampon d'indices.
  // Les nappes PhysX et le cache CPU restent dans leur format d'origine.
  const compactTerrainIndices=options.compactTerrainIndices===true;
+ // Staged buffers never participate in active visibility, shadow or draw lists.
+ // A handle is owned by this renderer. Immutable terrain can be shared across views of the same GPUDevice.
+ function openPreparation(kind,list,prepare,release,data){
+  const handle={
+   preparer(i){return preparations.has(handle)&&Number.isInteger(i)&&i>=0&&i<list.length&&prepare(i);},
+   liberer(){if(preparations.delete(handle))release();}
+  };
+  if(!disposed&&!stats.contextLost)preparations.set(handle,{kind,list,data});
+  return handle;
+ }
+ function pending(handle,kind,list){const p=preparations.get(handle);return p?.kind===kind&&p.list===list?p.data:null;}
+ function cancelPreparations(){for(const handle of preparations.keys())handle.liberer();}
  let terrainLease=null;
+ function acquireTerrain(list){
+  let cache=terrainDevices.get(device);if(!cache){cache=new WeakMap();terrainDevices.set(device,cache);}
+  let t=cache.get(list);
+  if(!t){t={cache,list,views:0,owned:[],constants:[],entries:[],nappes:null,bytes:0,triangles:0};cache.set(list,t);}
+  t.views++;return t;
+ }
+ function dropTerrain(t){
+  if(--t.views)return;
+  t.cache.delete(t.list);
+  for(const b of t.owned)b.destroy();
+ }
  function releaseTerrain(){
-  if(terrainLease){
-   const t=terrainLease;terrainLease=null;
-   if(--t.views===0){t.cache.delete(t.list);for(const b of t.owned)b.destroy();}
-  }else for(const n of nappes){freeBuffer(n.vertex);freeBuffer(n.instance);freeBuffer(n.index);}
+  if(terrainLease){dropTerrain(terrainLease);terrainLease=null;}
+  else for(const n of nappes){freeBuffer(n.vertex);freeBuffer(n.instance);freeBuffer(n.index);}
   nappes=[];
  }
- function setNappes(list,options){
-  releaseTerrain();let triangles=0;
-  stats.nappeSharedBytes=0;
-  const share=options?.immutable===true && Array.isArray(list);
-  if(share){
-   let cache=terrainDevices.get(device);if(!cache){cache=new WeakMap();terrainDevices.set(device,cache);}
-   const t=cache.get(list);
-   if(t){terrainLease=t;t.views++;nappes=t.nappes;terrainView.reset(nappes,options?.staticBounds===true);stats.nappeTriangles=t.triangles;stats.nappeSharedBytes=t.bytes;return;}
-   terrainLease={cache,list,views:1,owned:[],bytes:0,nappes,triangles:0};
-  }
-  const allocate=(data,usage,label)=>{
-   const b=buffer(data,usage,label);
-   if(share){terrainLease.owned.push(b);terrainLease.bytes+=align(data.byteLength);buffers.delete(b);}
-   return b;
-  };
-  const constants=share?[]:terrainConstants;
-  try{
-  let listIndex=-1;
-  for(const n of list||[]){
-   listIndex++;
-   if(!n?.sommets||!n.indices?.length)continue;
+ function terrainMesh(n,listIndex,constants,allocate){
    const data=n.sommets,count=data.length/13,rigid=S.rigidTerrainVertices(data),smooth=n.vertexTint==='smooth';
    const vertices=new Float32Array(count*(rigid?10:6));
    let instance=null,constant=null;
@@ -6162,12 +6174,55 @@ async function create(canvas,options={}){
     }
    }else if(!(index instanceof Uint32Array))index=new Uint32Array(index);
    let masked=false;if(!rigid)for(let i=9;i<data.length;i+=13)if(data[i]>=11.5&&data[i]<12.1){masked=true;break;}
-   nappes.push({...n,indexFormat:short?'uint16':'uint32',sourceIndex:listIndex,rigid,masked,vertex:allocate(vertices,GPUBufferUsage.VERTEX,'FERRO terrain vertices'),constant,instance,index:allocate(index,GPUBufferUsage.INDEX,'FERRO terrain indices')});
-   triangles+=n.indices.length/3;
+   return {...n,indexFormat:short?'uint16':'uint32',sourceIndex:listIndex,rigid,masked,vertex:allocate(vertices,GPUBufferUsage.VERTEX,'FERRO terrain vertices'),constant,instance,index:allocate(index,GPUBufferUsage.INDEX,'FERRO terrain indices')};
+
+ }
+ function prepareTerrainAt(t,i){
+  const n=t.list[i];
+  if(t.nappes||t.entries[i]||!n?.sommets||!n.indices?.length)return false;
+  const allocate=(data,usage,label)=>{
+   const b=buffer(data,usage,label);buffers.delete(b);t.owned.push(b);t.bytes+=align(data.byteLength);return b;
+  };
+  const start=t.owned.length,bytes=t.bytes,flat=t.constants[0],smooth=t.constants[1];
+  try{t.entries[i]=terrainMesh(n,i,t.constants,allocate);}
+  catch(error){
+   for(let j=start;j<t.owned.length;j++)t.owned[j].destroy();
+   t.owned.length=start;t.bytes=bytes;t.constants[0]=flat;t.constants[1]=smooth;throw error;
   }
-  terrainView.reset(nappes,options?.staticBounds===true);stats.nappeTriangles=triangles;
-  if(share){terrainLease.triangles=triangles;terrainLease.cache.set(list,terrainLease);}
+  t.triangles+=n.indices.length/3;
+  return true;
+ }
+ function preparerNappesEnAttente(list){
+  list=list||[];
+  let lease=null;
+  return openPreparation('terrain',list,i=>prepareTerrainAt(lease||(lease=acquireTerrain(list)),i),
+   ()=>{if(lease)dropTerrain(lease);},true);
+ }
+ function setNappes(list,options){
+  if(disposed||stats.contextLost)return;
+  const share=options?.immutable===true&&Array.isArray(list);
+  const t=share?acquireTerrain(list):null; // acquire first when replacing a list with itself
+  releaseTerrain();stats.nappeSharedBytes=0;
+  try{
+   if(t){
+    terrainLease=t;
+    if(t.nappes)stats.nappeSharedBytes=t.bytes;
+    else{
+     for(let i=0;i<list.length;i++)prepareTerrainAt(t,i);
+     t.nappes=t.entries.filter(Boolean);t.entries=null;
+    }
+    nappes=t.nappes;stats.nappeTriangles=t.triangles;
+   }else{
+    let triangles=0,i=0;
+    for(const n of list||[]){
+     if(n?.sommets&&n.indices?.length){nappes.push(terrainMesh(n,i,terrainConstants,buffer));triangles+=n.indices.length/3;}
+     i++;
+    }
+    stats.nappeTriangles=triangles;
+   }
+   terrainView.reset(nappes,options?.staticBounds===true);
   }catch(e){releaseTerrain();terrainView.reset();throw e;}
+  finally{if(pending(options?.preparation,'terrain',list))options.preparation.liberer();}
  }
  // The spatial index uses the source bounds. Buffers, plans and their lifetime belong to this device.
  let lotSlots=[],lotInputSlots=[],progressiveLots=false,lotCursor=0,lotEnvironment=null;
@@ -6182,25 +6237,25 @@ async function create(canvas,options={}){
   lots=[];lotSlots=[];lotInputSlots=[];lotCursor=0;lotEnvironment=null;
   lotView.reset();
  }
- function uploadLot(slot,farOnly=false){
+ function uploadLot(slot,farOnly=false,progressive=progressiveLots,env=lotEnvironment){
   if(slot.ready||disposed||stats.contextLost)return false;
   const source=slot.source;
   if(farOnly&&!source.groundCover&&(source.loin?.length||source.detailLointain)){
    if(slot.far)return false;
    const objects=source.preparerLoin?.()||source.loin;
    if(objects.length){
-    const far=S.pack(objects,lotEnvironment);
+    const far=S.pack(objects,env);
     slot.far=ensureSlot({},far);
     return true;
    }
   }
   const detail=source.preparerDetail?.(),lot=detail?.objets?detail:source;
   let near=lot.paquet;
-  if(lot.objets)near=!progressiveLots||lot.objets.length?S.pack(lot.objets,lotEnvironment):null;
-  const far=slot.far?.batch||(lot.loin?.length?S.pack(lot.loin,lotEnvironment):lot.paquetLoin);
+  if(lot.objets)near=!progressive||lot.objets.length?S.pack(lot.objets,env):null;
+  const far=slot.far?.batch||(lot.loin?.length?S.pack(lot.loin,env):lot.paquetLoin);
   try{
-   if(near&&(!progressiveLots||near.values.byteLength)){slot.near={};ensureSlot(slot.near,near);}
-   if(!slot.far&&far&&(!progressiveLots||far.values.byteLength)){slot.far={};ensureSlot(slot.far,far);}
+   if(near&&(!progressive||near.values.byteLength)){slot.near={};ensureSlot(slot.near,near);}
+   if(!slot.far&&far&&(!progressive||far.values.byteLength)){slot.far={};ensureSlot(slot.far,far);}
    slot.groundPlan=S.groundCoverPlan(source,near,far,groundIndex);
   }catch(error){
    releaseLot(slot);
@@ -6216,22 +6271,42 @@ async function create(canvas,options={}){
   slot.used=lotView.frame;
   return uploadLot(slot,farOnly);
  }
+ function lotSlot(source,inputIndex){
+  return {source,inputIndex,ready:false,near:null,far:null,groundPlan:null,used:0};
+ }
+ function supportedLot(l){return !!(l?.objets||l?.paquet?.values||typeof l?.preparerDetail==='function');}
+ function preparerLotsEnAttente(list,atmosphere){
+  list=list||[];
+  const ready=new Map(),env=atmosphere===undefined?environment:S.environmentInfo(atmosphere);
+  return openPreparation('lots',list,i=>{
+   const source=list[i];if(ready.has(i)||!supportedLot(source))return false;
+   const slot=lotSlot(source,i);
+   const uploaded=uploadLot(slot,false,true,env);
+   // A lazy source may populate its arrays while preparing. Validate their final identities at adoption.
+   ready.set(i,{slot,objects:source.objets,far:source.loin,packed:source.paquet,packedFar:source.paquetLoin});
+   return uploaded;
+  },()=>{for(const p of ready.values())releaseLot(p.slot);ready.clear();},ready);
+ }
  function setLots(list,options){
-  if(disposed)return;
+  if(disposed||stats.contextLost)return;
   if(photo?.far&&(!list||list.length!==photo.far.lots.length||list.some((l,i)=>l!==photo.far.lots[i])))precalculerOmbre(null);
   releaseLots();
   progressiveLots=options?.progressif===true;
   lotEnvironment=environment;
-  const input=list||[];
-  for(let i=0;i<input.length;i++){
-   const l=input[i];
-   if(!l?.objets&&!l?.paquet?.values&&typeof l?.preparerDetail!=='function')continue;
-   const slot={source:l,inputIndex:i,ready:false,near:null,far:null,groundPlan:null,used:0};
-   // The eager view keeps its original snapshot of descriptor properties.
-   lots.push(progressiveLots?l:{...l});lotSlots.push(slot);lotInputSlots[i]=slot;
-   if(!progressiveLots)uploadLot(slot);
-  }
-  lotView.reset(lots,options?.staticBounds===true);stats.lots=lots.length;
+  const input=list||[],ready=pending(options?.preparation,'lots',list);
+  try{
+   for(let i=0;i<input.length;i++){
+    const l=input[i];if(!supportedLot(l))continue;
+    const p=ready?.get(i);
+    let slot;
+    if(p&&p.slot.source===l&&p.objects===l.objets&&p.far===l.loin&&p.packed===l.paquet&&p.packedFar===l.paquetLoin){
+     slot=p.slot;slot.used=0;ready.delete(i);
+    }else slot=lotSlot(l,i);
+    lots.push(progressiveLots?l:{...l});lotSlots.push(slot);lotInputSlots[i]=slot;
+    if(!progressiveLots)uploadLot(slot);
+   }
+   lotView.reset(lots,options?.staticBounds===true);stats.lots=lots.length;
+  }finally{if(ready)options.preparation.liberer();}
  }
  function evictIdleLots(){
   if(!progressiveLots||warm)return;
@@ -6708,7 +6783,7 @@ async function create(canvas,options={}){
   };
   presentations.set(target,presentation);return presentation;
  }
- function dispose(){if(disposed)return;disposed=true;for(const surface of presentations.values())surface.dispose();profiling=false;nativeSurface?.dispose();localWind.reset();terrainView.reset();releaseTerrain();releaseLots();try{context.unconfigure();}catch{}for(const b of buffers)b.destroy();for(const t of textures)t.destroy();buffers.clear();textures.clear();timing?.query.destroy();bindings.clear();pipelines.clear();copyPipelines.clear();chunks.clear();programs.clear();releaseDevice();}
+ function dispose(){if(disposed)return;disposed=true;cancelPreparations();for(const surface of presentations.values())surface.dispose();profiling=false;nativeSurface?.dispose();localWind.reset();terrainView.reset();releaseTerrain();releaseLots();try{context.unconfigure();}catch{}for(const b of buffers)b.destroy();for(const t of textures)t.destroy();buffers.clear();textures.clear();timing?.query.destroy();bindings.clear();pipelines.clear();copyPipelines.clear();chunks.clear();programs.clear();releaseDevice();}
  initializeCleanup=dispose;
  // Resolve expensive shader/pipeline compilation before the title screen or a
  // measured gameplay frame. Validation errors fail creation and permit fallback.
@@ -6716,7 +6791,7 @@ async function create(canvas,options={}){
  pipeline('depth',{samples:1});pipeline('depth',{samples:1,masked:true});pipeline('ssr',{samples:1});pipeline('post',{samples:1});postAdditive();pipeline('post',{samples:1,target:canvasFormat});
  await settleMaterials();
  resize();const validationPromise=device.popErrorScope();scope=false;const validation=await validationPromise;if(validation)throw Error('WebGPU initialization: '+validation.message);if(stats.deviceLost)throw Error('FERRO WebGPU : périphérique perdu');
- return {setEnvironment(value){environment=S.environmentInfo(value);},setWorld,updateWorld,draw,resize,dispose,createPresentation,stats,actorFilter,setNappes,setLots,preparerLot,updateShape,gpu,prewarm,retain,resetStats,setRenderScale:value=>nativeSurface?.setScale(value),setMaxPixels(value){runtimeMaxPixels=Number.isFinite(value)&&value>0?value:0;nativeSurface?.setMaxPixels?.(runtimeMaxPixels);return resize();},setBudgetTarget:value=>surfaceBudget?.setTarget(value),precalculerOmbre,...(primitiveIndexing?{setPrimitiveIndexing}:{}),setProfiling,getProfiling(){return {available:stats.gpuTimingAvailable,enabled:profiling,samples:timingSamples.slice(),dropped:timingDropped};}};
+ return {setEnvironment(value){environment=S.environmentInfo(value);},setWorld,updateWorld,draw,resize,dispose,createPresentation,stats,actorFilter,setNappes,setLots,preparerLot,preparerLotsEnAttente,preparerNappesEnAttente,updateShape,gpu,prewarm,retain,resetStats,setRenderScale:value=>nativeSurface?.setScale(value),setMaxPixels(value){runtimeMaxPixels=Number.isFinite(value)&&value>0?value:0;nativeSurface?.setMaxPixels?.(runtimeMaxPixels);return resize();},setBudgetTarget:value=>surfaceBudget?.setTarget(value),precalculerOmbre,...(primitiveIndexing?{setPrimitiveIndexing}:{}),setProfiling,getProfiling(){return {available:stats.gpuTimingAvailable,enabled:profiling,samples:timingSamples.slice(),dropped:timingDropped};}};
  }catch(error){if(scope)await device.popErrorScope().catch(()=>{});
   // Une cuisson lancée puis abandonnée rend ses textures (les détruire deux fois est sans effet).
   const late=baking&&await baking;for(const t of late?.bake?.textures||[])t.destroy();initializeCleanup();throw error;}
@@ -65594,7 +65669,7 @@ G.FCrowd=Object.freeze({createProfile});
 (function(G){'use strict';
  const names={passages:'FPassages',tacticalNetwork:'FBrain',loop:'FLoop',scheduler:'FSchedule',jobs:'FJobs',demo:'FDemo',surface:'FSurface',gpuProfile:'FGPUProfile',skies:'FSky',reflections:'FSceneReflections',render:'FRender',backends:'FRenderBackends',physics:'FPhysics',physx:'FPhysX',physicsGeometry:'FPhysicsGeometry',geometry:'FGeometry',vehicleDynamics:'FVehicleDynamics',navigation:'FNavigation',crowd:'FCrowd',crowdWebGPU:'FCrowdWebGPU',materials:'FMaterials',destruction:'FDestruction',input:'FInput',audio:'FAudio',motion:'FMotion',effects:'FEffects',recipes:'FRecipes',math:'FMath',music:'FMusic',musicTransitions:'FImuse'};
  function requireModule(name){const module=G[names[name]];if(!module)throw new Error('FERRO : module '+name+' non chargé.');return module;}
- const api={version:'0.3.50',apiVersion:1,
+ const api={version:'0.3.51',apiVersion:1,
   capabilities(){return Object.fromEntries(Object.entries(names).map(([name,key])=>[name,!!G[key]]));},
   require:requireModule,
   // 0.3.40 : la banque de FMaterials n'est plus dessinée d'avance ; WebGPU la cuit, FRenderBackends la charge pour WebGL2.
