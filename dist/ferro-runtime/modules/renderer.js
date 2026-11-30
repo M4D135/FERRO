@@ -3659,9 +3659,32 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
 
     // One vertex buffer with a 10-float section and a 13-float section. The index
     // stream stays in submission order, including multi-draw and its contiguous fallback.
-    function vaoTerrain(compact,offset){
+    // Les préparations appartiennent au contexte qui a alloué leurs ressources. Une
+    // poignée consommée ou annulée ne peut ni réactiver ni effacer le prochain décor.
+    const preparations=new Map();
+    function ouvrirPreparation(etat){
+      const prise={
+        preparer(i){
+          const e=preparations.get(prise);
+          return !!e && Number.isInteger(i) && i>=0 && i<e.liste.length && e.preparer(i);
+        },
+        liberer(){
+          const e=preparations.get(prise);
+          if(e){preparations.delete(prise);e.liberer();}
+        }
+      };
+      if(!disposed && !stats.contextLost)preparations.set(prise,etat);
+      return prise;
+    }
+    function reprendrePreparation(prise,type,liste){
+      const e=preparations.get(prise);
+      if(e && e.type===type && e.liste===liste)return e;
+      return null;
+    }
+    function annulerPreparations(){for(const prise of preparations.keys())prise.liberer();}
+    function vaoTerrain(compact,offset,vboTerrain=nappeVbo,iboTerrain=nappeIbo){
       const terrain=gl.createVertexArray(),stride=compact?40:52;
-      gl.bindVertexArray(terrain);gl.bindBuffer(gl.ARRAY_BUFFER,nappeVbo);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,nappeIbo);
+      gl.bindVertexArray(terrain);gl.bindBuffer(gl.ARRAY_BUFFER,vboTerrain);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,iboTerrain);
       gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,stride,offset);
       gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,stride,offset+12);
       gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.FLOAT,false,stride,offset+24);
@@ -3708,6 +3731,48 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     const terrainView=terrainViewState();
     const msaaAttachments=[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT];
     let comptesNappes=new Int32Array(0), debutsNappes=new Int32Array(0), indicesSourceNappes=new Int32Array(0);
+    function preparerNappesEnAttente(liste){
+      const metadonnees=[],etat={type:'nappes',liste:liste||[],vbo:null,ibo:null,vao:null,vaoCompact:null};
+      let courts=0,longs=0,indices=0,nombre=0;
+      for(let i=0;i<etat.liste.length;i++){
+        const n=etat.liste[i];
+        if(!n?.sommets || !n.indices?.length)continue;
+        const compact=rigidTerrainVertices(n.sommets),count=n.sommets.length/13;
+        metadonnees[i]={source:n,sommets:n.sommets,indices:n.indices,compact,base:compact?courts:longs,debut:indices,count,fait:false};
+        nombre++;if(compact)courts+=count;else longs+=count;
+        indices+=n.indices.length;
+      }
+      etat.metadonnees=metadonnees;etat.indices=indices;etat.nombre=nombre;
+      etat.memeSource=i=>{
+        const m=metadonnees[i],n=etat.liste[i];
+        return m ? m.source===n && m.sommets===n.sommets && m.indices===n.indices : !n?.sommets || !n.indices?.length;
+      };
+      etat.preparer=i=>{
+        const m=metadonnees[i];if(!m || m.fait || !etat.memeSource(i))return false;
+        const n=etat.liste[i], offset=m.compact?10*m.base:10*courts+13*m.base;
+        gl.bindVertexArray(null);
+        if(!etat.vbo){
+          etat.vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,etat.vbo);gl.bufferData(gl.ARRAY_BUFFER,4*(10*courts+13*longs),gl.STATIC_DRAW);
+          etat.ibo=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,etat.ibo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,4*indices,gl.STATIC_DRAW);
+          if(courts)etat.vaoCompact=vaoTerrain(true,0,etat.vbo,etat.ibo);
+          if(longs)etat.vao=vaoTerrain(false,40*courts,etat.vbo,etat.ibo);
+          gl.bindVertexArray(null);
+        }
+        let donnees=n.sommets;
+        if(m.compact){donnees=new Float32Array(10*m.count);writeRigidTerrain(donnees,0,n.sommets);}
+        else if(!(donnees instanceof Float32Array))donnees=new Float32Array(donnees);
+        const remappes=new Uint32Array(n.indices.length);
+        for(let k=0;k<remappes.length;k++)remappes[k]=m.base+n.indices[k];
+        gl.bindBuffer(gl.ARRAY_BUFFER,etat.vbo);gl.bufferSubData(gl.ARRAY_BUFFER,4*offset,donnees);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,etat.ibo);gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,4*m.debut,remappes);
+        gl.bindVertexArray(vao);m.fait=true;return true;
+      };
+      etat.liberer=()=>{
+        if(etat.vbo)gl.deleteBuffer(etat.vbo);if(etat.ibo)gl.deleteBuffer(etat.ibo);
+        if(etat.vao)gl.deleteVertexArray(etat.vao);if(etat.vaoCompact)gl.deleteVertexArray(etat.vaoCompact);
+      };
+      return ouvrirPreparation(etat);
+    }
     function setNappes(liste,options){
       nappes=[];const sources=[];
       const entree=liste||[];
@@ -3716,7 +3781,24 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       terrainView.reset(nappes,options?.staticBounds===true);
       comptesNappes=new Int32Array(nappes.length);
       debutsNappes=new Int32Array(nappes.length);
-      chargerNappes();
+      const e=reprendrePreparation(options?.preparation,'nappes',liste);
+      if(!e){chargerNappes();return;}
+      // L'API habituelle accepte le remplacement d'une entrée ou de ses tableaux.
+      // Leurs dimensions peuvent changer : aucun décalage de l'ancien atlas ne convient alors.
+      if(sources.length!==e.nombre || sources.some(i=>!e.memeSource(i))){
+        options.preparation.liberer();chargerNappes();return;
+      }
+      nappesCompactes=new Uint8Array(nappes.length);
+      for(let k=0;k<nappes.length;k++){
+        const i=sources[k],m=e.metadonnees[i];
+        if(!m.fait)e.preparer(i);
+        nappesCompactes[k]=m.compact?1:0;nappes[k].debut=4*m.debut;nappes[k].compte=nappes[k].indices.length;
+      }
+      if(nappeVbo)gl.deleteBuffer(nappeVbo);if(nappeIbo)gl.deleteBuffer(nappeIbo);
+      if(nappeVao)gl.deleteVertexArray(nappeVao);if(nappeVaoCompact)gl.deleteVertexArray(nappeVaoCompact);
+      nappeVbo=e.vbo;nappeIbo=e.ibo;nappeVao=e.vao;nappeVaoCompact=e.vaoCompact;
+      stats.nappeTriangles=e.indices/3;
+      preparations.delete(options.preparation);
     }
     function envoyerNappes(nombre){
       if(nombre>1 && typeof multiDrawNappes?.multiDrawElementsWEBGL==='function'){
@@ -3860,24 +3942,27 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       const l=lots[index];
       if(!l||stats.contextLost||disposed)return false;
       if(dernierUsage)dernierUsage[index]=lotView.frame;
-      if(loinSeul&&!l.groundCover&&(l.loin?.length||l.detailLointain)){
+      return remplirLot(l,l,ambianceLots,groundPlans,loinSeul);
+    }
+    function remplirLot(source,l,ambiance,plans,loinSeul){
+      if(loinSeul&&!source.groundCover&&(source.loin?.length||source.detailLointain)){
         if(l.tamponLoin)return false;
-        const loin=l.preparerLoin?.()||l.loin;
+        const loin=source.preparerLoin?.()||source.loin;
         if(loin.length){
-          l.paquetLoin=pack(loin,ambianceLots);
+          l.paquetLoin=pack(loin,ambiance);
           l.tamponLoin=tamponInstances(l.paquetLoin);
           return true;
         }
       }
       if(l.tampon)return false;
-      const detail=l.preparerDetail?.(),sourceLot=detail?.objets?detail:l;
-      l.paquet=pack(sourceLot.objets,ambianceLots);
+      const detail=source.preparerDetail?.(),sourceLot=detail?.objets?detail:source;
+      l.paquet=pack(sourceLot.objets,ambiance);
       l.tampon=tamponInstances(l.paquet);
       if(!l.tamponLoin&&sourceLot.loin?.length){
-        l.paquetLoin=pack(sourceLot.loin,ambianceLots);
+        l.paquetLoin=pack(sourceLot.loin,ambiance);
         l.tamponLoin=tamponInstances(l.paquetLoin);
       }
-      groundPlans.set(l,groundCoverPlan(l,l.paquet,l.paquetLoin,groundIndex));
+      plans.set(l,groundCoverPlan(source,l.paquet,l.paquetLoin,groundIndex));
       return true;
     }
     function preparerLot(index,loinSeul=false){
@@ -3898,6 +3983,24 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         if(!lotsProgressifs)chargerLot(i);
       }
     }
+    function preparerLotsEnAttente(liste,atmosphere){
+      const prets=new Map(),plans=new WeakMap(),ambiance=atmosphere===undefined?environment:environmentInfo(atmosphere);
+      const etat={type:'lots',liste:liste||[],prets,plans,
+        preparer(i){
+          const source=etat.liste[i];
+          if(!source?.objets || prets.has(i))return false;
+          const pret={source};prets.set(i,pret);
+          try{
+            const prepare=remplirLot(source,pret,ambiance,plans,false);
+            pret.objets=source.objets;pret.loin=source.loin;
+            return prepare;
+          }
+          catch(err){prets.delete(i);viderLot(pret);throw err;}
+        },
+        liberer(){for(const pret of prets.values())viderLot(pret);prets.clear();}
+      };
+      return ouvrirPreparation(etat);
+    }
     function setLots(liste,options){
       for(const l of lots)viderLot(l);
       groundPlans=new WeakMap();sunLotPlans=new WeakMap();lots=[];indicesLots=[];indicesSourceLots=[];ambianceLots=environment;
@@ -3907,7 +4010,22 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       }
       lotsProgressifs=options?.progressif===true;cacheLignesLots=options?.staticBounds===true;
       dernierUsage=lotsProgressifs?new Float64Array(lots.length):null;curseurLots=0;
-      lotView.reset(lots,options?.staticBounds===true);chargerLots();stats.lots=lots.length;
+      lotView.reset(lots,options?.staticBounds===true);
+      const e=reprendrePreparation(options?.preparation,'lots',liste);
+      if(!e)chargerLots();
+      else {
+        for(let k=0;k<lots.length;k++){
+          const lot=lots[k],i=indicesSourceLots[k],pret=e.prets.get(i);
+          viderLot(lot);
+          if(pret && pret.source===lot && pret.objets===lot.objets && pret.loin===lot.loin){
+            lot.paquet=pret.paquet;lot.paquetLoin=pret.paquetLoin||null;
+            lot.tampon=pret.tampon;lot.tamponLoin=pret.tamponLoin||null;
+            groundPlans.set(lot,e.plans.get(pret));e.prets.delete(i);
+          }else if(!lotsProgressifs)chargerLot(k);
+        }
+        options.preparation.liberer();
+      }
+      stats.lots=lots.length;
     }
     function sunLotPlan(batch){
       let plan=sunLotPlans.get(batch);
@@ -4915,7 +5033,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     }
     // Rendu du jeu : seules ses créations d'objets GL entrent dans stats.creations.
     function draw(camera,dynamic,fx){counting=true;try{render(camera,dynamic,fx);}finally{counting=false;}}
-    function lost(event){event.preventDefault();stats.contextLost=true;}
+    function lost(event){event.preventDefault();stats.contextLost=true;annulerPreparations();}
     function restored(){if(!disposed){
       // BITUME : les anciens objets GL appartiennent au contexte perdu ; oublier leurs poignées avant recharge.
       dispositions=new WeakMap();casesDisposition.length=casesLibres.length=curseurDisposition=0;etatDispositions.residentes=0;
@@ -4925,7 +5043,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     }}
     canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restored);
     function dispose() {
-      if(disposed) return;disposed=true;profiler?.dispose();surface?.dispose();reflections?.dispose();if(probeBuffer)gl.deleteBuffer(probeBuffer);if(fskyProgram)gl.deleteProgram(fskyProgram);
+      if(disposed) return;disposed=true;annulerPreparations();profiler?.dispose();surface?.dispose();reflections?.dispose();if(probeBuffer)gl.deleteBuffer(probeBuffer);if(fskyProgram)gl.deleteProgram(fskyProgram);
       localWind.reset();lotView.reset();groundPlans=new WeakMap();
       canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',restored);
       for(const c of chunks.values())gl.deleteBuffer(c.buffer);chunks.clear();
@@ -5107,7 +5225,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
           gl.uniform3fv(u.uPdrLumiereDirection,l.directions);gl.uniform2fv(u.uPdrLumiereCone,l.cones);gl.uniform1fv(u.uPdrLumierePortee,l.portees);gl.uniform1i(u.uPdrLumieres,l.nombre);
         };
       }};
-    return {setEnvironment(value){environment=environmentInfo(value);},setWorld,updateWorld,draw,resize,dispose,stats,actorFilter,setNappes,setLots,preparerLot,updateShape,gl,pdr,calibrate,profile,prewarm,retain,resetStats,precalculerOmbre,setRenderScale:value=>surface?.setScale(value),setMaxPixels(value){runtimeMaxPixels=Number.isFinite(value)&&value>0?value:0;surface?.setMaxPixels?.(runtimeMaxPixels);return resize();},setBudgetTarget:value=>watch?.setTarget(value)};
+    return {setEnvironment(value){environment=environmentInfo(value);},setWorld,updateWorld,draw,resize,dispose,stats,actorFilter,setNappes,setLots,preparerLot,preparerLotsEnAttente,preparerNappesEnAttente,updateShape,gl,pdr,calibrate,profile,prewarm,retain,resetStats,precalculerOmbre,setRenderScale:value=>surface?.setScale(value),setMaxPixels(value){runtimeMaxPixels=Number.isFinite(value)&&value>0?value:0;surface?.setMaxPixels?.(runtimeMaxPixels);return resize();},setBudgetTarget:value=>watch?.setTarget(value)};
   }
   // Both GPU backends share the procedural shapes, instance layout and visibility
   // rules. No rendering calls or GPU state are shared between the APIs.

@@ -1,8 +1,10 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). La version actuelle est la **0.3.45**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). La version actuelle est la **0.3.46**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
+
+En 0.3.46, WebGL2 peut préparer un décor pendant que le précédent est affiché. `preparerLotsEnAttente(liste, atmosphere)` et `preparerNappesEnAttente(liste)` renvoient une poignée. Appeler `preparer(i)` avec l’indice de la source, puis fournir cette poignée dans l’option `preparation` de `setLots` ou `setNappes` du même moteur avec la même liste. La géométrie préparée reste immuable jusqu’à l’activation. `liberer()` annule la préparation et rend les ressources. Les lots en mode progressif peuvent être activés partiellement. Un terrain partiel termine ses plages manquantes à l’activation.
 
 En 0.3.45, WebGPU conserve le tampon d’instances entre les formes d’un même lot et entre les bandes de prairie qui partagent leurs instances. Chaque dessin indique son premier enregistrement dans le tampon.
 

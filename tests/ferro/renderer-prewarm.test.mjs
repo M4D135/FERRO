@@ -516,3 +516,45 @@ test('WebGPU default variants switch features off, never on',async()=>{
   assert.equal((await f.renderer.prewarm(camera,[],{...light,bloom:true,shadows:true})).variants,4,'halo × ombres du jeu, chacun coupé ou non');
   f.renderer.dispose();
 });
+
+test('WebGL2 : précharger une fenêtre laisse le décor courant intact, puis active les mêmes tampons et la même géométrie',()=>{
+  const f=fixture(),r=f.renderer,env={outdoorZones:[{x:0,z:-26,w:30,d:20}]};
+  const ancien={centre:[0,0,-12],rayon:4,objets:[box([0,0,-12])]};
+  r.setWorld([],[],env);r.setLots([ancien]);r.setNappes([nappe(-12)]);
+  const actif=ancien.tampon, avant=f.live.size;
+  const lots=[null,{centre:[0,0,-26],rayon:6,objets:[box([0,0,-26])],loin:[box([1,0,-26])]}];
+  const terrain=[nappe(-20),null,nappe(-25),nappe(-35)];
+  terrain[2].sommets[6]=.4; // section longue entre deux nappes compactes
+  const h=r.preparerLotsEnAttente(lots,env),n=r.preparerNappesEnAttente(terrain);
+  for(const i of [-1,.5,20,null]){assert.equal(h.preparer(i),false);assert.equal(n.preparer(i),false);}
+  assert.equal(n.preparer(1),false);assert.equal(h.preparer(0),false);
+  assert(h.preparer(1));assert(!h.preparer(1)); assert(n.preparer(3));assert(n.preparer(0));assert(!n.preparer(3));
+  assert.equal(lots[1].tampon,undefined);assert.equal(terrain[0].debut,undefined);
+  assert.equal(ancien.tampon,actif);assert(f.live.has(actif.id));
+  f.draws.length=0;r.draw(camera,[],{shadows:false});assert(f.draws.some(d=>d.buffer===actif));
+  const uploads=f.uploads.length;
+  r.setNappes(terrain,{staticBounds:true,preparation:n});r.setLots(lots,{staticBounds:true,progressif:true,preparation:h});
+  assert.equal(f.uploads.length-uploads,2,'seule la nappe longue manquante envoie encore sommets et indices');
+  assert.equal(f.live.has(actif.id),false);assert.equal(r.preparerLot(1),false);
+  assert.equal(r.stats.nappeTriangles,6);assert.deepEqual(terrain.filter(Boolean).map(x=>[x.debut,x.compte]),[[0,6],[24,6],[48,6]]);
+  const maintenant=lots[1].tampon;
+  h.liberer();n.liberer();assert(!h.preparer(1));assert(!n.preparer(0));assert(f.live.has(maintenant.id));
+  f.draws.length=0;r.draw(camera,[],{shadows:false});assert(f.draws.some(d=>d.buffer===maintenant));
+  const actifs=f.live.size;
+  const abandon=r.preparerLotsEnAttente(lots,env),sol=r.preparerNappesEnAttente(terrain);
+  abandon.preparer(1);sol.preparer(2);assert(f.live.size>actifs);
+  abandon.liberer();sol.liberer();abandon.liberer();sol.liberer();assert.equal(f.live.size,actifs);
+  assert(avant>0);r.dispose();
+});
+
+test('WebGL2 : les poignées en attente appartiennent à leur moteur, à la liste et à la génération du contexte',()=>{
+  const a=fixture(),b=fixture(),liste=[{centre:[0,0,-16],rayon:5,objets:[box([0,0,-16])]}],nappes=[nappe(-16)];
+  const h=a.renderer.preparerLotsEnAttente(liste),n=a.renderer.preparerNappesEnAttente(nappes);
+  h.preparer(0);n.preparer(0);
+  b.renderer.setLots(liste,{progressif:true,preparation:h});assert(b.renderer.preparerLot(0),'le moteur B charge ses propres instances');
+  const nAvant=b.uploads.length;b.renderer.setNappes(nappes,{preparation:n});assert.equal(b.uploads.length-nAvant,2);
+  a.lose();assert(!h.preparer(0));assert(!n.preparer(0));n.liberer();h.liberer();
+  a.listeners.get('webglcontextrestored')();assert(!h.preparer(0));assert(!n.preparer(0));
+  const vide=a.renderer.preparerNappesEnAttente([]);vide.liberer();assert(!vide.preparer(0));
+  b.renderer.dispose();a.renderer.dispose();
+});
