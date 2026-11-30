@@ -163,6 +163,29 @@ const SHADERS_FX_0337={
   'reflets-scene':'b8200599939421a00a7860d723aa4cfb97d7aa25b1f03b5f242b68ceec5d294d',
   'divers':'c6315c4d7042129635973dfc5554dea05ec3f1fa4b3bb303bae6ddbde2e90db1',
 };
+// Sky 0.3.49 skips procedural terms below their analytic horizons. All GL call traces remain versioned separately.
+const HORIZONS_0348=`    vec2 cloudUV=ray.xz/max(.13,ray.y+.18)*1.8+uCloudOffset;
+    float clouds=smoothstep(.68-uWeather.y*.49,.88-uWeather.y*.41,cloud(cloudUV))*smoothstep(-.03,.16,ray.y);
+    float skyLight=clamp(max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b)*1.5,.025,1.);
+      vec3 cloudColor=mix(uSkyBottom,vec3(1.12,1.10,1.01)*skyLight,.62)+uSunColor*pow(sun,6.)*.12;
+    cloudColor=mix(cloudColor,vec3(.075,.09,.12)*skyLight,uWeather.z*.84);color=mix(color,cloudColor,clouds*.92);color+=vec3(.65,.72,.90)*uWeather.w;
+    // The geographic coastline supplies real silhouettes; keep the open sea horizon clear.
+    float night=max(uSkyNight,1.-smoothstep(.025,.16,max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b)));
+    vec2 stars=ray.xz/max(.08,ray.y)*310.;vec2 starCell=floor(stars);float starSeed=hash(starCell);
+    float sparkle=step(.997,starSeed)*exp(-dot(fract(stars)-.5,fract(stars)-.5)*90.);
+    color+=vec3(.35,.42,.55)*sparkle*night*(1.-clouds)*smoothstep(.08,.3,ray.y);
+`;
+const blocHorizons0349=/    \/\/ Below the cloud and star horizons[\s\S]*?(?=    \/\/ One existing sky pass:)/;
+const SHADERS_CIEL_0349={
+  'bitume':'00963685ed4f15e0c2d7bad89970575973877ff9b6dd2910b451da59fea95dd4',
+  'defaut':'00963685ed4f15e0c2d7bad89970575973877ff9b6dd2910b451da59fea95dd4',
+  'emprise':'4605f789a16d36ea26c347541b17ffbd17f4df4c94c8fcd82e38e9dcaf328e71',
+  'point-de-rupture':'80f6bc24b2308c248bc8dc245c721719dc407a52dddea79bd1c01565d451d432',
+  'metal':'577ad95673fb74a0c58881dec9a589651acc27d2cad395d8543b752ec2a6ad34',
+  'composition':'a7543dca5997a220ae1639b4df6ae7cf3b2dd8896bd6451c610f17680c0f6808',
+  'reflets-scene':'44036e2ef30a14f536ca4d48bdd58183a76e4fd4657bd3a36c96917cc90c9738',
+  'divers':'00963685ed4f15e0c2d7bad89970575973877ff9b6dd2910b451da59fea95dd4',
+};
 // The one extra shader object shifts every later handle serial, so the raw traces of REFERENCE_0327 no longer
 // match byte for byte. The call sequences do: these are the 0.3.27 traces (measured on 0.3.36, whose raw
 // traces equal REFERENCE_0327) with handles renumbered by first appearance. All 16 GL and host-crowd traces of
@@ -330,10 +353,15 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
   assert.deepEqual(Object.keys(SHADERS_FOVEA_0335),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(SHADERS_UPHOLSTERY_0336),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(SHADERS_FX_0337),CREATIONS.map(c=>c[0]));
+  assert.deepEqual(Object.keys(SHADERS_CIEL_0349),CREATIONS.map(c=>c[0]));
   assert.deepEqual(Object.keys(TRACES_0327_RENUMEROTEES),CREATIONS.map(c=>c[0]));
   for(const [nom,creation,modules] of CREATIONS){
     const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
-    assert.equal(sans.shaders,SHADERS_FX_0337[nom],nom+' : sources des shaders SSR exponentiel, uFovea, sol 25, matières 28/29, couverture opaque et effets 0.3.37');
+    // Restore just the intentional GLSL edit before enforcing the older whole-program oracle for every host.
+    const sources=sans.f.shaders.map(h=>h.code);
+    assert.equal(sources.filter(s=>blocHorizons0349.test(s)).length,1,nom+' : seul le ciel porte les nouveaux seuils');
+    assert.equal(sha(sources.map(s=>s.replace(blocHorizons0349,HORIZONS_0348)).join('\n/* --- */\n')),SHADERS_FX_0337[nom],nom+' : tous les autres octets des programmes historiques');
+    assert.equal(sans.shaders,SHADERS_CIEL_0349[nom],nom+' : empreinte des programmes compilés avec le ciel 0.3.49');
     assert.equal(sans.traces,TRACES_0327_RENUMEROTEES[nom].appels,nom+' : appels GL de 0.3.27 (handles renumérotés)');
     assert.equal(avec.shaders,sans.shaders,nom+' : nouveaux champs ignorés (shaders)');
     assert.equal(avec.appels,sans.appels,nom+' : nouveaux champs ignorés (appels GL)');

@@ -1410,16 +1410,24 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     vec3 color=mix(uSkyBottom,uSkyTop,pow(elevation,.55));
     float sun=max(0.,dot(ray,uSunDirection));
     color+=uSunColor*(pow(sun,48.)*.20+pow(sun,650.)*.65+smoothstep(.99925,.99965,sun)*2.8)*(1.-uSkyNight);
-    vec2 cloudUV=ray.xz/max(.13,ray.y+.18)*1.8+uCloudOffset;
-    float clouds=smoothstep(.68-uWeather.y*.49,.88-uWeather.y*.41,cloud(cloudUV))*smoothstep(-.03,.16,ray.y);
-    float skyLight=clamp(max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b)*1.5,.025,1.);
+    // Below the cloud and star horizons their existing smoothstep weights are exactly zero.
+    float clouds=0.;
+    if(ray.y>-.03){
+      vec2 cloudUV=ray.xz/max(.13,ray.y+.18)*1.8+uCloudOffset;
+      clouds=smoothstep(.68-uWeather.y*.49,.88-uWeather.y*.41,cloud(cloudUV))*smoothstep(-.03,.16,ray.y);
+      float skyLight=clamp(max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b)*1.5,.025,1.);
       vec3 cloudColor=mix(uSkyBottom,vec3(1.12,1.10,1.01)*skyLight,.62)+uSunColor*pow(sun,6.)*.12;
-    cloudColor=mix(cloudColor,vec3(.075,.09,.12)*skyLight,uWeather.z*.84);color=mix(color,cloudColor,clouds*.92);color+=vec3(.65,.72,.90)*uWeather.w;
+      cloudColor=mix(cloudColor,vec3(.075,.09,.12)*skyLight,uWeather.z*.84);
+      color=mix(color,cloudColor,clouds*.92);
+    }
+    color+=vec3(.65,.72,.90)*uWeather.w;
     // The geographic coastline supplies real silhouettes; keep the open sea horizon clear.
     float night=max(uSkyNight,1.-smoothstep(.025,.16,max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b)));
-    vec2 stars=ray.xz/max(.08,ray.y)*310.;vec2 starCell=floor(stars);float starSeed=hash(starCell);
-    float sparkle=step(.997,starSeed)*exp(-dot(fract(stars)-.5,fract(stars)-.5)*90.);
-    color+=vec3(.35,.42,.55)*sparkle*night*(1.-clouds)*smoothstep(.08,.3,ray.y);
+    if(night>0.&&ray.y>.08){
+      vec2 stars=ray.xz/max(.08,ray.y)*310.;vec2 starCell=floor(stars);float starSeed=hash(starCell);
+      float sparkle=step(.997,starSeed)*exp(-dot(fract(stars)-.5,fract(stars)-.5)*90.);
+      color+=vec3(.35,.42,.55)*sparkle*night*(1.-clouds)*smoothstep(.08,.3,ray.y);
+    }
     // One existing sky pass: the lighting direction also locates the moon.
     // Explicit night=0 leaves the historical daylight and automatic stars intact.
     if(uSkyNight>0.){

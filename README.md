@@ -1,8 +1,10 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). La version actuelle est la **0.3.48**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). La version actuelle est la **0.3.49**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
+
+En 0.3.49, le ciel procédural WebGL2 et sa version WebGPU évitent le calcul des quatre octaves de nuages sous leur horizon et celui des étoiles le jour ou sous leur hauteur de visibilité. La lune, les éclairs et les transitions du crépuscule gardent leurs contributions propres.
 
 En 0.3.48, le rendu WebGL2 résout l’anticrénelage multisample dans une cible RGBA8 compatible avant la présentation sur un canvas opaque. Les changements de qualité peuvent ainsi conserver le MSAA lorsque le halo est désactivé. Avec l’option de création `occludeWorldByOverlay`, les pixels déjà couverts par un habitacle opaque peuvent aussi masquer le ciel et le décor. La passe de réflexion écran conserve le monde complet.
 
