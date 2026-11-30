@@ -3455,7 +3455,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       return target;
     }
     // PDR : anticrénelage MSAA de la scène avant le bloom ; les lignes fines d'une ville vue de haut l'exigent.
-    function deleteMsaa(target){if(!target)return;gl.deleteFramebuffer(target.framebuffer);gl.deleteRenderbuffer(target.color);gl.deleteRenderbuffer(target.depth);}
+    function deleteMsaa(target){if(!target)return;deleteTarget(target.resolve);gl.deleteFramebuffer(target.framebuffer);gl.deleteRenderbuffer(target.color);gl.deleteRenderbuffer(target.depth);}
     function msaaTarget(width,height){
       const samples=Math.min(4,gl.getParameter(gl.MAX_SAMPLES)||0);if(samples<2)return null;
       const target={framebuffer:gl.createFramebuffer(),color:gl.createRenderbuffer(),depth:gl.createRenderbuffer(),samples};created(3);
@@ -3464,6 +3464,9 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       gl.bindFramebuffer(gl.FRAMEBUFFER,target.framebuffer);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,target.color);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,target.depth);
       if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){deleteMsaa(target);return null;}
+      // Resolving a multisampled RGBA8 attachment into the opaque RGB canvas is illegal.
+      // Reuse the post colour target when available; low quality only needs a single-sample colour attachment.
+      if(!post){target.resolve=colorTarget(width,height,false);if(!target.resolve){deleteMsaa(target);return null;}}
       return target;
     }
     function freePost(){if(post){deleteTarget(post.scene);deleteTarget(post.a);deleteTarget(post.b);deleteTarget(post.reflectSource);deleteTarget(post.reflection);post=null;}deleteMsaa(msaaBuffer);msaaBuffer=undefined;msaaIdle=0;stats.msaa=0;stats.reflections=false;}
@@ -4465,10 +4468,29 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     function pdrCompter(r,shadow){
       if(!r)return;stats.drawCalls+=r.appels||0;stats.triangles+=r.triangles||0;if(!shadow)stats.instances+=r.instances||0;
     }
-    function skyPass(axes,f,time,weather,cloudOffset,probeSize=0){
-      if(fskyProgram&&environment.sky){const sky=environment.sky;gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.bindVertexArray(postVao);gl.useProgram(fskyProgram);bindScreen(fskyProgram);skyCamera.mask=composeScreen?1:0;if(fskyBound!==sky){window.FSky.bind(gl,fskyProgram,sky.uniforms,fskyCache);fskyBound=sky;}Object.assign(skyCamera,{right:axes.right,up:axes.up,forward:axes.forward,height:probeSize||canvas.height,time});skyCamera.fov[0]=(probeSize?1:canvas.width/canvas.height)/f;skyCamera.fov[1]=1/f;window.FSky.bind(gl,fskyProgram,window.FSky.frameUniforms(skyCamera,skyFrame),fskyCache);gl.drawArrays(gl.TRIANGLES,0,3);stats.drawCalls++;stats.sky=sky.id;gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);return;}
+    function overlayProjectionFor(camera,near,far,drawOrigin){
+      const overlayNear=Math.min(near,Math.max(.005,Number(camera.overlayNear)||near));
+      if(overlayNear===near&&!drawOrigin)return vp;
+      overlayProjection.set(projection);
+      overlayProjection[10]=(far+overlayNear)/(overlayNear-far);overlayProjection[14]=2*far*overlayNear/(overlayNear-far);
+      if(drawOrigin){relativeView.set(view);relativeView[12]=relativeView[13]=relativeView[14]=0;}
+      return multiply(overlayProjection,drawOrigin?relativeView:view,overlayVP);
+    }
+    function renderOverlayDepth(cockpit,clip,drawOrigin,time){
+      const before=stats.drawCalls;
+      gl.useProgram(depthProgram);gl.colorMask(false,false,false,false);
+      gl.uniformMatrix4fv(depthMatrix,false,clip);gl.uniform2f(depthWind,weather.wind,time);bindLocalWind(depthLocalWind);
+      if(drawOrigin)gl.uniform3fv(depthDrawOrigin,drawOrigin);
+      if(cockpit.nearTotal)renderPart(cockpit,overlayBuffer,1);
+      else renderBatch(cockpit,overlayBuffer,false,true);
+      if(drawOrigin)gl.uniform3f(depthDrawOrigin,0,0,0);
+      gl.colorMask(true,true,true,true);gl.useProgram(program);
+      return stats.drawCalls-before;
+    }
+    function skyPass(axes,f,time,weather,cloudOffset,probeSize=0,masked=false){
+      if(fskyProgram&&environment.sky){const sky=environment.sky;if(!masked)gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.bindVertexArray(postVao);gl.useProgram(fskyProgram);bindScreen(fskyProgram);skyCamera.mask=composeScreen?1:0;if(fskyBound!==sky){window.FSky.bind(gl,fskyProgram,sky.uniforms,fskyCache);fskyBound=sky;}Object.assign(skyCamera,{right:axes.right,up:axes.up,forward:axes.forward,height:probeSize||canvas.height,time});skyCamera.fov[0]=(probeSize?1:canvas.width/canvas.height)/f;skyCamera.fov[1]=1/f;window.FSky.bind(gl,fskyProgram,window.FSky.frameUniforms(skyCamera,skyFrame),fskyCache);gl.drawArrays(gl.TRIANGLES,0,3);stats.drawCalls++;stats.sky=sky.id;gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);return;}
       const sky=weather; // BITUME : ciel et monde partagent la même ambiance météo.
-      gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.bindVertexArray(postVao);gl.useProgram(skyProgram);bindScreen(skyProgram);
+      if(!masked)gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.bindVertexArray(postVao);gl.useProgram(skyProgram);bindScreen(skyProgram);
       gl.uniform3fv(skyUniforms.uSkyRight,axes.right);gl.uniform3fv(skyUniforms.uSkyUp,axes.up);gl.uniform3fv(skyUniforms.uSkyForward,axes.forward);
       gl.uniform3fv(skyUniforms.uSkyTop,sky.skyTop);gl.uniform3fv(skyUniforms.uSkyBottom,sky.skyBottom);gl.uniform3fv(skyUniforms.uSkyFog,sky.fog);
       gl.uniform3fv(skyUniforms.uSunDirection,environment.sunDirection);gl.uniform3fv(skyUniforms.uSunColor,sky.sunColor);
@@ -4665,17 +4687,38 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       prof?.end();
       stats.reflections=reflectionMode==='off'&&!!(stats.bloom&&post.reflectSource&&post.reflection&&fx.reflections!==false&&fx.reflections!=='off');stats.reflectionSteps=stats.reflections?18:0;stats.lotsOccultes=0;stats.nappesOccultees=0;
       const avecOverlay=colourOverlay.length>0||overlayParticles.length>0;
+      const overlayClip=avecOverlay?overlayProjectionFor(camera,near,far,drawOrigin):vp;
+      const prepass=prepassOverlayEnabled&&fx.prepassOpaqueOverlay===true&&colourOverlay.length>0&&
+        !colourOverlay.some(mesh=>mesh.mat>=11.5&&mesh.mat<12.5);
       // Sans habitacle superposé, la couleur finale et l'entrée du SSR historique sont la même image.
       // Avec habitacle, conserver séparément le monde et sa profondeur avant le clear de l'overlay.
       const refletDirect=stats.reflections&&!avecOverlay;
-      const couleurFinale=refletDirect?post.reflectSource:post?.scene;
-      const presenterEcran=sceneMode==='screen'&&!stats.bloom&&!composeScreen;
+      const couleurFinale=refletDirect?post.reflectSource:(post?.scene||msaaBuffer?.resolve);
+      const presenterEcran=(sceneMode==='screen'||stats.msaa>0)&&!stats.bloom&&!composeScreen;
       const cibleFinale=(stats.bloom||composeScreen||presenterEcran)?couleurFinale.framebuffer:null;
       if(!warm)reflections?.beginScreen(post?.scene,sceneMode);if(sceneMode==='screen'){gl.clearBufferfv(gl.COLOR,1,ZERO4);gl.drawBuffers([gl.COLOR_ATTACHMENT0]);}
       // Le MSAA explicite possède sa cible : un profil sans halo peut lisser l'image sans allumer le post-traitement.
       const msaa=stats.msaa?msaaBuffer:null, cibleMonde=msaa?msaa.framebuffer:cibleFinale;
       gl.bindFramebuffer(gl.FRAMEBUFFER,cibleMonde);gl.viewport(0,0,canvas.width,canvas.height);
-      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(environment)skyPass(axes,f,t,weather,fx.cloudOffset||weather.cloudOffset);gl.useProgram(program);gl.bindVertexArray(vao);
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);stats.worldOverlayMaskDrawCalls=0;
+      // An opaque cockpit covers these very same samples after the world's depth is cleared.
+      // Screen-space reflections can read behind its edges and still need the complete world.
+      const maskWorld=prepass&&options.occludeWorldByOverlay===true&&sceneMode==='off'&&!stats.reflections;
+      if(maskWorld){
+        gl.bindVertexArray(vao);
+        if(!photoOverlay){photoOverlay=packOverlay(colourOverlay,environment,true,drawOrigin);streamUpload(overlayStream,photoOverlay);}
+        gl.depthRange(0,0);
+        stats.worldOverlayMaskDrawCalls=renderOverlayDepth(photoOverlay,overlayClip,drawOrigin,t);
+        gl.depthRange(0,1);
+      }
+      if(environment){
+        // Only the cockpit silhouette has written depth so far. Keep the sky in front of the clear value
+        // and behind that mask while preserving the normal draw order at the distant clip plane.
+        if(maskWorld){gl.depthRange(1,1);gl.depthMask(false);}
+        skyPass(axes,f,t,weather,fx.cloudOffset||weather.cloudOffset,0,maskWorld);
+        if(maskWorld){gl.depthMask(true);gl.depthRange(0,1);}
+      }
+      gl.useProgram(program);gl.bindVertexArray(vao);
       bindScreen(program);bindSkyFog(program);gl.uniformMatrix4fv(uniforms.uViewProjection,false,vp);gl.uniform3fv(uniforms.uEye,eye);gl.uniform3fv(uniforms.uForward,forward);
       gl.uniform4fv(uniforms.uSeaOrigin,fx.sea?.origin||SEA_ORIGIN);gl.uniform4fv(uniforms.uSeaMotion,fx.sea?.motion||SEA_MOTION);
       gl.uniform2fv(uniforms.uCloudOffset,fx.cloudOffset||weather.cloudOffset);gl.uniform2f(uniforms.uWindTime,weather.wind,t);gl.uniform3fv(uniforms.uSunDirection,environment?environment.sunDirection:[.4,.8,.3]);gl.uniform3fv(uniforms.uSunColor,weather.sunColor);
@@ -4754,36 +4797,14 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         // EMPRISE: weapon/muzzle meshes already render after a depth clear.
         // Keep their close clipping plane independent from world depth precision.
         // World projection and its depth texture stay unchanged for SSR and crowds.
-        const overlayNear=Math.min(near,Math.max(.005,Number(camera.overlayNear)||near));
-        let overlayClip=vp;
-        if(overlayNear!==near||drawOrigin){
-          overlayProjection.set(projection);
-          overlayProjection[10]=(far+overlayNear)/(overlayNear-far);overlayProjection[14]=2*far*overlayNear/(overlayNear-far);
-          if(drawOrigin){
-            relativeView.set(view);relativeView[12]=relativeView[13]=relativeView[14]=0;
-            gl.uniform3fv(uniforms.uDrawOrigin,drawOrigin);
-          }
-          overlayClip=multiply(overlayProjection,drawOrigin?relativeView:view,overlayVP);
-          gl.uniformMatrix4fv(uniforms.uViewProjection,false,overlayClip);
-        }
+        if(drawOrigin)gl.uniform3fv(uniforms.uDrawOrigin,drawOrigin);
+        if(overlayClip!==vp)gl.uniformMatrix4fv(uniforms.uViewProjection,false,overlayClip);
         if(blackout){for(let i=0;i<selected.length;i++){const light=selected[i].light,c=light.color||WHITE,power=light.power===undefined?1:light.power;lightColors[i*3]=c[0]*power;lightColors[i*3+1]=c[1]*power;lightColors[i*3+2]=c[2]*power;}gl.uniform3fv(uniforms.uLightColor,lightColors);}
         gl.clear(gl.DEPTH_BUFFER_BIT);
         if(colourOverlay.length){
           const cockpit=photoOverlay||packOverlay(colourOverlay,environment,true,drawOrigin);
           if(!photoOverlay)streamUpload(overlayStream,cockpit);
-          if(prepassOverlayEnabled&&fx.prepassOpaqueOverlay===true&&!colourOverlay.some(mesh=>mesh.mat>=11.5&&mesh.mat<12.5)){
-            const before=stats.drawCalls;
-            // Prime depth for the visible cockpit instances, using their complete colour-pass transform and coverage.
-            // LEQUAL during colour drawing retains the original equal-depth order and cutout edges.
-            gl.useProgram(depthProgram);gl.colorMask(false,false,false,false);
-            gl.uniformMatrix4fv(depthMatrix,false,overlayClip);gl.uniform2f(depthWind,weather.wind,t);
-            bindLocalWind(depthLocalWind);if(drawOrigin)gl.uniform3fv(depthDrawOrigin,drawOrigin);
-            if(cockpit.nearTotal)renderPart(cockpit,overlayBuffer,1);
-            else renderBatch(cockpit,overlayBuffer,false,true);
-            if(drawOrigin)gl.uniform3f(depthDrawOrigin,0,0,0);
-            gl.colorMask(true,true,true,true);gl.useProgram(program);
-            stats.overlayPrepassDrawCalls=stats.drawCalls-before;
-          }
+          if(prepass)stats.overlayPrepassDrawCalls=renderOverlayDepth(cockpit,overlayClip,drawOrigin,t);
           if(cockpit.nearTotal)renderPart(cockpit,overlayBuffer,1,true);
           else renderBatch(cockpit,overlayBuffer,false);
         }
@@ -5132,7 +5153,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       let bytes=0;
       if(post){bytes+=post.scene.width*post.scene.height*8+(post.a.width*post.a.height+post.b.width*post.b.height)*4;
         if(post.reflectSource)bytes+=post.reflectSource.width*post.reflectSource.height*8+post.reflection.width*post.reflection.height*4;}
-      if(msaaBuffer)bytes+=canvas.width*canvas.height*8*msaaBuffer.samples;
+      if(msaaBuffer)bytes+=canvas.width*canvas.height*(8*msaaBuffer.samples+(msaaBuffer.resolve?4:0));
       if(shadowTarget)bytes+=(shadowTarget.size*2)**2*4;
       return bytes;
     }

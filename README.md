@@ -1,8 +1,10 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). La version actuelle est la **0.3.47**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). La version actuelle est la **0.3.48**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
+
+En 0.3.48, le rendu WebGL2 résout l’anticrénelage multisample dans une cible RGBA8 compatible avant la présentation sur un canvas opaque. Les changements de qualité peuvent ainsi conserver le MSAA lorsque le halo est désactivé. Avec l’option de création `occludeWorldByOverlay`, les pixels déjà couverts par un habitacle opaque peuvent aussi masquer le ciel et le décor. La passe de réflexion écran conserve le monde complet.
 
 En 0.3.47, l’option de création WebGL2 `prepassOpaqueOverlay: true` permet d’activer la prépasse pour une vue avec `draw(..., {prepassOpaqueOverlay: true})`. Les habitacles composés de plusieurs surfaces qui se recouvrent préparent leur profondeur avant la couleur. Les effets transparents gardent leur passe dédiée. Les couches contenant de l’eau gardent leur propre découpe de profondeur. La statistique `overlayPrepassDrawCalls` compte les appels supplémentaires. Côté PhysX, `World.disposeStep(maxActors)` libère au plus ce nombre d’acteurs et retourne vrai dès que la scène et ses ressources sont entièrement libérées. `dispose()` peut terminer la libération en un seul appel.
 

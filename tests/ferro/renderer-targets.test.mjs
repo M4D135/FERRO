@@ -185,12 +185,14 @@ test('explicit MSAA without bloom resolves the rendered scene to the screen, inc
     f.draw({bloom:false,msaa:true,reflections:false});
     assert.equal(f.renderer.stats.msaa,4);assert.equal(f.renderer.stats.bloom,false);
     assert.equal(f.renderer.stats.reflections,false);assert.equal(f.msaa().length,2);
-    assert.equal(f.resources('Texture').length,textures,'AA alone needs no new colour or bloom texture');
+    assert.equal(f.resources('Texture').length,textures+(quality==='low'?1:0),'single-sample RGBA8 resolve reuses post colour outside Low');
     const world=f.draws.filter(d=>d.kind==='world');assert.ok(world.length>0);
-    const resolved=f.blits.at(-1);
+    const [resolved,presented]=f.blits.slice(-2);
     assert.equal(world.at(-1).target,resolved.read,'the actual rendered scene is resolved');
     assert.equal(resolved.read[f.gl.COLOR_ATTACHMENT0].storage.samples,4);
-    assert.equal(resolved.draw,null,'without composition or bloom, resolve directly into the default framebuffer');
+    assert.equal(resolved.draw[f.gl.COLOR_ATTACHMENT0].storage.format,f.gl.RGBA8);
+    assert.equal(presented.read,resolved.draw);
+    assert.equal(presented.draw,null,'only a single-sample copy presents to the default framebuffer');
     assert.deepEqual(resolved.args.slice(0,8),[0,0,f.canvas.width,f.canvas.height,0,0,f.canvas.width,f.canvas.height]);
     assert.equal(f.draws.filter(d=>d.kind==='fullscreen').length,0,'no bloom/composition pass is secretly enabled');
     const count=f.created.length;
