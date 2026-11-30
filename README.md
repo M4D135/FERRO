@@ -1,8 +1,10 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). La version actuelle est la **0.3.44**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). La version actuelle est la **0.3.45**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
+
+En 0.3.45, WebGPU conserve le tampon d’instances entre les formes d’un même lot et entre les bandes de prairie qui partagent leurs instances. Chaque dessin indique son premier enregistrement dans le tampon.
 
 La 0.3.44 accepte `compactTerrainIndices` sur WebGPU. Chaque nappe compatible conserve ses triangles dans un tampon d’indices GPU de 16 bits. Les grandes nappes gardent leurs indices de 32 bits.
 

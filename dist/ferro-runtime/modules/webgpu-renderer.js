@@ -316,19 +316,36 @@ async function create(canvas,options={}){
  function renderBatch(pass,batch,storage,shadow=false,excludeNear=false){
   if(!batch?.groups?.length)return;
   if(storage.maskBatch!==batch)classifyMasks(storage,batch);
-  const masks=shadow?storage.maskDepth:storage.maskColor;let deferred=false;
+  const masks=shadow?storage.maskDepth:storage.maskColor;let deferred=false,boundOffset=-1;
   pass.setVertexBuffer(0,vbo);pass.setIndexBuffer(ibo,'uint32');
   for(let i=0;i<batch.groups.length;i++){
    const group=batch.groups[i],count=group.count-(excludeNear?(group.near||0):0);if(!count)continue;
    if(maskDrawing){if(!masks[i])continue;}else if(maskPhase&&masks[i]){deferred=true;continue;}
    const shape=source.ranges[group.name];if(!shape)throw Error('Forme WebGPU inconnue : '+group.name);
-   pass.setVertexBuffer(1,storage.buffer,group.offset,count*64);pass.drawIndexed(shape.count,count,shape.offset/4,0,0);
+   // Instance records occupy 64 bytes. Retain the binding across shapes; an external
+   // packed stream may start between records, so keep its byte remainder in the binding.
+   const offset=group.offset%64;
+   if(offset!==boundOffset){pass.setVertexBuffer(1,storage.buffer,offset);boundOffset=offset;}
+   pass.drawIndexed(shape.count,count,shape.offset/4,0,(group.offset-offset)/64);
    stats.drawCalls++;stats.triangles+=shape.count/3*count;if(!shadow)stats.instances+=count;
   }
   if(deferred)deferMasked(0,batch,storage,shadow,excludeNear);
  }
  // Les prairies rejettent leurs brins éteints : elles passent toujours au pipeline masqué.
- function renderGroundCover(pass,plan,near,far,shadow){if(maskPhase&&!maskDrawing){deferMasked(1,plan,near,far,shadow);return;}pass.setVertexBuffer(0,vbo);pass.setIndexBuffer(ibo,'uint32');for(let i=0;i<plan.count;i++){const at=i*4,group=plan.groups[plan.runs[at]],mode=plan.runs[at+1],first=plan.runs[at+2],count=plan.runs[at+3],shape=mode?group.nearIndex.ranges[mode-1]:source.ranges[group.far.name],slot=mode?near:far;if(!shape.count)continue;pass.setVertexBuffer(1,slot.buffer,first*64,count*64);pass.drawIndexed(shape.count,count,shape.offset/4,0,0);stats.drawCalls++;stats.triangles+=shape.count/3*count;if(!shadow)stats.instances+=count;}}
+ function renderGroundCover(pass,plan,near,far,shadow){
+  if(maskPhase&&!maskDrawing){deferMasked(1,plan,near,far,shadow);return;}
+  pass.setVertexBuffer(0,vbo);pass.setIndexBuffer(ibo,'uint32');
+  let boundBuffer=null;
+  for(let i=0;i<plan.count;i++){
+   const at=i*4,group=plan.groups[plan.runs[at]],mode=plan.runs[at+1],first=plan.runs[at+2],count=plan.runs[at+3];
+   const shape=mode?group.nearIndex.ranges[mode-1]:source.ranges[group.far.name];
+   if(!shape.count)continue;
+   const buffer=mode?near.buffer:far.buffer;
+   if(buffer!==boundBuffer){pass.setVertexBuffer(1,buffer);boundBuffer=buffer;}
+   pass.drawIndexed(shape.count,count,shape.offset/4,0,first);
+   stats.drawCalls++;stats.triangles+=shape.count/3*count;if(!shadow)stats.instances+=count;
+  }
+ }
  function renderStatic(pass,entries,slot,shadow=false){const cache=staticCaches[slot],same=cache.entries.length===entries.length&&entries.every((e,i)=>e===cache.entries[i]);if(!same){cache.entries=entries;cache.batch=S.packIndexed(entries);}ensureSlot(cache,cache.batch,!same);renderBatch(pass,cache.batch,cache,shadow);}
  function rebuildChunks(){const next=S.planChunks(worldIndex,chunks,chunkCategories,chunkState);
   let uploads=0;for(const [key,g]of next){if(!g.nextEntries&&g.nextCount===g.entries.length)continue;const c={range:g.range,entries:g.nextEntries||g.entries.slice(0,g.nextCount),min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};for(const e of c.entries)for(let k=0;k<3;k++){c.min[k]=Math.min(c.min[k],e.p[k]-e.radius);c.max[k]=Math.max(c.max[k],e.p[k]+e.radius);}c.p=c.min.map((v,k)=>(v+c.max[k])/2);c.radius=Math.hypot(...c.max.map((v,k)=>(v-c.min[k])/2));c.batch=S.packIndexed(c.entries);ensureSlot(c,c.batch);uploads+=c.batch.values.byteLength;next.set(key,c);}for(const [key,c]of chunks)if(next.get(key)!==c)freeBuffer(c.buffer);chunks=next;stats.chunks=chunks.size;stats.chunkBuildBytes=uploads;stats.chunkUpdateIncremental=chunkState.incremental;stats.chunkEntriesVisited=chunkState.entriesVisited;

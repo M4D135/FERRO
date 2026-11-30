@@ -13,8 +13,8 @@ async function fixture(options={}){
   const texture=descriptor=>({...handle(descriptor),createView:()=>({})});
   const pass=()=>{let label='',instances=null,indices=null;return {
     setPipeline:noop,setViewport:noop,
-    setVertexBuffer(slot,buffer,offset,size){if(slot===1)instances={buffer,offset,size};},setIndexBuffer(buffer){indices=buffer;},
-    draw:noop,drawIndexed(count,n,offset){draws.push({label,count,n,offset,instances,indices});},end:noop,
+    setVertexBuffer(slot,buffer,offset=0,size){if(slot===1)instances={buffer,offset,size};},setIndexBuffer(buffer){indices=buffer;},
+    draw:noop,drawIndexed(count,n,offset,baseVertex=0,firstInstance=0){draws.push({label,count,n,offset,firstInstance,instances,indices});},end:noop,
     setBindGroup(index,group){
       label=group.label;
       if(group.label==='sky:main'){
@@ -77,7 +77,7 @@ test('WebGPU submits the same live-rank subsets to colour and sun without instan
   const camera={pos:[0,.18,0],yaw:0,pitch:0,fov:60,far:200,sun:{center:[0,0,-40],extent:60,depth:140}},fx={time:2,adaptive:false,shadows:true,sunOnly:true,torch:false,bloom:false,groundCover:{density:[10,30,.125],distance:[65,110]}};
   f.draws.length=f.instanceUploads.length=0;f.renderer.draw(camera,[],fx);
   assert.equal(f.draws.length,2);assert.deepEqual(f.draws.map(d=>d.label),['depth:sun','world:main']);
-  for(const d of f.draws){assert.equal(d.count,18);assert.equal(d.n,8);assert.equal(d.instances.size,512);assert((d.offset+d.count)*4<=d.indices.data.byteLength);}
+  for(const d of f.draws){assert.equal(d.count,18);assert.equal(d.n,8);assert((d.firstInstance+d.n)*64<=(d.instances.size??d.instances.buffer.data.byteLength-d.instances.offset));assert((d.offset+d.count)*4<=d.indices.data.byteLength);}
   assert.equal(f.draws[0].offset,f.draws[1].offset);assert.equal(f.renderer.stats.triangles,96);assert.equal(f.renderer.stats.lotInstanceTests,8);
   assert.equal(f.instanceUploads.length,0);f.renderer.draw(camera,[],{...fx,time:3});assert.equal(f.instanceUploads.length,0);f.renderer.dispose();
 });
@@ -167,7 +167,7 @@ test('WebGPU-only entry preserves a 0.12 mm cockpit offset at kilometre 32', asy
       {msaa:false,bloom:false,shadows:false,torch:false});
     const draw=f.draws.find(d=>d.label==='world:overlay');
     assert.ok(draw);
-    const data=new Float32Array(draw.instances.buffer.data,draw.instances.offset,16);
+    const data=new Float32Array(draw.instances.buffer.data,draw.instances.offset+64*draw.firstInstance,16);
     assert.equal(data[0],Math.fround(relative?p[0]-eye[0]:p[0]));
     assert.equal(data[2],relative?-.5:Math.fround(p[2]));
     assert.deepEqual(p,[eye[0]+delta,eye[1]-.1,eye[2]-.5]);

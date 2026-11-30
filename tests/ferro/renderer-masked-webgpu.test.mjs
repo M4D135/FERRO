@@ -16,18 +16,20 @@ const f32=Math.fround;
 
 async function fixture(options={}){
   const draws=[],pipelines=[],noop=()=>{};
+  let instanceBinding=0;
   const handle=d=>({...d,destroy:noop});
   const texture=d=>({...handle(d),createView:()=>({})});
   const pass=descriptor=>{let bind='',pipeline=null,geometry=null,instances=null;return {
     setPipeline(p){pipeline=p;},setViewport:noop,setScissorRect:noop,setIndexBuffer:noop,draw:noop,end:noop,
-    setVertexBuffer(slot,buffer,offset=0,size){if(slot===0)geometry=buffer;else instances={buffer,offset,size};},
+    setVertexBuffer(slot,buffer,offset=0,size){if(slot===0)geometry=buffer;else {instances={buffer,offset,size};instanceBinding++;}},
     setBindGroup(index,group){bind=group.label;},
-    drawIndexed(count,n=1){
+    drawIndexed(count,n=1,firstIndex=0,baseVertex=0,firstInstance=0){
       // Matières lues au moment de l'appel dans le flux d'instances lié : 16 flottants par instance, matière en 3.
       const terrain=geometry?.label==='FERRO terrain vertices';
-      const rows=terrain?null:new Float32Array(instances.buffer.data,instances.offset,n*16);
+      const address=instances.offset+64*firstInstance;
+      const rows=terrain?null:new Float32Array(instances.buffer.data,address,n*16);
       const materials=rows?[...new Set(Array.from({length:n},(_,i)=>rows[i*16+3]))]:[];
-      const record={pass:descriptor.label,bind,pipeline:pipeline.label,...parse(pipeline.label),count,n,terrain,materials};
+      const record={pass:descriptor.label,bind,pipeline:pipeline.label,...parse(pipeline.label),count,n,terrain,materials,instanceBinding,firstInstance,address};
       draws.push(record);options.drawHook?.(record);
     }};};
   const device={
@@ -160,6 +162,48 @@ test('cockpit and terrain sections take the same split, the holed sea section la
   const overlay=f.draws.filter(d=>d.bind==='world:overlay');
   assert.deepEqual(overlay.map(d=>[d.materials,d.overlay,d.masked]),[[[1],'true','false'],[[2],'true','true']]);
   assert.equal(f.renderer.stats.maskedDrawCalls,2);
+  f.renderer.dispose();
+});
+
+test('host batches retain one instance binding per byte remainder and pass, including non-aligned records',async()=>{
+  const f=await fixture();
+  f.renderer.setWorld([],[],sun);
+  // Two ordinary packed groups, then two groups in a stream with a one-float header.
+  const offsets=[0,64,132,196],values=new Float32Array(65);
+  const groups=offsets.map((offset,i)=>{
+    values[offset/4+3]=i+1;
+    return {name:['box','bevel','sphere','octa'][i],offset,count:1};
+  });
+  f.renderer.draw(camera,[],{time:1,adaptive:false,shadows:true,sunOnly:true,torch:false,bloom:false,instances:{values,groups}});
+  for(const bind of ['world:main','depth:sun']){
+    const draws=f.draws.filter(d=>d.bind===bind);
+    assert.deepEqual(draws.map(d=>d.address),offsets);
+    assert.deepEqual(draws.map(d=>d.materials),[[1],[2],[3],[4]]);
+    assert.deepEqual(draws.map(d=>d.firstInstance),[0,1,2,3]);
+    assert.equal(draws[0].instanceBinding,draws[1].instanceBinding);
+    assert.notEqual(draws[1].instanceBinding,draws[2].instanceBinding);
+    assert.equal(draws[2].instanceBinding,draws[3].instanceBinding);
+  }
+  f.renderer.dispose();
+});
+
+test('consecutive grass subsets use their own positions in the same bound stream in both passes',async()=>{
+  let shapes;
+  const f=await fixture({register:r=>{shapes=groundCoverFixture(r);}});
+  f.canvas.clientWidth=1920;f.canvas.clientHeight=1080;f.renderer.resize(1);f.renderer.setWorld([],[],{});
+  // Four consecutive rows at each distance form separate runs in the near buffer.
+  const near=[5,26,44].flatMap(distance=>Array.from({length:4},()=>shapes.mesh(distance)));
+  const far=near.map(o=>({...o,shape:'qa-cover-far'}));
+  f.renderer.setLots([{centre:[0,.18,-25],rayon:24,bascule:90,lodReferenceFov:60,lodReferenceHeight:1080,groundCover:true,objets:near,loin:far}]);
+  const view={pos:[0,.18,0],yaw:0,pitch:0,fov:60,far:200,sun:{center:[0,0,-25],extent:70,depth:150}};
+  f.renderer.draw(view,[],{time:2,adaptive:false,shadows:true,sunOnly:true,torch:false,bloom:false,groundCover:{density:[10,35,.125],distance:[65,110]}});
+  for(const bind of ['world:main','depth:sun']){
+    const runs=f.draws.filter(d=>d.bind===bind);
+    assert.deepEqual(runs.map(d=>[d.firstInstance,d.n]),[[0,4],[4,4],[8,4]]);
+    assert.deepEqual(runs.map(d=>d.address),[0,256,512]);
+    assert.equal(new Set(runs.map(d=>d.instanceBinding)).size,1);
+    assert(runs[0].count>runs[1].count&&runs[1].count>runs[2].count,'trois densités réellement dessinées');
+  }
   f.renderer.dispose();
 });
 
