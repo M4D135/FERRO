@@ -3325,7 +3325,12 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     let staticCaches=[],lampCasters=[],actorLightPlan=null,dynamicStream=null,overlayStream=null,fxStream=null;
     const cameraRelativeOverlay=options.cameraRelativeOverlay===true;
     const relativeView=new Float32Array(16),relativeTile=new Float32Array(16);
-    const overlayVertex=src=>cameraRelativeOverlay?src.replace('precision highp float;','precision highp float;\n#define CAMERA_RELATIVE_OVERLAY\nuniform vec3 uDrawOrigin;'):src;
+    const prepassOverlayEnabled=options.prepassOpaqueOverlay===true;
+    const overlayVertex=src=>{
+      // Depth and colour link separate programs. Invariance keeps matching surfaces at the very same depth.
+      if(prepassOverlayEnabled&&src===VERT)src=src.replace('layout(location=0)','invariant gl_Position;\n  layout(location=0)');
+      return cameraRelativeOverlay?src.replace('precision highp float;','precision highp float;\n#define CAMERA_RELATIVE_OVERLAY\nuniform vec3 uDrawOrigin;'):src;
+    };
     const packDynamic=instancePacker(),packOverlay=instancePacker(),packFx=effectsPacker();
 
     // FERRO 0.3.11 (ombresPhoto) : rien de ceci ne fait d'appel GL sans l'option. photoTile : tuile de la voiture filmée
@@ -4627,7 +4632,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       const drawOrigin=cameraRelativeOverlay?eye:undefined;
       partitionDynamic(dynamic,tuile);
       const colourOverlay=overlayView?overlayView.select(overlay,eye,axes,horizontal,vertical,colourRadii,warm):overlay;
-      stats.overlayCulled=overlay.length-colourOverlay.length;
+      stats.overlayCulled=overlay.length-colourOverlay.length;stats.overlayPrepassDrawCalls=0;
       const dynamicBatch=tuile?packSplit(ordinary,nearOrdinary,environment):packDynamic(ordinary,environment,true);
       const torchPosition=eye.map((v,i)=>v+right[i]*.16-up[i]*.08);
       stats.drawCalls=0;stats.triangles=0;stats.instances=0;stats.bloom=!!post&&fx.bloom!==false;stats.shadows=!!shadowTarget&&shadowsEnabled(fx);stats.shadowMaps=stats.shadows?shadowLights.length+1+(environment?1:0):0;stats.shadowMode=environment?'sun-atlas':'atlas';
@@ -4766,6 +4771,19 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         if(colourOverlay.length){
           const cockpit=photoOverlay||packOverlay(colourOverlay,environment,true,drawOrigin);
           if(!photoOverlay)streamUpload(overlayStream,cockpit);
+          if(prepassOverlayEnabled&&fx.prepassOpaqueOverlay===true&&!colourOverlay.some(mesh=>mesh.mat>=11.5&&mesh.mat<12.5)){
+            const before=stats.drawCalls;
+            // Prime depth for the visible cockpit instances, using their complete colour-pass transform and coverage.
+            // LEQUAL during colour drawing retains the original equal-depth order and cutout edges.
+            gl.useProgram(depthProgram);gl.colorMask(false,false,false,false);
+            gl.uniformMatrix4fv(depthMatrix,false,overlayClip);gl.uniform2f(depthWind,weather.wind,t);
+            bindLocalWind(depthLocalWind);if(drawOrigin)gl.uniform3fv(depthDrawOrigin,drawOrigin);
+            if(cockpit.nearTotal)renderPart(cockpit,overlayBuffer,1);
+            else renderBatch(cockpit,overlayBuffer,false,true);
+            if(drawOrigin)gl.uniform3f(depthDrawOrigin,0,0,0);
+            gl.colorMask(true,true,true,true);gl.useProgram(program);
+            stats.overlayPrepassDrawCalls=stats.drawCalls-before;
+          }
           if(cockpit.nearTotal)renderPart(cockpit,overlayBuffer,1,true);
           else renderBatch(cockpit,overlayBuffer,false);
         }

@@ -75,3 +75,31 @@ test('the common kinematic collision path actually executes PhysX sweeps',()=>{
  const q=c.FPhysicsGeometry.clampBox([0,0,0],[10,0,0],[.5,.5,.5],[wall],{axis:0});
  assert(q.hit);assert(q.x<=2.5&&q.x>=2.49);assert(F.queryCount>before);
 });
+
+test('retired worlds release a bounded number of actors and may be disposed synchronously mid-retirement',()=>{
+ const w=F.createWorld({contacts:true}), live=F.createWorld();
+ try{
+  const floor={minX:-1,maxX:1,minY:-1,maxY:0,minZ:-1,maxZ:1};
+  w.setStatics([floor,floor]);
+  for(let i=0;i<7;i++) w.addBox([0,i+1,0],[.25,.25,.25]);
+  const id=live.addBox([0,3,0],[.5,.5,.5]);
+  const count=()=>w._bodies.size+w._statics.length;
+  assert.throws(()=>w.disposeStep(0),/positive/);
+  assert.equal(count(),9);
+  for(const n of [6,3,0]){
+   assert.equal(w.disposeStep(3),n===0);
+   assert.equal(count(),n);
+   assert.throws(()=>w.step(1/60),/disposed/);
+   live.step(1/60);
+  }
+  assert(live.readPose(id)[1]<3);
+  assert.equal(w.disposeStep(1),true);
+  assert.equal(live.disposeStep(1),true);
+ }finally{w.dispose();live.dispose();}
+ const partial=F.createWorld();
+ try{
+  for(let i=0;i<3;i++)partial.addBox([i,1,0],[.5,.5,.5]);
+  assert.equal(partial.disposeStep(1),false);
+ }finally{partial.dispose();}
+ assert.equal(partial.disposeStep(1),true);
+});

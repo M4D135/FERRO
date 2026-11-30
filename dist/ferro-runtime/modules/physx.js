@@ -56,6 +56,31 @@ function _releaseViews(w,pointer){
   if(pointer===undefined)w._viewPointers.clear();else w._viewPointers.delete(pointer);
 }
 function _release(value){value.release();_forget(value);}
+// A retired scene can release its actors between draws. Both entry points finish
+// through the same ownership path, including a synchronous dispose during retirement.
+function _disposeWorld(w,remaining){
+  if(w._released)return true;
+  w._disposed=true;
+  if(w._bodies.size){
+    for(const id of w._bodies.keys()){
+      w.remove(id);
+      if(--remaining===0)break;
+    }
+  }
+  while(remaining>0 && w._statics.length){
+    const actor=w._statics.pop();
+    w._scene.removeActor(actor,true);_releaseViews(w,actor.ptr);_release(actor);
+    remaining--;
+  }
+  if(w._bodies.size || w._statics.length)return false;
+  _release(w._scene);
+  if(w._contactCallback)P.destroy(w._contactCallback);
+  if(w._contactBuffer)P.destroy(w._contactBuffer);
+  if(w._scratch)for(const value of Object.values(w._scratch))P.destroy(value);
+  _releaseViews(w);w._actorIds.clear();P.destroy(w._dispatcher);P.destroy(w._shader);
+  _worlds.delete(w);w._released=true;
+  return true;
+}
 function _alive(w){if(w._disposed)throw new Error('FPhysX: disposed world');}
 function _options(o={}){
   if(!['static','dynamic','kinematic'].includes(o.type??'dynamic'))throw new TypeError('body type');
@@ -318,14 +343,11 @@ function createWorld(opts){
         var po=_pose(s.center[0],s.center[1],s.center[2]);
         var ac=this._physics.createRigidStatic(po);P.destroy(po);
         ac.attachShape(shp);_release(shp);this._scene.addActor(ac);this._statics.push(ac);}},
-    dispose:function(){if(this._disposed)return;this._disposed=true;
-      var ids=Array.from(this._bodies.keys());for(var i=0;i<ids.length;i++)this.remove(ids[i]);
-      this._bodies.clear();
-      for(var j=0;j<this._statics.length;j++){this._scene.removeActor(this._statics[j],true);_releaseViews(this,this._statics[j].ptr);_release(this._statics[j]);}
-      this._statics=[];_release(this._scene);
-      if(this._contactCallback)P.destroy(this._contactCallback);if(this._contactBuffer)P.destroy(this._contactBuffer);
-      if(this._scratch)for(const value of Object.values(this._scratch))P.destroy(value);
-      _releaseViews(this);this._actorIds.clear();P.destroy(this._dispatcher);P.destroy(this._shader);_worlds.delete(this);}
+    disposeStep:function(maxActors=32){
+      if(!Number.isSafeInteger(maxActors) || maxActors<1)throw new RangeError('maxActors must be a positive integer');
+      return _disposeWorld(this,maxActors);
+    },
+    dispose:function(){_disposeWorld(this,Infinity);}
   };
   const queryStatic=new P.PxQueryFlags(P.PxQueryFlagEnum.eSTATIC),queryAll=new P.PxQueryFlags(P.PxQueryFlagEnum.eSTATIC|P.PxQueryFlagEnum.eDYNAMIC);
   const filter=new P.PxFilterData(0xFFFFFFFF,0,0,0),rayFilter=new P.PxQueryFilterData(filter,queryStatic);P.destroy(filter);

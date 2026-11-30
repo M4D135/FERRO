@@ -1,4 +1,4 @@
-/* FERRO 0.3.46 — procedural engine. */
+/* FERRO 0.3.47 — procedural engine. */
 /* FERRO — FMath: sin, cos, atan, atan2 and hypot identical on every platform.
  *
  * A plain-JavaScript port of fdlibm 5.3 as adapted by V8 (src/base/ieee754.cc):
@@ -3761,7 +3761,12 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     let staticCaches=[],lampCasters=[],actorLightPlan=null,dynamicStream=null,overlayStream=null,fxStream=null;
     const cameraRelativeOverlay=options.cameraRelativeOverlay===true;
     const relativeView=new Float32Array(16),relativeTile=new Float32Array(16);
-    const overlayVertex=src=>cameraRelativeOverlay?src.replace('precision highp float;','precision highp float;\n#define CAMERA_RELATIVE_OVERLAY\nuniform vec3 uDrawOrigin;'):src;
+    const prepassOverlayEnabled=options.prepassOpaqueOverlay===true;
+    const overlayVertex=src=>{
+      // Depth and colour link separate programs. Invariance keeps matching surfaces at the very same depth.
+      if(prepassOverlayEnabled&&src===VERT)src=src.replace('layout(location=0)','invariant gl_Position;\n  layout(location=0)');
+      return cameraRelativeOverlay?src.replace('precision highp float;','precision highp float;\n#define CAMERA_RELATIVE_OVERLAY\nuniform vec3 uDrawOrigin;'):src;
+    };
     const packDynamic=instancePacker(),packOverlay=instancePacker(),packFx=effectsPacker();
 
     // FERRO 0.3.11 (ombresPhoto) : rien de ceci ne fait d'appel GL sans l'option. photoTile : tuile de la voiture filmée
@@ -5063,7 +5068,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       const drawOrigin=cameraRelativeOverlay?eye:undefined;
       partitionDynamic(dynamic,tuile);
       const colourOverlay=overlayView?overlayView.select(overlay,eye,axes,horizontal,vertical,colourRadii,warm):overlay;
-      stats.overlayCulled=overlay.length-colourOverlay.length;
+      stats.overlayCulled=overlay.length-colourOverlay.length;stats.overlayPrepassDrawCalls=0;
       const dynamicBatch=tuile?packSplit(ordinary,nearOrdinary,environment):packDynamic(ordinary,environment,true);
       const torchPosition=eye.map((v,i)=>v+right[i]*.16-up[i]*.08);
       stats.drawCalls=0;stats.triangles=0;stats.instances=0;stats.bloom=!!post&&fx.bloom!==false;stats.shadows=!!shadowTarget&&shadowsEnabled(fx);stats.shadowMaps=stats.shadows?shadowLights.length+1+(environment?1:0):0;stats.shadowMode=environment?'sun-atlas':'atlas';
@@ -5202,6 +5207,19 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         if(colourOverlay.length){
           const cockpit=photoOverlay||packOverlay(colourOverlay,environment,true,drawOrigin);
           if(!photoOverlay)streamUpload(overlayStream,cockpit);
+          if(prepassOverlayEnabled&&fx.prepassOpaqueOverlay===true&&!colourOverlay.some(mesh=>mesh.mat>=11.5&&mesh.mat<12.5)){
+            const before=stats.drawCalls;
+            // Prime depth for the visible cockpit instances, using their complete colour-pass transform and coverage.
+            // LEQUAL during colour drawing retains the original equal-depth order and cutout edges.
+            gl.useProgram(depthProgram);gl.colorMask(false,false,false,false);
+            gl.uniformMatrix4fv(depthMatrix,false,overlayClip);gl.uniform2f(depthWind,weather.wind,t);
+            bindLocalWind(depthLocalWind);if(drawOrigin)gl.uniform3fv(depthDrawOrigin,drawOrigin);
+            if(cockpit.nearTotal)renderPart(cockpit,overlayBuffer,1);
+            else renderBatch(cockpit,overlayBuffer,false,true);
+            if(drawOrigin)gl.uniform3f(depthDrawOrigin,0,0,0);
+            gl.colorMask(true,true,true,true);gl.useProgram(program);
+            stats.overlayPrepassDrawCalls=stats.drawCalls-before;
+          }
           if(cockpit.nearTotal)renderPart(cockpit,overlayBuffer,1,true);
           else renderBatch(cockpit,overlayBuffer,false);
         }
@@ -60474,6 +60492,31 @@ function _releaseViews(w,pointer){
   if(pointer===undefined)w._viewPointers.clear();else w._viewPointers.delete(pointer);
 }
 function _release(value){value.release();_forget(value);}
+// A retired scene can release its actors between draws. Both entry points finish
+// through the same ownership path, including a synchronous dispose during retirement.
+function _disposeWorld(w,remaining){
+  if(w._released)return true;
+  w._disposed=true;
+  if(w._bodies.size){
+    for(const id of w._bodies.keys()){
+      w.remove(id);
+      if(--remaining===0)break;
+    }
+  }
+  while(remaining>0 && w._statics.length){
+    const actor=w._statics.pop();
+    w._scene.removeActor(actor,true);_releaseViews(w,actor.ptr);_release(actor);
+    remaining--;
+  }
+  if(w._bodies.size || w._statics.length)return false;
+  _release(w._scene);
+  if(w._contactCallback)P.destroy(w._contactCallback);
+  if(w._contactBuffer)P.destroy(w._contactBuffer);
+  if(w._scratch)for(const value of Object.values(w._scratch))P.destroy(value);
+  _releaseViews(w);w._actorIds.clear();P.destroy(w._dispatcher);P.destroy(w._shader);
+  _worlds.delete(w);w._released=true;
+  return true;
+}
 function _alive(w){if(w._disposed)throw new Error('FPhysX: disposed world');}
 function _options(o={}){
   if(!['static','dynamic','kinematic'].includes(o.type??'dynamic'))throw new TypeError('body type');
@@ -60736,14 +60779,11 @@ function createWorld(opts){
         var po=_pose(s.center[0],s.center[1],s.center[2]);
         var ac=this._physics.createRigidStatic(po);P.destroy(po);
         ac.attachShape(shp);_release(shp);this._scene.addActor(ac);this._statics.push(ac);}},
-    dispose:function(){if(this._disposed)return;this._disposed=true;
-      var ids=Array.from(this._bodies.keys());for(var i=0;i<ids.length;i++)this.remove(ids[i]);
-      this._bodies.clear();
-      for(var j=0;j<this._statics.length;j++){this._scene.removeActor(this._statics[j],true);_releaseViews(this,this._statics[j].ptr);_release(this._statics[j]);}
-      this._statics=[];_release(this._scene);
-      if(this._contactCallback)P.destroy(this._contactCallback);if(this._contactBuffer)P.destroy(this._contactBuffer);
-      if(this._scratch)for(const value of Object.values(this._scratch))P.destroy(value);
-      _releaseViews(this);this._actorIds.clear();P.destroy(this._dispatcher);P.destroy(this._shader);_worlds.delete(this);}
+    disposeStep:function(maxActors=32){
+      if(!Number.isSafeInteger(maxActors) || maxActors<1)throw new RangeError('maxActors must be a positive integer');
+      return _disposeWorld(this,maxActors);
+    },
+    dispose:function(){_disposeWorld(this,Infinity);}
   };
   const queryStatic=new P.PxQueryFlags(P.PxQueryFlagEnum.eSTATIC),queryAll=new P.PxQueryFlags(P.PxQueryFlagEnum.eSTATIC|P.PxQueryFlagEnum.eDYNAMIC);
   const filter=new P.PxFilterData(0xFFFFFFFF,0,0,0),rayFilter=new P.PxQueryFilterData(filter,queryStatic);P.destroy(filter);
@@ -65521,7 +65561,7 @@ G.FCrowd=Object.freeze({createProfile});
 (function(G){'use strict';
  const names={passages:'FPassages',tacticalNetwork:'FBrain',loop:'FLoop',scheduler:'FSchedule',jobs:'FJobs',demo:'FDemo',surface:'FSurface',gpuProfile:'FGPUProfile',skies:'FSky',reflections:'FSceneReflections',render:'FRender',backends:'FRenderBackends',physics:'FPhysics',physx:'FPhysX',physicsGeometry:'FPhysicsGeometry',geometry:'FGeometry',vehicleDynamics:'FVehicleDynamics',navigation:'FNavigation',crowd:'FCrowd',crowdWebGPU:'FCrowdWebGPU',materials:'FMaterials',destruction:'FDestruction',input:'FInput',audio:'FAudio',motion:'FMotion',effects:'FEffects',recipes:'FRecipes',math:'FMath',music:'FMusic',musicTransitions:'FImuse'};
  function requireModule(name){const module=G[names[name]];if(!module)throw new Error('FERRO : module '+name+' non chargé.');return module;}
- const api={version:'0.3.46',apiVersion:1,
+ const api={version:'0.3.47',apiVersion:1,
   capabilities(){return Object.fromEntries(Object.entries(names).map(([name,key])=>[name,!!G[key]]));},
   require:requireModule,
   // 0.3.40 : la banque de FMaterials n'est plus dessinée d'avance ; WebGPU la cuit, FRenderBackends la charge pour WebGL2.
