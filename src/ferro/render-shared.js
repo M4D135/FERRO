@@ -453,7 +453,7 @@
     for(let i=0;i<vertices.length;i+=13){
       if(vertices[i+6]!==0||vertices[i+7]!==0||vertices[i+8]!==0)return false;
       const material=Math.fround(vertices[i+9]);
-      if((material>10.5&&material<12.5)||(material>26.5&&material<27.5))return false;
+      if((material>10.5&&material<12.5)||(material>25.5&&material<27.5))return false;
     }
     return true;
   }
@@ -498,7 +498,7 @@
         // Water, grass and foliage can leave the rigid bounds in the vertex program.
         const m=mesh.mat||0,b=halfExtents(mesh.shape||'box'),p=mesh.p,scale=mesh.s;
         let outside=false;
-        if(!warming&&b&&p&&scale&&!mesh.groundCover&&!mesh.windResponsive&&!(m>10.5&&m<12.5)&&!(m>26.5&&m<27.5)){
+        if(!warming&&b&&p&&scale&&!mesh.groundCover&&!mesh.windResponsive&&!(m>10.5&&m<12.5)&&!(m>25.5&&m<27.5)){
           const sx=b[0]*scale[0],sy=b[1]*scale[1],sz=b[2]*scale[2];
           const dx=p[0]-eye[0],dy=p[1]-eye[1],dz=p[2]-eye[2],depth=dx*fw[0]+dy*fw[1]+dz*fw[2];
           const radius=Math.sqrt(sx*sx+sy*sy+sz*sz)*1.00001+pad;

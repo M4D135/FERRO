@@ -468,16 +468,24 @@
       float phase=uWindTime.y*.85+anchor.x*.37+anchor.z*.21;
       float bend=(aPosition.y+.5)*uWindTime.x*.055;
       vWorld.x+=sin(phase)*bend;vWorld.z+=cos(phase*.73)*bend*.6;
-    }else if(iPosition.w>26.5&&iPosition.w<27.5){
-      // The same vertex program drives colour and shadow depth. Roots stay fixed,
-      // broad gusts move the stem and a smaller phase moves its free tip.
-      float root=clamp(aPosition.y+.5,0.,1.);
+    }else if(iPosition.w>25.5&&iPosition.w<27.5){
+      // Hierarchical tree wind: fibrousBark (26) and botanicalFoliage (27) share trunk
+      // sway and radial branch oscillation in colour and shadow passes; leaves add flutter.
+      float root=clamp(aPosition.y+.5,0.,1.),reach=clamp(length(aPosition.xz)*2.,0.,1.);
       vec2 phasePosition=windResponsive?windPosition.xz:anchor.xz;
+      float windAmp=clamp(uWindTime.x,0.,2.)*uWindStrength;
       float phase=uWindTime.y*.85+phasePosition.x*.37+phasePosition.y*.21;
-      float bend=root*root*uWindTime.x*.075*clamp(abs(iScale.y),.25,4.);
-      float tip=sin(uWindTime.y*2.1+anchor.x*1.9+anchor.z*.43+root*4.5)
-        *root*root*root*uWindTime.x*.015*min(abs(iScale.y),2.);
-      vWorld.x+=sin(phase)*bend+tip;vWorld.z+=cos(phase*.73)*bend*.65-tip*.4;
+      float trunk=root*root*windAmp*.062*clamp(abs(iScale.y),.25,4.);
+      float branchPhase=uWindTime.y*1.95+dot(aPosition.xz,vec2(3.7,-2.9))+phasePosition.x*1.31+phasePosition.y*.89+root*2.1;
+      float branch=root*reach*(.35+.65*reach)*windAmp*.038*clamp(min(abs(iScale.x),abs(iScale.y)),.25,3.5);
+      vWorld.x+=sin(phase)*trunk+sin(branchPhase)*branch*.82;
+      vWorld.z+=cos(phase*.73)*trunk*.65-cos(branchPhase*.83)*branch*.58;
+      vWorld.y+=sin(branchPhase*1.15+.6)*branch*.30;
+      if(iPosition.w>26.5){
+        float flutter=sin(uWindTime.y*5.2+anchor.x*1.9+anchor.z*.43+dot(aPosition,vec3(9.1,6.4,-7.7)))
+          *root*(.25+.75*reach)*windAmp*.013*min(abs(iScale.y),2.2);
+        vWorld.x+=flutter;vWorld.z-=flutter*.6;vWorld.y+=flutter*.25;
+      }
     }
     if(windResponsive&&uLocalWindCount>0)vWorld.xz+=localVegetationWind(windPosition,clamp(aPosition.y+.5,0.,1.),abs(iScale.y));
     vec3 localNormal=aNormal/max(abs(iScale.xyz),vec3(.0001));
@@ -1813,7 +1821,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     for(let i=0;i<vertices.length;i+=13){
       if(vertices[i+6]!==0||vertices[i+7]!==0||vertices[i+8]!==0)return false;
       const material=Math.fround(vertices[i+9]);
-      if((material>10.5&&material<12.5)||(material>26.5&&material<27.5))return false;
+      if((material>10.5&&material<12.5)||(material>25.5&&material<27.5))return false;
     }
     return true;
   }
@@ -1858,7 +1866,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         // Water, grass and foliage can leave the rigid bounds in the vertex program.
         const m=mesh.mat||0,b=halfExtents(mesh.shape||'box'),p=mesh.p,scale=mesh.s;
         let outside=false;
-        if(!warming&&b&&p&&scale&&!mesh.groundCover&&!mesh.windResponsive&&!(m>10.5&&m<12.5)&&!(m>26.5&&m<27.5)){
+        if(!warming&&b&&p&&scale&&!mesh.groundCover&&!mesh.windResponsive&&!(m>10.5&&m<12.5)&&!(m>25.5&&m<27.5)){
           const sx=b[0]*scale[0],sy=b[1]*scale[1],sz=b[2]*scale[2];
           const dx=p[0]-eye[0],dy=p[1]-eye[1],dz=p[2]-eye[2],depth=dx*fw[0]+dy*fw[1]+dz*fw[2];
           const radius=Math.sqrt(sx*sx+sy*sy+sz*sz)*1.00001+pad;
@@ -4079,8 +4087,8 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
           if((rows[at+11]&24)||(material>11.5&&material<12.5)){unbounded=true;break;}
           const sx=half[0]*rows[at+4],sy=half[1]*rows[at+5],sz=half[2]*rows[at+6];
           // The depth vertex program caps wind at 2. Foliage bends by (.5+y)*wind*.055
-          // in X and at most .6 of that in Z. Material 27 adds at most .66 m and .414 m.
-          const wind=material>10.5&&material<11.5 ? .14*(half[1]+.5) : material>26.5&&material<27.5 ? .80 : 0;
+          // in X and at most .6 of that in Z. Materials 26 and 27 remain within .95 m.
+          const wind=material>10.5&&material<11.5 ? .14*(half[1]+.5) : material>25.5&&material<27.5 ? .95 : 0;
           const r=Math.sqrt(sx*sx+sy*sy+sz*sz)*1.00001+wind+.003+.000002*(1+Math.abs(x)+Math.abs(y)+Math.abs(z));
           if(!Number.isFinite(r+x+y+z)){unbounded=true;break;}
           xmin=Math.min(xmin,x-r);xmax=Math.max(xmax,x+r);ymin=Math.min(ymin,y-r);ymax=Math.max(ymax,y+r);zmin=Math.min(zmin,z-r);zmax=Math.max(zmax,z+r);
@@ -4404,7 +4412,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         const dz=Math.abs(matrix[2]*x+matrix[6]*y+matrix[10]*z+matrix[14])-1;
         if(dx<=0&&dy<=0&&dz<=0)return false;
         const material=rows[at+3],flags=rows[at+11];
-        if((flags&24)||(material>10.5&&material<12.5)||(material>26.5&&material<27.5))return false;
+        if((flags&24)||(material>10.5&&material<12.5)||(material>25.5&&material<27.5))return false;
         if(!bounds)bounds=rigidShapes.halfExtents(name);
         if(!bounds)return false;
         // The L1 radius encloses the scaled mesh under every rotation. Expand for float32

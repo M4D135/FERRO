@@ -359,9 +359,40 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
     const sans=empreintes(SOURCE,creation,undefined,modules),avec=empreintes(SOURCE,creation,NOUVEAUX,modules);
     // Restore just the intentional GLSL edit before enforcing the older whole-program oracle for every host.
     const gardienGrain='    if(detail<=0.)return .5;\n';
+    const vent0352=`    }else if(iPosition.w>25.5&&iPosition.w<27.5){
+      // Hierarchical tree wind: fibrousBark (26) and botanicalFoliage (27) share trunk
+      // sway and radial branch oscillation in colour and shadow passes; leaves add flutter.
+      float root=clamp(aPosition.y+.5,0.,1.),reach=clamp(length(aPosition.xz)*2.,0.,1.);
+      vec2 phasePosition=windResponsive?windPosition.xz:anchor.xz;
+      float windAmp=clamp(uWindTime.x,0.,2.)*uWindStrength;
+      float phase=uWindTime.y*.85+phasePosition.x*.37+phasePosition.y*.21;
+      float trunk=root*root*windAmp*.062*clamp(abs(iScale.y),.25,4.);
+      float branchPhase=uWindTime.y*1.95+dot(aPosition.xz,vec2(3.7,-2.9))+phasePosition.x*1.31+phasePosition.y*.89+root*2.1;
+      float branch=root*reach*(.35+.65*reach)*windAmp*.038*clamp(min(abs(iScale.x),abs(iScale.y)),.25,3.5);
+      vWorld.x+=sin(phase)*trunk+sin(branchPhase)*branch*.82;
+      vWorld.z+=cos(phase*.73)*trunk*.65-cos(branchPhase*.83)*branch*.58;
+      vWorld.y+=sin(branchPhase*1.15+.6)*branch*.30;
+      if(iPosition.w>26.5){
+        float flutter=sin(uWindTime.y*5.2+anchor.x*1.9+anchor.z*.43+dot(aPosition,vec3(9.1,6.4,-7.7)))
+          *root*(.25+.75*reach)*windAmp*.013*min(abs(iScale.y),2.2);
+        vWorld.x+=flutter;vWorld.z-=flutter*.6;vWorld.y+=flutter*.25;
+      }
+    }`;
+    const vent0351=`    }else if(iPosition.w>26.5&&iPosition.w<27.5){
+      // The same vertex program drives colour and shadow depth. Roots stay fixed,
+      // broad gusts move the stem and a smaller phase moves its free tip.
+      float root=clamp(aPosition.y+.5,0.,1.);
+      vec2 phasePosition=windResponsive?windPosition.xz:anchor.xz;
+      float phase=uWindTime.y*.85+phasePosition.x*.37+phasePosition.y*.21;
+      float bend=root*root*uWindTime.x*.075*clamp(abs(iScale.y),.25,4.);
+      float tip=sin(uWindTime.y*2.1+anchor.x*1.9+anchor.z*.43+root*4.5)
+        *root*root*root*uWindTime.x*.015*min(abs(iScale.y),2.);
+      vWorld.x+=sin(phase)*bend+tip;vWorld.z+=cos(phase*.73)*bend*.65-tip*.4;
+    }`;
     const compiles=sans.f.shaders.map(h=>h.code);
     assert.equal(compiles.filter(code=>code.includes(gardienGrain)).length,1,nom+' : seul le matériau WebGL2 écarte le grain filtré');
-    const sources=compiles.map(code=>code.replace(gardienGrain,''));
+    assert.equal(compiles.filter(code=>code.includes(vent0352)).length,2,nom+' : seuls les programmes de sommets monde et ombre portent le vent 0.3.52');
+    const sources=compiles.map(code=>code.replace(gardienGrain,'').replace(vent0352,vent0351));
     assert.equal(sources.filter(s=>blocHorizons0349.test(s)).length,1,nom+' : seul le ciel porte les nouveaux seuils');
     assert.equal(sha(sources.map(s=>s.replace(blocHorizons0349,HORIZONS_0348)).join('\n/* --- */\n')),SHADERS_FX_0337[nom],nom+' : tous les autres octets des programmes historiques');
     assert.equal(sha(sources.join('\n/* --- */\n')),SHADERS_CIEL_0349[nom],nom+' : empreinte des programmes compilés avec le ciel 0.3.49');
