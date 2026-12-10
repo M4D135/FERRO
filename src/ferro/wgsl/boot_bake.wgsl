@@ -6,6 +6,7 @@
 //   motif_base     16 motifs-mères 128 × 128, niveau 0          groupe 16 × 16 × 1, répartition (8, 8, 16)
 //   material_base  deux couches PBR de FMaterials, ferro-pbr-1  groupe 16 × 16 × 1, répartition (16, 16, 2)
 //   brdf_lut       LUT de BRDF 64 × 64 (split-sum)              groupe 8 × 8 × 4, répartition (8, 8, 1)
+//   ground_base    bibliothèque de sols 512 × 512, six couches     groupe 16 × 16 × 1, répartition (32, 32, 6)
 //   mip_average    un niveau de mip, moyenne 2 × 2              groupe 8 × 8 × 1, répartition (⌈s/8⌉, ⌈s/8⌉, couches)
 //   mip_srgb       même chose pour une couleur sRGB, moyennée en linéaire
 // motif_base et material_base évaluent une fois chaque texel d'une tuile partagée de 18 × 18 (16 × 16 et un texel de
@@ -563,4 +564,241 @@ fn brdf_lut(@builtin(global_invocation_id) id : vec3u, @builtin(local_invocation
     let s = lutPartial[index] + lutPartial[index + 64u] + lutPartial[index + 128u] + lutPartial[index + 192u];
     textureStore(brdfTarget, id.xy, vec4f(s / f32(LUT_SAMPLES), 1.));
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// FERRO 0.3.53 : bibliothèque de sols (ground_base). Six matières naturelles cuites une fois, 512 × 512, périodiques de
+// période 1 comme les motifs-mères : 0 sable (rides éoliennes dissymétriques, grains sombres et coquilles), 1 terre
+// sèche (mottes, fentes de retrait, cailloux et graviers), 2 roche (blocs à facettes, fractures, strates, oxydes,
+// coulures, lichens), 3 prairie rase (brins orientés, trèfle, terre nue), 4 gravier (galets jointifs de cinq roches),
+// 5 neige (sastrugi). groundAlbedoT : couleur sRGB, hauteur en alpha. groundDetailT : normale xy codée, rugosité,
+// occlusion. La normale vient des hauteurs voisines de la tuile partagée de 18 × 18, comme motif_base.
+// Groupe 16 × 16 × 1, répartition (32, 32, 6).
+const GROUND_SIZE = 512u;
+@group(0) @binding(7) var groundAlbedoT : texture_storage_2d_array<rgba8unorm, write>;
+@group(0) @binding(8) var groundDetailT : texture_storage_2d_array<rgba8unorm, write>;
+
+struct Ground {
+  col : vec3f,
+  h : f32,
+  rough : f32,
+  ao : f32,
+};
+
+// Aléa d'un texel du niveau 0, indices repliés : grain fin et périodique.
+fn texelRnd(uv : vec2f, seed : u32) -> f32 {
+  let i = vec2i(floor(uv * f32(GROUND_SIZE)));
+  return rnd(wrapi(i.x, i32(GROUND_SIZE)), wrapi(i.y, i32(GROUND_SIZE)), seed);
+}
+
+fn gSand(uv : vec2f) -> Ground {
+  let warp = vec2f(fbm(uv, 3, 4, 701u), fbm(uv, 3, 4, 702u)) - .5;
+  let field = fbm(uv, 2, 3, 703u);
+  let s1 = fract(dot(uv, vec2f(14., 5.)) + warp.x * 1.6 + warp.y * .7);
+  let s2 = fract(dot(uv, vec2f(-9., 29.)) + warp.y * 2.3);
+  // Longue pente au vent, front raide sous le vent.
+  let r1 = smoothstep(0., 1., select(1. - (s1 - .72) / .28, s1 / .72, s1 < .72));
+  let r2 = sin(3.14159265 * s2);
+  let amp = smoothstep(.30, .68, field);
+  let grain = texelRnd(uv, 704u);
+  let fine = vnoise(uv * 128., vec2i(128, 128), 705u);
+  var g : Ground;
+  g.h = clamp(.18 + .50 * amp * r1 + .10 * r2 * (1. - amp) + .14 * fbm(uv, 8, 4, 706u) + .06 * (fine - .5) + .03 * (grain - .5), 0., 1.);
+  var c = mix(vec3f(.70, .60, .44), vec3f(.84, .75, .58), fbm(uv, 4, 4, 707u));
+  c *= mix(.90, 1.04, r1 * amp + (1. - amp) * .6);
+  c *= .93 + .14 * fine;
+  c = mix(c, vec3f(.30, .27, .24), step(.955, grain) * .7);
+  c = mix(c, vec3f(.96, .94, .90), step(.985, texelRnd(uv, 708u)) * .6);
+  g.col = c;
+  g.rough = .92 + .06 * grain;
+  g.ao = .80 + .20 * smoothstep(.15, .75, g.h);
+  return g;
+}
+
+fn gEarth(uv : vec2f) -> Ground {
+  let w = vec2f(fbm(uv, 4, 3, 711u), fbm(uv, 4, 3, 712u)) - .5;
+  let clod = fbm(uv + w * .10, 8, 5, 713u);
+  let dry = smoothstep(.42, .66, fbm(uv, 2, 3, 714u));
+  let cell = voronoi(uv + w * .04, 11, 715u);
+  let crack = (1. - smoothstep(.015, .075, cell.f2 - cell.f1)) * dry;
+  let p = voronoi(uv, 36, 716u);
+  let pebble = step(.70, rnd(p.id.x, p.id.y, 717u)) * sqrt(max(0., 1. - pow(p.f1 / (.22 + .22 * rnd(p.id.x, p.id.y, 718u)), 2.)));
+  let q = voronoi(uv, 90, 719u);
+  let gravel = step(.62, rnd(q.id.x, q.id.y, 720u)) * sqrt(max(0., 1. - pow(q.f1 / .30, 2.)));
+  let grain = texelRnd(uv, 721u);
+  let fine = vnoise(uv * 160., vec2i(160, 160), 722u);
+  var g : Ground;
+  g.h = clamp(.30 + .38 * clod + .26 * pebble + .12 * gravel - .30 * crack + .05 * (fine - .5), 0., 1.);
+  var c = mix(vec3f(.33, .25, .18), vec3f(.50, .40, .30), clod * .7 + dry * .3);
+  c *= mix(.80, 1.06, fbm(uv, 3, 4, 723u));
+  c *= .92 + .16 * fine;
+  c = mix(c, c * .55, crack);
+  let pc = mix(mix(vec3f(.58, .55, .50), vec3f(.66, .58, .47), rnd(p.id.x, p.id.y, 724u)), vec3f(.40, .38, .36), step(.8, rnd(p.id.x, p.id.y, 725u)));
+  c = mix(c, pc * (.85 + .3 * fine), smoothstep(0., .25, pebble));
+  c = mix(c, mix(vec3f(.52, .47, .40), vec3f(.38, .34, .30), rnd(q.id.x, q.id.y, 726u)), smoothstep(0., .3, gravel) * .8);
+  c = mix(c, vec3f(.15, .11, .08), step(.975, grain) * .8);
+  g.col = c;
+  g.rough = mix(.95, .80, smoothstep(0., .3, pebble)) + .03 * (grain - .5);
+  g.ao = clamp(1. - .55 * crack - .20 * (1. - smoothstep(0., .4, g.h)), 0., 1.);
+  return g;
+}
+
+fn gRock(uv : vec2f) -> Ground {
+  let w = vec2f(fbm(uv, 3, 4, 731u), fbm(uv, 3, 4, 732u)) - .5;
+  let big = voronoi(uv + w * .12, 5, 733u);
+  let small = voronoi(uv + w * .05, 14, 734u);
+  // Chaque bloc porte sa facette inclinée : la roche casse en plans, pas en bosses molles.
+  let facet = dot(big.offset, vec2f(rnd(big.id.x, big.id.y, 735u), rnd(big.id.x, big.id.y, 736u)) - .5) * .9 + .5;
+  let facet2 = dot(small.offset, vec2f(rnd(small.id.x, small.id.y, 737u), rnd(small.id.x, small.id.y, 738u)) - .5) * .6;
+  let fracture = 1. - smoothstep(0., .07, big.f2 - big.f1);
+  let fissure = (1. - smoothstep(0., .05, small.f2 - small.f1)) * .6;
+  let strata = fract(uv.y * 9. + uv.x + w.x * .8);
+  let ledge = smoothstep(0., .10, strata) * .15 + strata * .10;
+  let weather = fbm(uv, 16, 5, 739u);
+  let fine = vnoise(uv * 256., vec2i(256, 256), 740u);
+  var g : Ground;
+  g.h = clamp(.25 + .32 * facet + .16 * facet2 + ledge + .20 * (weather - .5) + .05 * (fine - .5) - .42 * fracture - .22 * fissure, 0., 1.);
+  var c = mix(vec3f(.40, .39, .37), vec3f(.58, .56, .52), fbm(uv, 3, 4, 741u));
+  c = mix(c, vec3f(.56, .45, .35), smoothstep(.58, .80, fbm(uv, 2, 3, 742u)) * .55);
+  c *= .88 + .24 * weather;
+  c *= .94 + .12 * fine;
+  // Coulures sombres le long de v : verticales sur les parois projetées de côté.
+  c *= 1. - .22 * smoothstep(.55, .85, vnoise(vec2f(uv.x * 48., uv.y * 3.), vec2i(48, 3), 743u));
+  let lichen = smoothstep(.60, .74, fbm(uv, 10, 4, 744u));
+  c = mix(c, vec3f(.62, .64, .46) * (.85 + .3 * fine), lichen * .70);
+  c = mix(c, vec3f(.14, .14, .13), smoothstep(.78, .90, fbm(uv, 24, 3, 745u)) * .7);
+  c *= 1. - .45 * fracture - .2 * fissure;
+  g.col = c;
+  g.rough = .80 + .14 * weather - .06 * lichen;
+  g.ao = clamp(1. - .65 * fracture - .30 * fissure, 0., 1.);
+  return g;
+}
+
+// Un brin court par cellule de Voronoï, orienté au hasard et coupé à sa cellule : (hauteur, teinte, présence).
+fn bladeLayer(uv : vec2f, n : i32, seed : u32) -> vec3f {
+  let c = voronoi(uv, n, seed);
+  let a = rnd(c.id.x, c.id.y, seed + 1u) * TAU;
+  let d = vec2f(cos(a), sin(a));
+  let along = dot(c.offset, d);
+  let across = dot(c.offset, vec2f(-d.y, d.x));
+  let len = .55 + .35 * rnd(c.id.x, c.id.y, seed + 2u);
+  let blade = (1. - smoothstep(.05, .16, abs(across))) * (1. - smoothstep(len * .6, len, abs(along)));
+  return vec3f(blade * (.55 + .45 * (1. - abs(along) / len)), rnd(c.id.x, c.id.y, seed + 3u), blade);
+}
+
+fn gMeadow(uv : vec2f) -> Ground {
+  let cover = smoothstep(.28, .62, fbm(uv, 3, 4, 751u));
+  let b1 = bladeLayer(uv, 54, 752u);
+  let b2 = bladeLayer(uv + .37, 83, 756u);
+  let b3 = bladeLayer(uv + .71, 121, 760u);
+  let clover = voronoi(uv, 26, 764u);
+  let leaf = step(.55, rnd(clover.id.x, clover.id.y, 765u)) * (1. - smoothstep(.22, .34, clover.f1)) * cover;
+  let dirt = fbm(uv, 12, 4, 766u);
+  let fine = vnoise(uv * 200., vec2i(200, 200), 767u);
+  let h2 = b2.x * .85;
+  let h3 = b3.x * .7;
+  let hb = max(b1.x, max(h2, h3)) * cover;
+  let hue = select(select(b2.y, b3.y, h3 > h2), b1.y, b1.x >= max(h2, h3));
+  var g : Ground;
+  g.h = clamp(.22 + .18 * dirt + .55 * hb + .20 * leaf, 0., 1.);
+  let soil = mix(vec3f(.26, .21, .15), vec3f(.38, .31, .22), dirt) * (.9 + .2 * fine);
+  let blade = mix(mix(vec3f(.23, .33, .10), vec3f(.36, .45, .16), hue), vec3f(.56, .52, .30), smoothstep(.72, .95, hue) * .8);
+  var c = mix(soil, blade * (.8 + .4 * hb), smoothstep(.02, .25, hb));
+  c = mix(c, vec3f(.20, .32, .11) * (.9 + .2 * fine), leaf * .8);
+  g.col = c;
+  g.rough = .93 - .05 * leaf;
+  g.ao = clamp(.55 + .45 * smoothstep(.15, .75, g.h), 0., 1.);
+  return g;
+}
+
+fn gGravel(uv : vec2f) -> Ground {
+  let a = voronoi(uv, 34, 771u);
+  let b = voronoi(uv + .5, 71, 772u);
+  let ea = clamp((a.f2 - a.f1) / .55, 0., 1.);
+  let eb = clamp((b.f2 - b.f1) / .55, 0., 1.);
+  let ra = rnd(a.id.x, a.id.y, 773u);
+  let rb = rnd(b.id.x, b.id.y, 774u);
+  let domeA = sqrt(1. - (1. - ea) * (1. - ea)) * (.70 + .30 * ra);
+  let domeB = sqrt(1. - (1. - eb) * (1. - eb)) * (.45 + .25 * rb) * step(.35, rnd(b.id.x, b.id.y, 775u));
+  let top = domeA >= domeB;
+  let dome = max(domeA, domeB);
+  let fine = vnoise(uv * 256., vec2i(256, 256), 776u);
+  let pick = select(rb, ra, top);
+  let shade = select(rnd(b.id.x, b.id.y, 777u), rnd(a.id.x, a.id.y, 778u), top);
+  var pc = vec3f(.62, .60, .56);
+  if (pick < .30) { pc = vec3f(.72, .70, .65); }
+  else if (pick < .50) { pc = vec3f(.52, .51, .50); }
+  else if (pick < .68) { pc = vec3f(.66, .56, .42); }
+  else if (pick < .82) { pc = vec3f(.33, .32, .31); }
+  else if (pick < .92) { pc = vec3f(.58, .44, .35); }
+  pc *= (.86 + .28 * shade) * (.90 + .20 * fine);
+  let gap = 1. - smoothstep(.02, .22, dome);
+  var g : Ground;
+  g.h = clamp(dome * .85 + .06 * (fine - .5), 0., 1.);
+  g.col = mix(pc, vec3f(.16, .14, .12), gap);
+  g.rough = mix(.72, .90, shade) + gap * .08;
+  g.ao = mix(.30, 1., smoothstep(0., .5, dome));
+  return g;
+}
+
+fn gSnow(uv : vec2f) -> Ground {
+  let w = vec2f(fbm(uv, 2, 4, 781u), fbm(uv, 2, 4, 782u)) - .5;
+  let ridge = 1. - abs(2. * fbm(uv + w * .25, 4, 5, 783u) - 1.);
+  let dunes = fbm(uv + w * .15, 3, 4, 784u);
+  let fine = vnoise(uv * 128., vec2i(128, 128), 785u);
+  var g : Ground;
+  g.h = clamp(.15 + .45 * ridge * ridge + .30 * dunes + .04 * (fine - .5), 0., 1.);
+  g.col = mix(vec3f(.80, .85, .93), vec3f(.95, .96, .98), smoothstep(.25, .8, g.h)) * (.97 + .05 * texelRnd(uv, 786u));
+  g.rough = .62 + .22 * fine;
+  g.ao = .88 + .12 * smoothstep(.2, .8, g.h);
+  return g;
+}
+
+fn groundTexel(layer : u32, uv : vec2f) -> Ground {
+  switch layer {
+    case 0u: { return gSand(uv); }
+    case 1u: { return gEarth(uv); }
+    case 2u: { return gRock(uv); }
+    case 3u: { return gMeadow(uv); }
+    case 4u: { return gGravel(uv); }
+    default: { return gSnow(uv); }
+  }
+}
+
+// Relief de chaque couche en pente par texel : hauteur réelle de la matière sur la taille d'un texel de sa tuile.
+fn groundGain(layer : u32) -> f32 {
+  switch layer {
+    case 0u: { return 4.; }
+    case 1u: { return 6.; }
+    case 2u: { return 14.; }
+    case 3u: { return 7.; }
+    case 4u: { return 9.; }
+    default: { return 5.; }
+  }
+}
+
+var<workgroup> groundTile : array<vec4f, 324>;
+var<workgroup> groundAux : array<vec2f, 324>;
+
+@compute @workgroup_size(16, 16, 1)
+fn ground_base(@builtin(workgroup_id) group : vec3u, @builtin(local_invocation_id) local : vec3u,
+               @builtin(local_invocation_index) index : u32) {
+  let texel = 1. / f32(GROUND_SIZE);
+  let origin = vec2i(group.xy * TILE) - 1;
+  for (var round = 0u; round < 2u; round++) {
+    let k = index + round * TILE * TILE;
+    if (k < APRON * APRON) {
+      let g = groundTexel(group.z, (vec2f(origin + vec2i(i32(k % APRON), i32(k / APRON))) + .5) * texel);
+      groundTile[k] = vec4f(clamp(g.col, vec3f(0.), vec3f(1.)), clamp(g.h, 0., 1.));
+      groundAux[k] = vec2f(clamp(g.rough, 0., 1.), clamp(g.ao, 0., 1.));
+    }
+  }
+  workgroupBarrier();
+  let at = (local.y + 1u) * APRON + local.x + 1u;
+  let c = groundTile[at];
+  let slope = vec2f(groundTile[at + 1u].w - groundTile[at - 1u].w, groundTile[at + APRON].w - groundTile[at - APRON].w) * .5 * groundGain(group.z);
+  let n = normalize(vec3f(-slope, 1.));
+  let id = group.xy * TILE + local.xy;
+  textureStore(groundAlbedoT, id, group.z, c);
+  textureStore(groundDetailT, id, group.z, vec4f(n.xy * .5 + .5, groundAux[at].x, groundAux[at].y));
 }

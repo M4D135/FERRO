@@ -21,14 +21,15 @@ const CLEAR_LINEAR=Object.freeze([...[.035,.06,.073].map(d=>{const x=Math.pow(d,
 // - pour une banque de FMaterials (recette ferro-pbr-1), ses deux couches PBR 256×256 et leurs 9 niveaux.
 // Les octets de ces couches égalent ceux des canvas de materials.js à un pas près.
 const PBR_RECIPE='ferro-pbr-1',SLOPE_GAIN=4;
-const BAKE=Object.freeze({motifs:16,motifSize:128,motifLevels:8,lutSize:64,pbrSize:256,pbrLayers:2,pbrLevels:9});
+const BAKE=Object.freeze({motifs:16,motifSize:128,motifLevels:8,lutSize:64,pbrSize:256,pbrLayers:2,pbrLevels:9,groundSize:512,groundLayers:6,groundLevels:10});
 const bakeBytes=(size,levels,layers,texel)=>{let n=0;for(let m=0;m<levels;m++)n+=Math.max(1,size>>m)**2;return n*layers*texel;};
 async function bootBake(device,{pbr=false,timestamps=false,label='FERRO'}={}){
  const program=G.FRenderWebGPUShaders?.programs?.bootBake;
  if(!program?.compute)throw Error('boot_bake.wgsl absent du manifeste WebGPU');
  if(typeof device.createComputePipelineAsync!=='function')throw Error('compute WebGPU indisponible');
  const module=device.createShaderModule({label:label+' boot_bake',code:program.compute});
- const entries=['motif_base','brdf_lut','mip_average',...(pbr?['material_base','mip_srgb']:[])];
+ // FERRO 0.3.53 : la bibliothèque de sols (ground_base) est toujours cuite ; mip_srgb sert à sa couleur.
+ const entries=['motif_base','brdf_lut','mip_average','ground_base','mip_srgb',...(pbr?['material_base']:[])];
  const pipelines=Object.fromEntries(await Promise.all(entries.map(async entryPoint=>[entryPoint,await device.createComputePipelineAsync({label:label+' '+entryPoint,layout:'auto',compute:{module,entryPoint}})])));
  const made=[],usage=GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.COPY_SRC;
  const make=(name,size,layers,format,levels,viewFormats)=>{const t=device.createTexture({label:label+' '+name,size:{width:size,height:size,depthOrArrayLayers:layers},format,mipLevelCount:levels,usage,...(viewFormats?{viewFormats}:{})});made.push(t);return t;};
@@ -40,6 +41,9 @@ async function bootBake(device,{pbr=false,timestamps=false,label='FERRO'}={}){
   // texture sRGB finale, sans usage de stockage.
   const layers=pbr?[make('PBR diff (cuisson)',BAKE.pbrSize,BAKE.pbrLayers,'rgba8unorm',BAKE.pbrLevels),make('PBR nor_gl',BAKE.pbrSize,BAKE.pbrLayers,'rgba8unorm',BAKE.pbrLevels),make('PBR rough',BAKE.pbrSize,BAKE.pbrLayers,'rgba8unorm',BAKE.pbrLevels)]:null;
   const albedo=pbr?device.createTexture({label:label+' PBR diff',size:{width:BAKE.pbrSize,height:BAKE.pbrSize,depthOrArrayLayers:BAKE.pbrLayers},format:'rgba8unorm-srgb',mipLevelCount:BAKE.pbrLevels,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC}):null;if(albedo)made.push(albedo);
+  // Sols : la couleur est cuite en rgba8unorm puis copiée octet pour octet dans sa texture sRGB, comme diff.
+  const groundBake=make('sols (cuisson)',BAKE.groundSize,BAKE.groundLayers,'rgba8unorm',BAKE.groundLevels),groundDetail=make('sols détail',BAKE.groundSize,BAKE.groundLayers,'rgba8unorm',BAKE.groundLevels);
+  const groundAlbedo=device.createTexture({label:label+' sols couleur',size:{width:BAKE.groundSize,height:BAKE.groundSize,depthOrArrayLayers:BAKE.groundLayers},format:'rgba8unorm-srgb',mipLevelCount:BAKE.groundLevels,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC});made.push(groundAlbedo);
   const level=(t,mip)=>t.createView({dimension:'2d-array',baseMipLevel:mip,mipLevelCount:1}),steps=[];
   // Répartition déduite du groupe de travail de chaque point d'entrée, lu dans le manifeste : (⌈s/x⌉, ⌈s/y⌉, ⌈couches/z⌉).
   const workgroups=Object.fromEntries(program.entryPoints.map(e=>[e.name,e.workgroupSize]));
@@ -50,18 +54,22 @@ async function bootBake(device,{pbr=false,timestamps=false,label='FERRO'}={}){
   const chain=(t,entry,size,levels,count)=>{for(let mip=1;mip<levels;mip++)steps.push([entry,[{binding:4,resource:level(t,mip-1)},{binding:5,resource:level(t,mip)}],groups(entry,Math.max(1,size>>mip),count)]);};
   if(layers){chain(layers[0],'mip_srgb',BAKE.pbrSize,BAKE.pbrLevels,BAKE.pbrLayers);for(const t of layers.slice(1))chain(t,'mip_average',BAKE.pbrSize,BAKE.pbrLevels,BAKE.pbrLayers);}
   chain(motifs,'mip_average',BAKE.motifSize,BAKE.motifLevels,BAKE.motifs);
+  steps.push(['ground_base',[{binding:7,resource:level(groundBake,0)},{binding:8,resource:level(groundDetail,0)}],groups('ground_base',BAKE.groundSize,BAKE.groundLayers)]);
+  chain(groundBake,'mip_srgb',BAKE.groundSize,BAKE.groundLevels,BAKE.groundLayers);chain(groundDetail,'mip_average',BAKE.groundSize,BAKE.groundLevels,BAKE.groundLayers);
   if(timestamps){query=device.createQuerySet({label:label+' boot_bake timestamps',type:'timestamp',count:2});resolve=device.createBuffer({label:label+' boot_bake resolve',size:16,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC});read=device.createBuffer({label:label+' boot_bake readback',size:16,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});}
   const encoder=device.createCommandEncoder({label:label+' boot_bake'});
   const pass=encoder.beginComputePass({label:label+' boot_bake',...(query?{timestampWrites:{querySet:query,beginningOfPassWriteIndex:0,endOfPassWriteIndex:1}}:{})});
   for(const [entry,bindings,[x,y,z]] of steps){pass.setPipeline(pipelines[entry]);pass.setBindGroup(0,device.createBindGroup({label:label+' '+entry,layout:pipelines[entry].getBindGroupLayout(0),entries:bindings}));pass.dispatchWorkgroups(x,y,z);}
   pass.end();
   if(albedo)for(let mip=0;mip<BAKE.pbrLevels;mip++){const s=Math.max(1,BAKE.pbrSize>>mip);encoder.copyTextureToTexture({texture:layers[0],mipLevel:mip},{texture:albedo,mipLevel:mip},[s,s,BAKE.pbrLayers]);}
+  for(let mip=0;mip<BAKE.groundLevels;mip++){const s=Math.max(1,BAKE.groundSize>>mip);encoder.copyTextureToTexture({texture:groundBake,mipLevel:mip},{texture:groundAlbedo,mipLevel:mip},[s,s,BAKE.groundLayers]);}
   if(query){encoder.resolveQuerySet(query,0,2,resolve,0);encoder.copyBufferToBuffer(resolve,0,read,0,16);}
   device.queue.submit([encoder.finish()]);
   // La texture de cuisson de diff n'a servi qu'à cette soumission ; la détruire n'affecte pas le travail déjà soumis.
   if(albedo){layers[0].destroy();made.splice(made.indexOf(layers[0]),1);}
+  groundBake.destroy();made.splice(made.indexOf(groundBake),1);
   const gpuMs=read?read.mapAsync(GPUMapMode.READ).then(()=>{const [begin,end]=new BigUint64Array(read.getMappedRange());read.unmap();release();return end>begin?Number(end-begin)/1e6:null;},()=>{release();return null;}):Promise.resolve(null);
-  return {motifs,lut,pbr:layers&&[albedo,layers[1],layers[2]],textures:made,dispatches:steps.length,entryPoints:entries,gpuMs,bytes:{motifs:bakeBytes(BAKE.motifSize,BAKE.motifLevels,BAKE.motifs,4),lut:bakeBytes(BAKE.lutSize,1,1,8),pbr:layers?3*bakeBytes(BAKE.pbrSize,BAKE.pbrLevels,BAKE.pbrLayers,4):0}};
+  return {motifs,lut,pbr:layers&&[albedo,layers[1],layers[2]],ground:[groundAlbedo,groundDetail],textures:made,dispatches:steps.length,entryPoints:entries,gpuMs,bytes:{motifs:bakeBytes(BAKE.motifSize,BAKE.motifLevels,BAKE.motifs,4),lut:bakeBytes(BAKE.lutSize,1,1,8),pbr:layers?3*bakeBytes(BAKE.pbrSize,BAKE.pbrLevels,BAKE.pbrLayers,4):0,ground:2*bakeBytes(BAKE.groundSize,BAKE.groundLevels,BAKE.groundLayers,4)}};
  }catch(error){for(const t of made)t.destroy();release();throw error;}
 }
 const RESOLVE_DEPTH=`@group(0) @binding(0) var t:texture_depth_multisampled_2d;@vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{let p=vec2f(f32((i<<1u)&2u),f32(i&2u));return vec4f(p*2.-1.,0.,1.);}@fragment fn fs(@builtin(position) p:vec4f)->@builtin(frag_depth) f32{let q=vec2i(p.xy);return min(min(textureLoad(t,q,0),textureLoad(t,q,1)),min(textureLoad(t,q,2),textureLoad(t,q,3)));}`;
@@ -228,7 +236,7 @@ async function create(canvas,options={}){
     const view={binding:t.binding,resource:null};entries.push(view);
     const sampling=t.samplerBinding===undefined?null:{binding:t.samplerBinding,resource:null};
     if(sampling)entries.push(sampling);
-    const fallback=sampling&&sampler(t.samplerType==='comparison'?'comparison':t.samplerType==='non-filtering'||t.sampleType==='depth'?'nearest':t.name.startsWith('uPbr')?'pbr':'linear');
+    const fallback=sampling&&sampler(t.samplerType==='comparison'?'comparison':t.samplerType==='non-filtering'||t.sampleType==='depth'?'nearest':t.name.startsWith('uPbr')||t.name.startsWith('uGround')?'pbr':'linear');
     return {name:t.name,view,sampling,fallback,texture:t.sampleType==='depth'?whiteDepth:white};
    });
    b={data,uniform,write:uniformWriter(data,d.uniforms.fields),entries,textures,group:null};bindings.set(key,b);
@@ -248,6 +256,8 @@ async function create(canvas,options={}){
  // périphériques des essais), la cuisson s'efface et la banque de FMaterials est chargée puis envoyée comme en 0.3.39.
  // Seul draw lit pbr et pbrReady : settleMaterials les remplit à la fin de create.
  const pbr=[];let pbrReady=0;
+ // FERRO 0.3.53 : bibliothèque de sols. Sans cuisson, une vue 2d-array du blanc tient la liaison et uGroundReady reste nul.
+ const ground=[];let groundReady=0;const groundFallback={view:white.texture.createView({dimension:'2d-array'})};
  stats.bootBake={pbr:'none',motifs:0,motifSize:BAKE.motifSize,motifLevels:BAKE.motifLevels,slopeGain:SLOPE_GAIN,lutSize:BAKE.lutSize,dispatches:0,bytes:null,gpuMs:null,error:null};
  async function settleMaterials(){
  const {bake=null,error}=await baking;if(error)stats.bootBake.error=String(error?.message||error).slice(0,200);
@@ -256,6 +266,7 @@ async function create(canvas,options={}){
   Object.assign(stats.bootBake,{motifs:BAKE.motifs,dispatches:bake.dispatches,bytes:bake.bytes});bake.gpuMs.then(ms=>{stats.bootBake.gpuMs=ms;});
   gpu.motifs={texture:bake.motifs,view:bake.motifs.createView({dimension:'2d-array'}),layers:BAKE.motifs,size:BAKE.motifSize,levels:BAKE.motifLevels,format:'rgba8unorm',slopeGain:SLOPE_GAIN};
   gpu.brdfLut={texture:bake.lut,view:bake.lut.createView({dimension:'2d'}),size:BAKE.lutSize,format:'rgba16float'};
+  if(bake.ground){for(const t of bake.ground)ground.push({texture:t,view:t.createView({dimension:'2d-array'}),width:BAKE.groundSize,height:BAKE.groundSize,format:t.format,sampleCount:1,layers:BAKE.groundLayers,mipLevelCount:BAKE.groundLevels});groundReady=1;stats.bootBake.ground='gpu';}
  }
  if(bake?.pbr){
   for(const t of bake.pbr)pbr.push({texture:t,view:t.createView({dimension:'2d-array'}),width:BAKE.pbrSize,height:BAKE.pbrSize,format:t.format,sampleCount:1,layers:BAKE.pbrLayers,mipLevelCount:BAKE.pbrLevels});
@@ -896,9 +907,9 @@ async function create(canvas,options={}){
   if(voile&&!voile.textureView)voile.textureView=voile.texture.createView();
   if(fx.fovea&&fx.fovea[3]>fx.fovea[2]){foveaWorld[0]=fx.fovea[0];foveaWorld[1]=1-fx.fovea[1];foveaWorld[2]=fx.fovea[2];foveaWorld[3]=fx.fovea[3];foveaSsr[0]=fx.fovea[0];foveaSsr[1]=fx.fovea[1];foveaSsr[2]=fx.fovea[2];foveaSsr[3]=fx.fovea[3];}
   else{foveaWorld.fill(0);foveaSsr.fill(0);}
-  const worldTextures={uPbrAlbedo:pbr[0],uPbrNormal:pbr[1],uPbrRough:pbr[2],uShadowMap:stats.shadows?shadowTarget:whiteDepth,uVoile:voile?{view:voile.textureView}:white};
+  const worldTextures={uPbrAlbedo:pbr[0],uPbrNormal:pbr[1],uPbrRough:pbr[2],uGroundAlbedo:ground[0]||groundFallback,uGroundDetail:ground[1]||groundFallback,uShadowMap:stats.shadows?shadowTarget:whiteDepth,uVoile:voile?{view:voile.textureView}:white};
   const diffuseSky=options.skyIrradiance?S.skyIrradiance(weather):null;
-  const worldValues={uSkySH0:diffuseSky?.c0,uSkySH1:diffuseSky?.c1,uSkySH2:diffuseSky?.c2,uOverlayMode:options.overlayLighting==='world'?1:0,uSeaMode:options.sea===false?0:1,uPhoto:fx.photo||0,uFovea:foveaWorld,uSeaOrigin:fx.sea?.origin||[0,0,0,0],uSeaMotion:fx.sea?.motion||[0,0,-1.25,0],uViewProjection:vp,uEye:eye,uForward:forward,uCloudOffset:fx.cloudOffset||weather.cloudOffset,uWindTime:[weather.wind,t],uLocalWindCount:windFrame.count,uLocalWindPosition:windFrame.positions,uLocalWindMotion:windFrame.motions,uSunDirection:environment?.sunDirection||[.4,.8,.3],uSunColor:weather.sunColor,uAmbient:weather.ambient,uFogColor:weather.fog,uEnvironment:[environment?1:0,weather.fogDensity],uNightHour:[environment?.night||0,environment?.hour??14],uSkyTop:weather.skyTop,uSkyBottom:weather.skyBottom,uWeather:weather.values,uLightDirection:lightDirections,uLightCone:lightCones,uLightPosition:lightPositions,uLightColor:lightColors,uLightRange:lightRanges,uLightCount:selected.length,uResolution:[canvas.width,canvas.height],uEffects:[t,fx.flash||0,fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0))],uShadowMatrix:shadowMatrices,uShadowSettings:[stats.shadows&&!sunOnly?shadowLights.length:0,shadowTexel,stats.shadows&&!sunOnly&&fx.torch!==false?1:0,stats.shadows&&environment?(sunOnly?2:1):0],uTorchPosition:fx.torch===false?[0,-1e5,0]:torchPosition,uVoileZone:voile?[voile.origine[0],voile.origine[1],1/Math.max(.001,voile.taille[0]),1/Math.max(.001,voile.taille[1])]:[0,0,0,0],uVoileForce:voile?Math.min(1,voile.force):0,uPbrReady:pbrReady,uVignette:config.vignette};
+  const worldValues={uGroundReady:groundReady,uSkySH0:diffuseSky?.c0,uSkySH1:diffuseSky?.c1,uSkySH2:diffuseSky?.c2,uOverlayMode:options.overlayLighting==='world'?1:0,uSeaMode:options.sea===false?0:1,uPhoto:fx.photo||0,uFovea:foveaWorld,uSeaOrigin:fx.sea?.origin||[0,0,0,0],uSeaMotion:fx.sea?.motion||[0,0,-1.25,0],uViewProjection:vp,uEye:eye,uForward:forward,uCloudOffset:fx.cloudOffset||weather.cloudOffset,uWindTime:[weather.wind,t],uLocalWindCount:windFrame.count,uLocalWindPosition:windFrame.positions,uLocalWindMotion:windFrame.motions,uSunDirection:environment?.sunDirection||[.4,.8,.3],uSunColor:weather.sunColor,uAmbient:weather.ambient,uFogColor:weather.fog,uEnvironment:[environment?1:0,weather.fogDensity],uNightHour:[environment?.night||0,environment?.hour??14],uSkyTop:weather.skyTop,uSkyBottom:weather.skyBottom,uWeather:weather.values,uLightDirection:lightDirections,uLightCone:lightCones,uLightPosition:lightPositions,uLightColor:lightColors,uLightRange:lightRanges,uLightCount:selected.length,uResolution:[canvas.width,canvas.height],uEffects:[t,fx.flash||0,fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0))],uShadowMatrix:shadowMatrices,uShadowSettings:[stats.shadows&&!sunOnly?shadowLights.length:0,shadowTexel,stats.shadows&&!sunOnly&&fx.torch!==false?1:0,stats.shadows&&environment?(sunOnly?2:1):0],uTorchPosition:fx.torch===false?[0,-1e5,0]:torchPosition,uVoileZone:voile?[voile.origine[0],voile.origine[1],1/Math.max(.001,voile.taille[0]),1/Math.max(.001,voile.taille[1])]:[0,0,0,0],uVoileForce:voile?Math.min(1,voile.force):0,uPbrReady:pbrReady,uVignette:config.vignette};
   if(photo)preparePhoto(encoder,dynamic,fx,worldValues,worldTextures);
   const mainUniforms=bind('world','main',worldValues,worldTextures);
   // Only SSR needs the world colour before the cockpit. Otherwise both passes share one attachment.
