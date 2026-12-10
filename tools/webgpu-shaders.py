@@ -144,6 +144,9 @@ def compile_pair(name,pair):
   srcs['fragment']=f
  if name in ('world','worldPhoto','fx'):
   srcs['vertex']='#define CAMERA_RELATIVE_OVERLAY\n'+srcs['vertex']
+ # FERRO 0.3.53 : la bibliothèque de sols n'existe que sous WebGPU ; WebGL2 garde ses appels GL historiques.
+ if name in ('world','worldPhoto'):
+  srcs['fragment']='#define FERRO_GROUND_LIBRARY\n'+srcs['fragment']
   srcs['fragment']+='\nuniform vec3 uDrawOrigin;\n'
  declarations={}
  for src in srcs.values():

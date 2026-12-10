@@ -553,7 +553,9 @@
   uniform vec3 uEye;
   uniform vec4 uWeather;uniform vec2 uCloudOffset;
   uniform highp sampler2DArray uPbrAlbedo;uniform highp sampler2DArray uPbrNormal;uniform highp sampler2DArray uPbrRough;uniform float uPbrReady;
+#ifdef FERRO_GROUND_LIBRARY
   uniform highp sampler2DArray uGroundAlbedo;uniform highp sampler2DArray uGroundDetail;uniform float uGroundReady;
+#endif
   uniform vec3 uLightDirection[12];
   uniform vec2 uLightCone[12];
   uniform vec3 uForward;
@@ -618,6 +620,7 @@ ${SURFACE_NOISE_RESULT}
     float ridge=blade*(1.-along)*max(0.,1.-distanceToBlade/max(width,.001));
     return vec2(blade,ridge);
   }
+#ifdef FERRO_GROUND_LIBRARY
   // FERRO 0.3.53 : bibliothèque de sols cuite au démarrage (boot_bake.wgsl, ground_base) : 0 sable, 1 terre, 2 roche,
   // 3 prairie, 4 gravier, 5 neige. Couleur sRGB et hauteur ; normale, rugosité, occlusion. Deux lectures décalées
   // selon un indice lent, mêlées par la hauteur cuite : la tuile ne se répète plus en damier. Les gradients viennent
@@ -637,6 +640,7 @@ ${SURFACE_NOISE_RESULT}
     float a=ha+(1.-t)*1.15,b=hb+t*1.15,top=max(a,b)-.22;
     float xa=max(a-top,0.),xb=max(b-top,0.);return xb/(xa+xb+1e-4);
   }
+#endif
   vec2 soilBlades(vec2 uv,float pixelSpan){
     float detail=1.-smoothstep(.006,.026,pixelSpan);
     if(detail<=0.)return vec2(.018,0.);
@@ -1157,6 +1161,7 @@ ${SURFACE_NOISE_RESULT}
     }
     // FERRO 0.3.53 : sols naturels du terrain lus dans la bibliothèque cuite, avec relief, rugosité et occlusion. La
     // teinte de l'hôte (biome, saison) choisit les deux couches plates et colore ; la pente amène éboulis et roche.
+#ifdef FERRO_GROUND_LIBRARY
     vec3 dwx=dFdx(vWorld),dwy=dFdy(vWorld);
     bool groundLibrary=uGroundReady>.5&&smoothTerrainTint&&(lightSoil||recipe>4.5&&recipe<5.5||recipe>2.5&&recipe<3.5);
     if(groundLibrary){
@@ -1230,6 +1235,9 @@ ${SURFACE_NOISE_RESULT}
       cavity=mix(1.,gD.w,.85);soilSnow=wSnow;
       n=normalize(geometricNormal+gPert*1.1);
     }
+#else
+    bool groundLibrary=false;
+#endif
     if(m>2.5&&m<3.5)pbrWeight=1.;
     if(m>13.5&&m<14.5&&!roadGrain&&!roadPaint){pbrWeight=1.;pbrLayer=0.;}
     if(recipe<.5&&uPbrReady>.5&&pbrWeight>0.){
@@ -3750,7 +3758,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         [ssrProgram,program,depthProgram,postProgram,skyProgram,fxProgram]=linked;
       }catch(error){fskyProgram=null;throw error;}
       ssrUniforms={};for(const name of ['uColor','uDepth','uReceiverTiles','uReceiverMask','uProjection','uPixel','uFovea'])ssrUniforms[name]=gl.getUniformLocation(ssrProgram,name);
-      uniforms={};for(const name of ['uViewProjection','uWindTime','uWindStrength','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion','uSeaOrigin','uSeaMotion','uEye','uForward','uLightPosition','uLightColor','uLightRange','uLightDirection','uLightCone','uWeather','uCloudOffset','uPbrAlbedo','uPbrNormal','uPbrRough','uPbrReady','uGroundAlbedo','uGroundDetail','uGroundReady','uLightCount','uResolution','uEffects','uShadowMap','uShadowMatrix','uShadowSettings','uTorchPosition','uSunDirection','uSunColor','uAmbient','uSkySH0','uSkySH1','uSkySH2','uFogColor','uSkyTop','uSkyBottom','uEnvironment','uNightHour','uPhoto','uFovea','uOverlayMode','uSeaMode','uSceneProbe','uProbeReady','uProbeOrigin']) uniforms[name]=gl.getUniformLocation(program,name);
+      uniforms={};for(const name of ['uViewProjection','uWindTime','uWindStrength','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion','uSeaOrigin','uSeaMotion','uEye','uForward','uLightPosition','uLightColor','uLightRange','uLightDirection','uLightCone','uWeather','uCloudOffset','uPbrAlbedo','uPbrNormal','uPbrRough','uPbrReady','uLightCount','uResolution','uEffects','uShadowMap','uShadowMatrix','uShadowSettings','uTorchPosition','uSunDirection','uSunColor','uAmbient','uSkySH0','uSkySH1','uSkySH2','uFogColor','uSkyTop','uSkyBottom','uEnvironment','uNightHour','uPhoto','uFovea','uOverlayMode','uSeaMode','uSceneProbe','uProbeReady','uProbeOrigin']) uniforms[name]=gl.getUniformLocation(program,name);
       postUniforms={};for(const name of ['uScene','uBloom','uReflection','uReflections','uTexel','uPass'])postUniforms[name]=gl.getUniformLocation(postProgram,name);
       skyUniforms={};for(const name of ['uSkyRight','uSkyUp','uSkyForward','uSkyTop','uSkyBottom','uSkyFog','uSunDirection','uSunColor','uSkyFov','uSkyMotion','uWeather','uCloudOffset','uSkyNight'])skyUniforms[name]=gl.getUniformLocation(skyProgram,name);
       fxUniforms={};for(const name of ['uViewProjection','uWindTime','uEye','uAmbient','uSkyTop','uSkyBottom','uFogColor','uEnvironment','uTime'])fxUniforms[name]=gl.getUniformLocation(fxProgram,name);
@@ -3787,7 +3795,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
         const aniso=gl.getExtension('EXT_texture_filter_anisotropic');if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-      }gl.useProgram(program);gl.uniform1i(uniforms.uPbrAlbedo,5);gl.uniform1i(uniforms.uPbrNormal,6);gl.uniform1i(uniforms.uPbrRough,7);gl.uniform1i(uniforms.uGroundAlbedo,5);gl.uniform1i(uniforms.uGroundDetail,6);gl.uniform1f(uniforms.uGroundReady,0);gl.uniform1f(uniforms.uPbrReady,layers.length?1:0);stats.pbrLayers=layers.length;
+      }gl.useProgram(program);gl.uniform1i(uniforms.uPbrAlbedo,5);gl.uniform1i(uniforms.uPbrNormal,6);gl.uniform1i(uniforms.uPbrRough,7);gl.uniform1f(uniforms.uPbrReady,layers.length?1:0);stats.pbrLayers=layers.length;
       // PDR (voile) : ses uniformes. L'échantillonneur reste sur l'unité 4, que rien d'autre n'emploie (texture blanche,
       // force nulle) : tant qu'aucun voile n'est passé à draw, le moteur n'ajoute aucune commande par image.
       for(const name of ['uVoile','uVoileZone','uVoileForce'])uniforms[name]=gl.getUniformLocation(program,name);
