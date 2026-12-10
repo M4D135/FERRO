@@ -9,9 +9,10 @@ import vm from 'node:vm';
 
 const source=file=>readFileSync(new URL('../../src/ferro/'+file,import.meta.url),'utf8');
 const clone=value=>JSON.parse(JSON.stringify(value));
-const ENTRIES=['motif_base','material_base','mip_average','mip_srgb','brdf_lut'];
+const ENTRIES=['motif_base','material_base','mip_average','mip_srgb','brdf_lut','ground_base'];
 // Groupes de travail : tuiles partagées de 16 × 16 pour les deux cuissons à pentes, quatre fils par texel pour la LUT.
-const WORKGROUPS={motif_base:[16,16,1],material_base:[16,16,1],mip_average:[8,8,1],mip_srgb:[8,8,1],brdf_lut:[8,8,4]};
+// 0.3.53 : ground_base (bibliothèque de sols 512 × 512, six couches) partage la tuile 16 × 16 × 1, répartition (32,32,6).
+const WORKGROUPS={motif_base:[16,16,1],material_base:[16,16,1],mip_average:[8,8,1],mip_srgb:[8,8,1],brdf_lut:[8,8,4],ground_base:[16,16,1]};
 
 // Canvas 2D minimal pour FMaterials.load() : seules les images d'origine passent par là.
 function fakeDocument(log){
@@ -87,7 +88,7 @@ test('the bootBake manifest entry is the Naga-validated native compute source',(
   // Convention des motifs figée dans l'en-tête et dans la constante de pente exportée.
   assert.match(code,/G = 0,5 \+ 0,5·clamp\(4·sx, -1, 1\)/);assert.match(code,/const SLOPE_GAIN = 4\.;/);
   vm.runInContext(source('renderer.js'),context);vm.runInContext(source('webgpu-renderer.js'),context);
-  assert.deepEqual(clone(context.FRenderWebGPU.bake),{motifs:16,motifSize:128,motifLevels:8,lutSize:64,pbrSize:256,pbrLayers:2,pbrLevels:9});
+  assert.deepEqual(clone(context.FRenderWebGPU.bake),{motifs:16,motifSize:128,motifLevels:8,lutSize:64,pbrSize:256,pbrLayers:2,pbrLevels:9,groundSize:512,groundLayers:6,groundLevels:10});
   assert.equal(context.FRenderWebGPU.pbrRecipe,'ferro-pbr-1');
 });
 
@@ -102,7 +103,7 @@ test('a FMaterials bank is baked on the GPU in one compute pass, without any can
   assert(f.pipelines.every(p=>p.layout==='auto'&&p.compute.module.code===f.programs.bootBake.compute));
   assert.equal(f.computePasses.length,1);const [pass]=f.computePasses;
   assert.equal(pass.label,'FERRO boot_bake');assert.deepEqual(clone({...pass.timestampWrites,querySet:undefined}),{beginningOfPassWriteIndex:0,endOfPassWriteIndex:1});
-  const expected=[['material_base',16,16,2],['motif_base',8,8,16],['brdf_lut',8,8,1],...chain('mip_srgb',256,9,2),...chain('mip_average',256,9,2),...chain('mip_average',256,9,2),...chain('mip_average',128,8,16)];
+  const expected=[['material_base',16,16,2],['motif_base',8,8,16],['brdf_lut',8,8,1],...chain('mip_srgb',256,9,2),...chain('mip_average',256,9,2),...chain('mip_average',256,9,2),...chain('mip_average',128,8,16),['ground_base',32,32,6],...chain('mip_srgb',512,10,6),...chain('mip_average',512,10,6)];
   assert.deepEqual(pass.dispatches.map(d=>[d.entry,...d.size]),expected);
   // Liaisons : mip 0 écrit par les cuissons, puis chaque niveau lit le seul niveau précédent et écrit le sien.
   const motifs=byLabel(f,'FERRO motifs-mères'),lut=byLabel(f,'FERRO LUT BRDF'),diff=byLabel(f,'FERRO PBR diff (cuisson)'),normal=byLabel(f,'FERRO PBR nor_gl'),rough=byLabel(f,'FERRO PBR rough');
@@ -111,8 +112,17 @@ test('a FMaterials bank is baked on the GPU in one compute pass, without any can
   const material=views(pass.dispatches[0]);assert.deepEqual([1,2,3].map(b=>material[b].texture),[diff,normal,rough]);
   for(const v of Object.values(material))assert.deepEqual([v.dimension,v.baseMipLevel,v.mipLevelCount,v.format],['2d-array',0,1,undefined]);
   assert.equal(views(pass.dispatches[1])[0].texture,motifs);assert.equal(views(pass.dispatches[2])[6].texture,lut);assert.equal(views(pass.dispatches[2])[6].dimension,'2d');
-  const mips=pass.dispatches.slice(3),targets=[...Array(8).fill(diff),...Array(8).fill(normal),...Array(8).fill(rough),...Array(7).fill(motifs)];
+  // Liaisons : les 31 mips historiques (diff, normal, rough, motifs), puis les 18 mips de sols (0.3.53 :
+  // neuf niveaux srgb pour la couleur cuite, neuf niveaux average pour le détail — la vérification des mips
+  // reste limitée aux anciennes cibles, plus une pour les sols).
+  const mips=pass.dispatches.slice(3,34),targets=[...Array(8).fill(diff),...Array(8).fill(normal),...Array(8).fill(rough),...Array(7).fill(motifs)];
   mips.forEach((d,i)=>{const v=views(d),level=i<24?i%8+1:i-23;assert.equal(v[4].texture,targets[i]);assert.equal(v[5].texture,targets[i]);
+    assert.deepEqual([v[4].baseMipLevel,v[4].mipLevelCount,v[5].baseMipLevel,v[5].mipLevelCount,v[5].dimension],[level-1,1,level,1,'2d-array']);});
+  const solsBake=byLabel(f,'FERRO sols (cuisson)'),solsDetail=byLabel(f,'FERRO sols détail');
+  assert.ok(solsBake&&solsDetail,'les deux cuissons de sols existent');
+  assert.equal(pass.dispatches[34].entry,'ground_base','ground_base précède ses chaînes de mips');
+  const solsMips=pass.dispatches.slice(35);assert.equal(solsMips.length,18,'neuf mips srgb + neuf mips average pour les sols');
+  solsMips.forEach((d,i)=>{const v=views(d),level=i%9+1;assert.equal(v[4].texture,i<9?solsBake:solsDetail);assert.equal(v[5].texture,i<9?solsBake:solsDetail);
     assert.deepEqual([v[4].baseMipLevel,v[4].mipLevelCount,v[5].baseMipLevel,v[5].mipLevelCount,v[5].dimension],[level-1,1,level,1,'2d-array']);});
   // Textures : stockage + échantillonnage ; diff est cuit en rgba8unorm, puis copié niveau par niveau dans une texture
   // rgba8unorm-srgb sans usage de stockage (Chrome refuse une vue sRGB d'une texture de stockage), après la passe et
@@ -124,33 +134,37 @@ test('a FMaterials bank is baked on the GPU in one compute pass, without any can
   assert.deepEqual(shape(albedoTexture),[256,256,2,'rgba8unorm-srgb',9,usage.TEXTURE_BINDING|usage.COPY_DST|usage.COPY_SRC,undefined]);
   assert(!f.textures.some(t=>/procedural PBR/.test(t.label)),'no image-path PBR texture');
   assert.deepEqual(f.copies.map(c=>[c.source.texture,c.source.mipLevel,c.destination.texture,c.destination.mipLevel,...c.size]),
-    Array.from({length:9},(_,mip)=>[diff,mip,albedoTexture,mip,256>>mip,256>>mip,2]));
+    Array.from({length:9},(_,mip)=>[diff,mip,albedoTexture,mip,256>>mip,256>>mip,2]).concat(
+    Array.from({length:10},(_,mip)=>[solsBake,mip,byLabel(f,'FERRO sols couleur'),mip,512>>mip,512>>mip,6])));
   assert(f.copies.every(c=>c.afterPasses===1),'the copies follow the bake pass');
   assert.equal(diff.destroyedAfterSubmits,f.copies[0].submitsBefore+1,'the bake texture is destroyed right after the submit that copies it');
   const stats=f.renderer.stats.bootBake;
-  assert.deepEqual(clone(stats),{pbr:'gpu',motifs:16,motifSize:128,motifLevels:8,slopeGain:4,lutSize:64,dispatches:34,bytes:{motifs:1398080,lut:32768,pbr:2097144},gpuMs:.25,error:null});
+  assert.deepEqual(clone(stats),{pbr:'gpu',ground:'gpu',motifs:16,motifSize:128,motifLevels:8,slopeGain:4,lutSize:64,dispatches:53,bytes:{motifs:1398080,lut:32768,pbr:2097144,ground:16777200},gpuMs:.25,error:null});
   assert.equal(f.renderer.stats.pbrLayers,2);
   const gpu=f.renderer.gpu;assert.equal(gpu.motifs.texture,motifs);assert.equal(gpu.motifs.view.dimension,'2d-array');assert.equal(gpu.motifs.slopeGain,4);
   assert.equal(gpu.brdfLut.texture,lut);assert.equal(gpu.brdfLut.format,'rgba16float');
   const world=worldDraw(f);assert.equal(world.albedo.texture,albedoTexture);assert.equal(world.albedo.format,undefined,'the view keeps the sRGB texture format');
   assert.equal(world.albedo.dimension,'2d-array');assert.equal(world.ready,1);
-  f.renderer.dispose();for(const t of [motifs,lut,albedoTexture,normal,rough])assert.equal(t.destroyed,true,t.label);
+  f.renderer.dispose();for(const t of [motifs,lut,albedoTexture,normal,rough,solsBake,solsDetail,byLabel(f,'FERRO sols couleur')])assert.equal(t.destroyed,true,t.label);
 });
 
 test('a creation that fails after the bake started releases every baked texture',async()=>{
   const f=await fixture({fails:true,creation:c=>{delete c.FRenderWebGPUShaders.programs.sky;return {materials:c.FMaterials.create()};}});
   assert.match(String(f.error),/sky/);assert.equal(f.computePasses.length,1,'the bake ran');
-  const baked=f.textures.filter(t=>/^FERRO (motifs-mères|LUT BRDF|PBR )/.test(t.label));
-  assert.deepEqual(baked.map(t=>t.label).sort(),['FERRO LUT BRDF','FERRO PBR diff','FERRO PBR diff (cuisson)','FERRO PBR nor_gl','FERRO PBR rough','FERRO motifs-mères']);
+  const baked=f.textures.filter(t=>/^FERRO (motifs-mères|LUT BRDF|PBR |sols )/.test(t.label));
+  assert.deepEqual(baked.map(t=>t.label).sort(),['FERRO LUT BRDF','FERRO PBR diff','FERRO PBR diff (cuisson)','FERRO PBR nor_gl','FERRO PBR rough','FERRO motifs-mères','FERRO sols (cuisson)','FERRO sols couleur','FERRO sols détail']);
   assert(baked.every(t=>t.destroyed),'all baked textures destroyed');
 });
 
 test('without a bank the bake keeps the mother motifs and the BRDF LUT only',async()=>{
   const f=await fixture({features:[]});
-  assert.deepEqual(f.pipelines.map(p=>p.compute.entryPoint).sort(),['brdf_lut','mip_average','motif_base']);
+  // 0.3.53 : la bibliothèque de sols est TOUJOURS cuite (indépendante de la banque FMaterials) :
+  // ground_base et ses chaînes de mips entrent donc aussi sans banque.
+  assert.deepEqual(f.pipelines.map(p=>p.compute.entryPoint).sort(),['brdf_lut','ground_base','mip_average','mip_srgb','motif_base']);
   const [pass]=f.computePasses;assert.equal(pass.timestampWrites,undefined,'no timestamp-query, no timing');
-  assert.deepEqual(pass.dispatches.map(d=>[d.entry,...d.size]),[['motif_base',8,8,16],['brdf_lut',8,8,1],...chain('mip_average',128,8,16)]);
-  const stats=f.renderer.stats.bootBake;assert.equal(stats.pbr,'none');assert.equal(stats.dispatches,9);assert.equal(stats.gpuMs,null);assert.equal(stats.bytes.pbr,0);
+  assert.deepEqual(pass.dispatches.map(d=>[d.entry,...d.size]),[['motif_base',8,8,16],['brdf_lut',8,8,1],...chain('mip_average',128,8,16),['ground_base',32,32,6],...chain('mip_srgb',512,10,6),...chain('mip_average',512,10,6)]);
+  const stats=f.renderer.stats.bootBake;assert.equal(stats.pbr,'none');assert.equal(stats.dispatches,28);assert.equal(stats.gpuMs,null);assert.equal(stats.bytes.pbr,0);
+  assert.equal(stats.ground,'gpu');assert.equal(stats.bytes.ground,16777200);
   assert.equal(f.renderer.stats.pbrLayers,0);assert.equal(worldDraw(f).ready,0);
   assert(f.textures.some(t=>t.label==='FERRO procedural PBR diff'&&t.size.width===1),'1×1 placeholder layers as in 0.3.39');
 });
@@ -159,9 +173,10 @@ test('a host bank keeps the image upload path and still gets the mother motifs',
   const image={width:4,height:4},layers=[{diff:image,nor_gl:image,rough:image},{diff:image,nor_gl:image,rough:image}];
   const f=await fixture({creation:{materials:{layers}}});
   assert.equal(f.log.uploads,6);assert.equal(f.log.canvases,0);
-  assert.deepEqual(f.pipelines.map(p=>p.compute.entryPoint).sort(),['brdf_lut','mip_average','motif_base']);
+  assert.deepEqual(f.pipelines.map(p=>p.compute.entryPoint).sort(),['brdf_lut','ground_base','mip_average','mip_srgb','motif_base']);
   assert.equal(f.renderer.stats.bootBake.pbr,'images');assert.equal(f.renderer.stats.pbrLayers,2);assert.equal(worldDraw(f).ready,1);
   assert.equal(byLabel(f,'FERRO procedural PBR diff').format,'rgba8unorm-srgb');
+  assert.equal(f.renderer.stats.bootBake.ground,'gpu','la bibliothèque de sols est cuite même avec une banque d\'hôte');
 });
 
 test('without compute (pinned EMPRISE fakes) a FMaterials bank falls back to its canvases',async()=>{

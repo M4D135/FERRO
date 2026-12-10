@@ -553,6 +553,9 @@
   uniform vec3 uEye;
   uniform vec4 uWeather;uniform vec2 uCloudOffset;
   uniform highp sampler2DArray uPbrAlbedo;uniform highp sampler2DArray uPbrNormal;uniform highp sampler2DArray uPbrRough;uniform float uPbrReady;
+#ifdef FERRO_GROUND_LIBRARY
+  uniform highp sampler2DArray uGroundAlbedo;uniform highp sampler2DArray uGroundDetail;uniform float uGroundReady;
+#endif
   uniform vec3 uLightDirection[12];
   uniform vec2 uLightCone[12];
   uniform vec3 uForward;
@@ -617,6 +620,27 @@ ${SURFACE_NOISE_RESULT}
     float ridge=blade*(1.-along)*max(0.,1.-distanceToBlade/max(width,.001));
     return vec2(blade,ridge);
   }
+#ifdef FERRO_GROUND_LIBRARY
+  // FERRO 0.3.53 : bibliothèque de sols cuite au démarrage (boot_bake.wgsl, ground_base) : 0 sable, 1 terre, 2 roche,
+  // 3 prairie, 4 gravier, 5 neige. Couleur sRGB et hauteur ; normale, rugosité, occlusion. Deux lectures décalées
+  // selon un indice lent, mêlées par la hauteur cuite : la tuile ne se répète plus en damier. Les gradients viennent
+  // de l'appelant, calculés hors des branches.
+  float groundScale(float layer){return layer<.5?2.5:layer<1.5?2.:layer<2.5?4.:layer<3.5?1.6:layer<4.5?1.4:3.5;}
+  void groundFetch(float layer,vec2 p,vec2 gx,vec2 gy,out vec4 albedo,out vec4 detail){
+    float k=noise(p*.43+vec2(layer*7.31,layer*3.17))*6.;
+    float i=floor(k),f=fract(k);
+    vec2 oa=fract(vec2(.7548777,.5698403)*i+.21),ob=fract(vec2(.7548777,.5698403)*(i+1.)+.21);
+    vec4 a1=textureGrad(uGroundAlbedo,vec3(p+oa,layer),gx,gy),a2=textureGrad(uGroundAlbedo,vec3(p+ob,layer),gx,gy);
+    vec4 d1=textureGrad(uGroundDetail,vec3(p+oa,layer),gx,gy),d2=textureGrad(uGroundDetail,vec3(p+ob,layer),gx,gy);
+    float b=smoothstep(.3,.7,f+(a2.a-a1.a)*.8);
+    albedo=mix(a1,a2,b);detail=mix(d1,d2,b);
+  }
+  // Part de b dans un mélange a/b de poids t, selon les hauteurs : le sable comble les creux, la roche affleure.
+  float groundHeightBlend(float ha,float hb,float t){
+    float a=ha+(1.-t)*1.15,b=hb+t*1.15,top=max(a,b)-.22;
+    float xa=max(a-top,0.),xb=max(b-top,0.);return xb/(xa+xb+1e-4);
+  }
+#endif
   vec2 soilBlades(vec2 uv,float pixelSpan){
     float detail=1.-smoothstep(.006,.026,pixelSpan);
     if(detail<=0.)return vec2(.018,0.);
@@ -735,6 +759,9 @@ ${SURFACE_NOISE_RESULT}
     bool terrainUV=smoothTerrainTint&&(lightSoil||roadGrain||roadPaint||vMaterial==25.125||vMaterial==21.125);
     vec2 uv=terrainUV?vWorld.xz:(an.y>.65?vSurface.xz:(an.x>an.z?vSurface.zy:vSurface.xy));
     float recipe=vMaterial>20.5&&vMaterial<29.5?floor(vMaterial+.5)-20.:0.;
+    // FERRO 0.3.53 : terre, sable, herbe, roche et sols du terrain sont des diélectriques mats : ni éclat solaire
+    // ajouté, ni reflet d'écran, ni ciel renforcé (seules les flaques gardent leur miroir).
+    bool naturalGround=recipe>2.5&&recipe<3.5||recipe>4.5&&recipe<5.5||smoothTerrainTint&&recipe<.5&&!roadGrain&&!roadPaint;
     float m=recipe==1.?14.:recipe==2.?3.:recipe==3.?9.:recipe==4.?16.:recipe==5.?8.:recipe==6.?10.:recipe==7.?11.:recipe==8.?7.:recipe==9.?18.:vMaterial, emission=vEmission;
     vec3 base=vec3(.105,.135,.15),windowGlow=vec3(0.);
     float night=clamp(uNightHour.x,0.,1.)*vOutdoor;float lateHour=uNightHour.y<12.?uNightHour.y+24.:uNightHour.y;float evening=1.-smoothstep(23.,26.,lateHour);
@@ -1132,6 +1159,85 @@ ${SURFACE_NOISE_RESULT}
       if(m>9.5&&m<11.5)n=reliefNormal(n,organicHeight*fineDetail);
       if(m>12.5&&m<15.5)n=reliefNormal(n,urbanHeight*fineDetail);
     }
+    // FERRO 0.3.53 : sols naturels du terrain lus dans la bibliothèque cuite, avec relief, rugosité et occlusion. La
+    // teinte de l'hôte (biome, saison) choisit les deux couches plates et colore ; la pente amène éboulis et roche.
+#ifdef FERRO_GROUND_LIBRARY
+    vec3 dwx=dFdx(vWorld),dwy=dFdy(vWorld);
+    bool groundLibrary=uGroundReady>.5&&smoothTerrainTint&&(lightSoil||recipe>4.5&&recipe<5.5||recipe>2.5&&recipe<3.5);
+    if(groundLibrary){
+      vec3 gTint=tintRGB;
+      float gLum=dot(gTint,vec3(.299,.587,.114)),gDark=min(gTint.r,min(gTint.g,gTint.b));
+      float gChroma=max(gTint.r,max(gTint.g,gTint.b))-gDark;
+      float wSnow=smoothstep(.58,.84,gDark)*(1.-smoothstep(.045,.18,gChroma));
+      float wMeadow=clamp((gTint.g-max(gTint.r*.90,gTint.b*1.10))/max(gTint.g,.04)*2.7,0.,1.)*(1.-wSnow);
+      float wSand=smoothstep(.30,.46,gLum)*smoothstep(.06,.18,gTint.r-gTint.b)*(1.-wMeadow)*(1.-wSnow);
+      float wEarth=max(0.,1.-wSnow-wMeadow-wSand);
+      float la=1.,wa=wEarth,lb=1.,wb=0.;
+      if(wSand>wa){lb=la;wb=wa;la=0.;wa=wSand;}else if(wSand>wb){lb=0.;wb=wSand;}
+      if(wMeadow>wa){lb=la;wb=wa;la=3.;wa=wMeadow;}else if(wMeadow>wb){lb=3.;wb=wMeadow;}
+      if(wSnow>wa){lb=la;wb=wa;la=5.;wa=wSnow;}else if(wSnow>wb){lb=5.;wb=wSnow;}
+      float gDist=length(uEye-vWorld),gBreak=noise(vWorld.xz*.11)-.5,ny=geometricNormal.y;
+      float wRock=recipe>2.5&&recipe<3.5?1.:smoothstep(.80,.60,ny+gBreak*.08);
+      float wScree=(1.-wRock)*smoothstep(.95,.82,ny+gBreak*.10)*.9;
+      vec2 wp=vWorld.xz;
+      vec4 gA=vec4(.5),gD=vec4(.5,.5,.9,1.),tA=vec4(.5),tD=vec4(.5,.5,.9,1.);
+      if(wRock<.99){
+        float sa=groundScale(la);groundFetch(la,wp/sa,dwx.xz/sa,dwy.xz/sa,gA,gD);
+        float flatT=wb/max(wa+wb,1e-4);
+        if(flatT>.03&&fovea<.65){
+          float sb=groundScale(lb);groundFetch(lb,wp/sb,dwx.xz/sb,dwy.xz/sb,tA,tD);
+          float t=groundHeightBlend(gA.a,tA.a,flatT);gA=mix(gA,tA,t);gD=mix(gD,tD,t);
+        }
+        if(wScree>.03&&fovea<.72){
+          groundFetch(4.,wp/1.4,dwx.xz/1.4,dwy.xz/1.4,tA,tD);
+          float t=groundHeightBlend(gA.a,tA.a,wScree);gA=mix(gA,tA,t);gD=mix(gD,tD,t);
+        }
+        // Détail rapproché : la même matière 4,7 fois plus fine sous les roues et devant le capot.
+        float nearW=(1.-smoothstep(6.,14.,gDist))*(1.-fovea);
+        if(nearW>.02){
+          float sn=groundScale(la)/4.7;groundFetch(la,wp/sn+vec2(.37,.61),dwx.xz/sn,dwy.xz/sn,tA,tD);
+          gA.rgb*=mix(1.,.80+.40*tA.a,nearW*.55);gD.xy+=(tD.xy-.5)*.9*nearW;
+        }
+      }
+      vec3 gPert=vec3(gD.x*2.-1.,0.,gD.y*2.-1.);
+      if(wRock>.01){
+        // Roche : dessus sur les replats, de côté sur les parois ; deux échelles (4 m près, 40 m au loin) pour que les
+        // montagnes gardent blocs, fractures et strates jusqu'à l'horizon.
+        float topW=smoothstep(.55,.85,an.y),farW=smoothstep(60.,360.,gDist);
+        bool sideX=an.x>an.z;
+        vec2 sideP=sideX?vWorld.zy:vWorld.xy,sideGX=sideX?dwx.zy:dwx.xy,sideGY=sideX?dwy.zy:dwy.xy;
+        vec4 rA=vec4(0.),rD=vec4(0.),qA=vec4(.5),qD=vec4(.5);
+        vec3 rPert=vec3(0.);
+        for(int s=0;s<2;s++){
+          float scale=s==0?4.:40.,w=s==0?1.-farW:farW,relief=s==0?1.:.7;
+          if(w<.02)continue;
+          if(topW<.98){
+            groundFetch(2.,sideP/scale,sideGX/scale,sideGY/scale,qA,qD);
+            vec2 q=qD.xy*2.-1.;float k=w*(1.-topW);
+            rA+=qA*k;rD+=qD*k;rPert+=(sideX?vec3(0.,q.y,q.x):vec3(q.x,q.y,0.))*k*relief;
+          }
+          if(topW>.02){
+            groundFetch(2.,wp/scale,dwx.xz/scale,dwy.xz/scale,qA,qD);
+            vec2 q=qD.xy*2.-1.;float k=w*topW;
+            rA+=qA*k;rD+=qD*k;rPert+=vec3(q.x,0.,q.y)*k*relief;
+          }
+        }
+        float t=wRock>.99?1.:groundHeightBlend(gA.a,rA.a,wRock);
+        gA=mix(gA,rA,t);gD=mix(gD,rD,t);gPert=mix(gPert,rPert,t);
+      }
+      vec3 gBase=gA.rgb;
+      // Un quart de la chroma de l'hôte, à luminance égale ; variation lente à 30 m et 200 m contre l'uniformité.
+      float gL=dot(gBase,vec3(.3333));
+      gBase=mix(gBase,gL*gTint/max(dot(gTint,vec3(.3333)),.03),.25*(1.-wRock));
+      float macro=noise(vWorld.xz*.031+3.7)*.55+noise(vWorld.xz*.0047+1.3)*.45;
+      base=gBase*(.80+.40*macro);
+      roughness=clamp(gD.z,.45,.99);metalness=0.;
+      cavity=mix(1.,gD.w,.85);soilSnow=wSnow;
+      n=normalize(geometricNormal+gPert*1.1);
+    }
+#else
+    bool groundLibrary=false;
+#endif
     if(m>2.5&&m<3.5)pbrWeight=1.;
     if(m>13.5&&m<14.5&&!roadGrain&&!roadPaint){pbrWeight=1.;pbrLayer=0.;}
     if(recipe<.5&&uPbrReady>.5&&pbrWeight>0.){
@@ -1192,6 +1298,7 @@ ${SURFACE_NOISE_RESULT}
     float outdoors=clamp(vOutdoor,0.,1.)*uEnvironment.x;
     light=mix(light,uAmbient*(.72+.28*max(n.y,0.)),outdoors);
     if(recipe>4.5)light*=cavity;
+    if(groundLibrary&&recipe<4.5)light*=cavity;
     vec3 f0=mix(vec3(.04),clamp(base,vec3(.025),vec3(.92)),metalness);
     vec3 specular=vec3(0.);
     for(int i=0;i<12;i++) {
@@ -1257,7 +1364,7 @@ ${SURFACE_NOISE_RESULT}
     environmentReflection=mix(environmentReflection,uAmbient*.85,roughness*roughness*.8);
     float nv=max(dot(n,view),0.),grazing=pow(1.-nv,5.);
     vec3 environmentFresnel=f0+(max(vec3(1.-roughness),f0)-f0)*grazing;
-    color+=environmentReflection*environmentFresnel*(.18+1.3*(1.-roughness)*(1.-roughness))*(.5+metalness*2.5);
+    color+=environmentReflection*environmentFresnel*(.18+1.3*(1.-roughness)*(1.-roughness))*(.5+metalness*2.5)*(naturalGround?.45:1.);
 ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine — reflet net du soleil, renvoi chaud du sol et reflet
     // d'environnement renforcé sur les surfaces lisses. Réservé à uPhoto>0 ; la qualité Légère reste identique.
     if(uPhoto>.5){
@@ -1265,11 +1372,12 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       vec3 halfV=normalize(view+sunDir);
       float glint=pow(max(dot(n,halfV),0.),mix(240.,28.,roughness))*mix(1.,.12,roughness);
       if(recipe>7.5)glint*=recipe>8.5?.06:.32;
+      if(naturalGround)glint*=.04;
       color+=uSunColor*glint*sunlight*1.5;
       if(recipe>8.5)color+=base*(uAmbient*.42+uSunColor*sunlight*.16)*pow(1.-nv,3.6)*.22;
       vec3 groundBounce=mix(vec3(.10,.085,.06),uAmbient*.5,.5);
-      color+=groundBounce*environmentFresnel*(1.-smoothstep(-.4,.12,reflected.y))*(.3+.7*(1.-roughness));
-      color+=environmentReflection*environmentFresnel*(1.-roughness)*(1.-roughness)*(recipe>8.5?.12:.5);
+      color+=groundBounce*environmentFresnel*(1.-smoothstep(-.4,.12,reflected.y))*(.3+.7*(1.-roughness))*(naturalGround?.25:1.);
+      color+=environmentReflection*environmentFresnel*(1.-roughness)*(1.-roughness)*(recipe>8.5?.12:.5)*(naturalGround?.2:1.);
     }
     float pulse=.94+.06*sin(uEffects.x*2.2+vWorld.y*3.);
     color+=base*emission*pulse*1.55+windowGlow;
@@ -1277,6 +1385,15 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     float fog=1.-exp(-distanceToEye*mix(.014+.008*exp(-max(vWorld.y,0.)*.7),uEnvironment.y,outdoors));
     if(vOverlay>.5) fog=0.;
     color=mix(color,fogColor,min(fog,.86));
+    // FERRO 0.3.53 : perspective aérienne. L'air diffuse la couleur du ciel bas et éteint le contraste au loin,
+    // davantage dans les vallées que sur les crêtes (hauteur d'échelle 1 200 m), avec un halo chaud vers le soleil :
+    // les reliefs lointains se détachent en plans successifs.
+    if(vOverlay<.5&&outdoors>.5){
+      float airHeight=max(.5*(vWorld.y+uEye.y),0.);
+      float aerial=1.-exp(-distanceToEye*.00011*exp(-airHeight/1200.));
+      float sunward=pow(max(dot(-view,normalize(uSunDirection)),0.),6.);
+      color=mix(color,mix(uSkyBottom,uFogColor,.35)+uSunColor*sunward*.18,min(aerial*outdoors,.72));
+    }
     color=color/(color+vec3(.76));
     color=pow(max(color,vec3(0.)),vec3(.4545));
     // PDR (voile) : hors de la vue du joueur, le dehors s'assombrit et perd ses couleurs ; à force 0, rien ne change.
@@ -1293,7 +1410,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     float waveRadius=(1.-clamp(uEffects.w,0.,1.))*.8;
     float wave=exp(-abs(length((screen-.5)*vec2(uResolution.x/uResolution.y,1.))-waveRadius)*85.)*uEffects.w;
     color+=vec3(.03,.27,.23)*wave;
-    float reflection=(vOverlay>.5||emission>.5)?0.:clamp((1.-roughness)*(.13+metalness*.6)+puddle*.30,0.,.75);
+    float reflection=(vOverlay>.5||emission>.5||naturalGround&&puddle<.01)?0.:clamp((1.-roughness)*(.13+metalness*.6)+puddle*.30,0.,.75);
     // Keep derivative-based surface normals and filtering identical for every
     // surviving fragment. Coverage rejects only after the opaque shading work.
     opaqueOpacityDiscard();

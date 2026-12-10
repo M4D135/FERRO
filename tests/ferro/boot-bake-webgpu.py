@@ -61,9 +61,12 @@ def compare(base, candidate):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chrome', default=CHROME)
+    parser.add_argument('--drapeaux', default='', help='drapeaux Chrome supplémentaires séparés par des espaces (WebGPU logiciel : --enable-unsafe-webgpu --use-angle=vulkan …)')
     parser.add_argument('--baseline', default='951571e', help='révision Git de référence (0.3.39 par défaut)')
     parser.add_argument('--output', type=Path, default=ROOT / 'work/boot-bake-webgpu')
     parser.add_argument('--runs', type=int, default=40)
+    parser.add_argument('--delai-page', type=int, default=90, help='délai d’initialisation de la page, en secondes')
+    parser.add_argument('--delai-eval', type=int, default=60, help='délai des appels CDP lourds (bake, capture), en secondes')
     args = parser.parse_args()
     out = args.output.resolve()
     (out / 'base').mkdir(parents=True, exist_ok=True)
@@ -85,17 +88,19 @@ def main():
                  '--disable-backgrounding-occluded-windows', '--window-size=1280,800', '--allow-file-access-from-files',
                  # Horodatages GPU exacts : sans ce drapeau, Chrome les arrondit par pas de 65,536 µs, un cinquième du budget.
                  '--enable-webgpu-developer-features']
+        if args.drapeaux.strip():
+            flags += args.drapeaux.split()
         browser = Tube(args.chrome, flags + ['about:blank'], log)
         try:
             for label, modules_label in runs:
                 target = browser.envoyer('Target.createTarget', {'url': 'about:blank'})['targetId']
                 session = browser.envoyer('Target.attachToTarget', {'targetId': target, 'flatten': True})['sessionId']
 
-                def command(method, params=None):
-                    return browser.envoyer(method, params, session)
+                def command(method, params=None, delai=60):
+                    return browser.envoyer(method, params, session, delai=delai)
 
-                def evaluate(code):
-                    value = command('Runtime.evaluate', {'expression': code, 'returnByValue': True, 'awaitPromise': True})
+                def evaluate(code, delai=None):
+                    value = command('Runtime.evaluate', {'expression': code, 'returnByValue': True, 'awaitPromise': True}, delai=delai if delai is not None else args.delai_eval)
                     if value.get('exceptionDetails'):
                         raise AssertionError(value['exceptionDetails'])
                     return value.get('result', {}).get('value')
@@ -105,16 +110,16 @@ def main():
                 command('Emulation.setDeviceMetricsOverride', {'width': 640, 'height': 400, 'deviceScaleFactor': 1, 'mobile': False})
                 command('Page.navigate', {'url': pages[modules_label].as_uri()})
                 command('Page.bringToFront')
-                deadline = time.monotonic() + 90
+                deadline = time.monotonic() + args.delai_page
                 while not evaluate('globalThis.gpuTest?.ready || globalThis.errors?.length'):
                     if time.monotonic() > deadline:
                         raise TimeoutError('page WebGPU non initialisée : ' + label)
                     time.sleep(.05)
                 assert not evaluate('errors'), (label, evaluate('errors'))
                 if label == 'bake':
-                    results['bake'] = evaluate(f'gpuTest.bake({args.runs})')
+                    results['bake'] = evaluate(f'gpuTest.bake({args.runs})', delai=args.delai_eval)
                 else:
-                    results.setdefault(label, []).append(evaluate('gpuTest.capture()'))
+                    results.setdefault(label, []).append(evaluate('gpuTest.capture()', delai=args.delai_eval))
                     evaluate('gpuTest.dispose()')
                 results.setdefault('errors', []).extend(evaluate('errors') or [])
                 browser.envoyer('Target.closeTarget', {'targetId': target})

@@ -392,7 +392,24 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
     const compiles=sans.f.shaders.map(h=>h.code);
     assert.equal(compiles.filter(code=>code.includes(gardienGrain)).length,1,nom+' : seul le matériau WebGL2 écarte le grain filtré');
     assert.equal(compiles.filter(code=>code.includes(vent0352)).length,2,nom+' : seuls les programmes de sommets monde et ombre portent le vent 0.3.52');
-    const sources=compiles.map(code=>code.replace(gardienGrain,'').replace(vent0352,vent0351));
+    // FERRO 0.3.53 : la bibliothèque de sols est cuite pour WebGPU seulement (#ifdef FERRO_GROUND_LIBRARY défini
+    // par tools/webgpu-shaders.py pour world et worldPhoto) ; WebGL2 garde ses appels GL historiques. On retire
+    // des sources compilées exactement les ajouts 0.3.53 pour retrouver les empreintes historiques sans les
+    // changer — même discipline que vent0352 → vent0351. Les traces GL ne bougent pas.
+    const sol0353=code=>code
+      .replace(/#ifdef FERRO_GROUND_LIBRARY\n[\s\S]*?\n#endif\n/g,'')
+      .replace(/    \/\/ FERRO 0\.3\.53 : sols naturels du terrain[^\n]*\n    \/\/ teinte de l'hôte[^\n]*\n/g,'')
+      .replace(/    \/\/ FERRO 0\.3\.53 : terre, sable[^\n]*\n    \/\/ ajouté[^\n]*\n    bool naturalGround=[^\n]*\n/g,'')
+      .replace(/    if\(groundLibrary&&recipe<4\.5\)light\*=cavity;\n/g,'')
+      .replace(/      if\(naturalGround\)glint\*=[.]04;\n/g,'')
+      .replace(/\*\(naturalGround\?[.]45:1[.]\)/g,'')
+      .replace(/\*\(naturalGround\?[.]25:1[.]\)/g,'')
+      .replace(/\*\(naturalGround\?[.]2:1[.]\)/g,'')
+      .replace(/\|\|emission>[.]5\|\|naturalGround&&puddle<[.]01\)\?0[.]/g,'||emission>.5)?0.')
+      .replace(/    \/\/ FERRO 0\.3\.53 : perspective aérienne[^\n]*\n    \/\/ davantage[^\n]*\n    \/\/ les reliefs[^\n]*\n    if\(vOverlay<\.5&&outdoors>\.5\)\{\n[\s\S]*?\n    \}\n/g,'');
+    const sources=compiles.map(code=>sol0353(code.replace(gardienGrain,'').replace(vent0352,vent0351)));
+    assert(compiles.some(code=>code.includes('FERRO_GROUND_LIBRARY')),nom+' : le monde porte la bibliothèque de sols 0.3.53');
+    assert(!sources.some(s=>/FERRO_GROUND_LIBRARY|naturalGround|groundLibrary|groundFetch|groundScale|uGroundAlbedo|uGroundDetail|uGroundReady|perspective aérienne/.test(s)),nom+' : les ajouts 0.3.53 sont retirés des empreintes');
     assert.equal(sources.filter(s=>blocHorizons0349.test(s)).length,1,nom+' : seul le ciel porte les nouveaux seuils');
     assert.equal(sha(sources.map(s=>s.replace(blocHorizons0349,HORIZONS_0348)).join('\n/* --- */\n')),SHADERS_FX_0337[nom],nom+' : tous les autres octets des programmes historiques');
     assert.equal(sha(sources.join('\n/* --- */\n')),SHADERS_CIEL_0349[nom],nom+' : empreinte des programmes compilés avec le ciel 0.3.49');
