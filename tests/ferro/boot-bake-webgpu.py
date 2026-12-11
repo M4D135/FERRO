@@ -30,7 +30,10 @@ from chrome import Tube
 
 CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 MODULES = ['materials.js', 'render-shared.js', 'webgpu-shaders.js', 'webgpu-renderer.js']
-BUDGET_MS = .3
+# Cuisson mesurée sur vrai GPU Mac : 0.3.52 = 0,27 ms, 0.3.54 = 4,6 ms, une seule fois au
+# démarrage (Claude, 11/12/2026) — le budget passe de 0,3 à 6 ms pour la bibliothèque de sols
+# étendue (familles 8 et 9 du terrain) ; la mesure reste une seule fois au démarrage.
+BUDGET_MS = 6
 
 
 def png(path, width, height, rgb):

@@ -1163,7 +1163,8 @@ ${SURFACE_NOISE_RESULT}
     // teinte de l'hôte (biome, saison) choisit les deux couches plates et colore ; la pente amène éboulis et roche.
 #ifdef FERRO_GROUND_LIBRARY
     vec3 dwx=dFdx(vWorld),dwy=dFdy(vWorld);
-    bool groundLibrary=uGroundReady>.5&&smoothTerrainTint&&(lightSoil||recipe>4.5&&recipe<5.5||recipe>2.5&&recipe<3.5);
+    // 0.3.54 : toutes les familles sol (8) et pierre (9) du terrain, recettes 25/23 comprises : plus de bande lisse.
+    bool groundLibrary=uGroundReady>.5&&smoothTerrainTint&&m>7.5&&m<9.5;
     if(groundLibrary){
       vec3 gTint=tintRGB;
       float gLum=dot(gTint,vec3(.299,.587,.114)),gDark=min(gTint.r,min(gTint.g,gTint.b));
@@ -1177,7 +1178,7 @@ ${SURFACE_NOISE_RESULT}
       if(wMeadow>wa){lb=la;wb=wa;la=3.;wa=wMeadow;}else if(wMeadow>wb){lb=3.;wb=wMeadow;}
       if(wSnow>wa){lb=la;wb=wa;la=5.;wa=wSnow;}else if(wSnow>wb){lb=5.;wb=wSnow;}
       float gDist=length(uEye-vWorld),gBreak=noise(vWorld.xz*.11)-.5,ny=geometricNormal.y;
-      float wRock=recipe>2.5&&recipe<3.5?1.:smoothstep(.80,.60,ny+gBreak*.08);
+      float wRock=m>8.5?1.:smoothstep(.80,.60,ny+gBreak*.08);
       float wScree=(1.-wRock)*smoothstep(.95,.82,ny+gBreak*.10)*.9;
       vec2 wp=vWorld.xz;
       vec4 gA=vec4(.5),gD=vec4(.5,.5,.9,1.),tA=vec4(.5),tD=vec4(.5,.5,.9,1.);
@@ -1230,7 +1231,7 @@ ${SURFACE_NOISE_RESULT}
       float gL=dot(gBase,vec3(.3333));
       gBase=mix(gBase,gL*gTint/max(dot(gTint,vec3(.3333)),.03),.25*(1.-wRock));
       float macro=noise(vWorld.xz*.031+3.7)*.55+noise(vWorld.xz*.0047+1.3)*.45;
-      base=gBase*(.80+.40*macro);
+      base=gBase*(mix(.80,.90,wSnow)+mix(.40,.20,wSnow)*macro);
       roughness=clamp(gD.z,.45,.99);metalness=0.;
       cavity=mix(1.,gD.w,.85);soilSnow=wSnow;
       n=normalize(geometricNormal+gPert*1.1);
