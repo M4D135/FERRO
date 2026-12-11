@@ -652,8 +652,9 @@ fn gRock(uv : vec2f) -> Ground {
   let facet2 = dot(small.offset, vec2f(rnd(small.id.x, small.id.y, 737u), rnd(small.id.x, small.id.y, 738u)) - .5) * .6;
   let fracture = 1. - smoothstep(0., .07, big.f2 - big.f1);
   let fissure = (1. - smoothstep(0., .05, small.f2 - small.f1)) * .6;
-  let strata = fract(uv.y * 9. + uv.x + w.x * .8);
-  let ledge = smoothstep(0., .10, strata) * .15 + strata * .10;
+  // 0.3.54 : strates plus rares, ondulées et par plaques : plus de stries régulières à l'angle rasant.
+  let strata = fract(uv.y * 7. + uv.x + w.x * 2.4 + w.y * 1.3);
+  let ledge = (smoothstep(0., .10, strata) * .06 + strata * .04) * smoothstep(.35, .65, fbm(uv, 2, 3, 746u));
   let weather = fbm(uv, 16, 5, 739u);
   let fine = vnoise(uv * 256., vec2i(256, 256), 740u);
   var g : Ground;
@@ -748,9 +749,9 @@ fn gSnow(uv : vec2f) -> Ground {
   let fine = vnoise(uv * 128., vec2i(128, 128), 785u);
   var g : Ground;
   g.h = clamp(.15 + .45 * ridge * ridge + .30 * dunes + .04 * (fine - .5), 0., 1.);
-  g.col = mix(vec3f(.80, .85, .93), vec3f(.95, .96, .98), smoothstep(.25, .8, g.h)) * (.97 + .05 * texelRnd(uv, 786u));
+  g.col = mix(vec3f(.88, .91, .96), vec3f(.97, .98, .99), smoothstep(.25, .8, g.h)) * (.98 + .03 * texelRnd(uv, 786u));
   g.rough = .62 + .22 * fine;
-  g.ao = .88 + .12 * smoothstep(.2, .8, g.h);
+  g.ao = .94 + .06 * smoothstep(.2, .8, g.h);
   return g;
 }
 
