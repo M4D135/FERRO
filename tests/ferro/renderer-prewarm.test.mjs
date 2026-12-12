@@ -558,3 +558,25 @@ test('WebGL2 : les poignées en attente appartiennent à leur moteur, à la list
   const vide=a.renderer.preparerNappesEnAttente([]);vide.liberer();assert(!vide.preparer(0));
   b.renderer.dispose();a.renderer.dispose();
 });
+
+test('WebGPU reuses a sun-only atlas with its original projection and invalidates it on cuts and scene changes',async()=>{
+  const {renderer:r,draws}=await gpuFixture();
+  const scene={sunDirection:[0,1,0]},sun={center:[0,0,-12],extent:80,depth:160};
+  const cam={...camera,sun};
+  const fx={time:1,adaptive:false,sunOnly:true,shadows:true,bloom:false,sunShadowInterval:.048};
+  const lots=[{centre:[0,0,-12],rayon:4,objets:[box([0,0,-12])]}];
+  function frame(t,reused){
+    fx.time=t;draws.length=0;r.draw(cam,[],fx);
+    assert.equal(r.stats.sunShadowReused,reused);
+    assert.equal(draws.some(d=>d.label==='depth:sun'),!reused&&fx.shadows);
+    assert(draws.some(d=>d.label==='world:main'));
+  }
+  r.setWorld([],[],scene);r.setLots(lots);
+  frame(1,false);frame(1.016,true);frame(1.049,false);
+  sun.center[0]=4;frame(1.065,false);
+  r.setLots(lots);frame(1.081,false);frame(1.097,true);
+  r.setEnvironment({sunDirection:[.1,.99,0]});frame(1.113,false);
+  fx.shadows=false;frame(1.129,false);fx.shadows=true;frame(1.145,false);
+  frame(.9,false);fx.sunShadowInterval=0;frame(.916,false);
+  r.dispose();
+});

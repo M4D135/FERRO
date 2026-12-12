@@ -119,3 +119,28 @@ test('lots share one allocation-free distance/LOD preparation between depth and 
   for(let i=0;i<100;i++){eye[0]+=.1;assert.equal(state.prepare(lots,eye,tangent,1080),first);assert.equal(first[15],entry);assert.equal(entry.bounds,bounds);}
   state.reset();assert.equal(first.length,0,'detaching lots releases references before another frame');
 });
+
+test('fixed lot visibility keeps input order, live ground-cover range and distant sun casters',()=>{
+  const lots=Array.from({length:256},(_,i)=>({
+    centre:[0,0,-i*8],rayon:2,portee:i%3===0?36:78,
+    bascule:30,groundCover:i%3===0,ombre:i%4!==0
+  }));
+  const eye=[0,0,0],axes=S.cameraAxes({yaw:0,pitch:0}),radii={};
+  S.setFrustumRadii(radii,1,1);
+  const views=[S.lotViewState(),S.lotViewState()];
+  views.forEach((v,i)=>v.reset(lots,true,!!i));
+  const select=(view,shadow)=>{
+    const accept=shadow?b=>b.p[2]-b.radius< -900:null;
+    return Array.from(view.candidates(accept,axes,1,1,3000,radii,shadow))
+      .filter(e=>shadow?e.lot.ombre&&accept(e.bounds):e.distance<=e.range&&S.visible(e.bounds,eye,axes,1,1,3000,radii))
+      .map(e=>[e.index,e.near]);
+  };
+  for(const range of [180,0,52]){
+    const cover={enabled:true,range:[10,range],density:[8,24,1,1]};
+    views.forEach(v=>v.prepare(lots,eye,1,1080,cover));
+    assert.deepEqual(select(views[1],false),select(views[0],false));
+    assert(views[1].distanceTests<views[0].distanceTests);
+    assert.deepEqual(select(views[1],true),select(views[0],true));
+    eye[2]-=6;
+  }
+});
