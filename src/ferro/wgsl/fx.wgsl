@@ -127,6 +127,15 @@ fn sceneOutput(c : vec3f) -> vec3f {
     heat = smoothstep(.22, .83, fxNoise(v.surface * vec3f(1.65, .72, 1.65) - vec3f(0., t * 2.7, 0.)));
   }
   var alpha = clamp(v.color.a * edge * (.58 + grain * .42) * select(1., mix(.28, 1., heat), fire), 0., .94);
+  let ribSpan = 25. * fwidth(v.local.z);
+  if (m == 16.25) {
+    let tread = abs(v.local.z * 2.);
+    let shoulder = 1. - smoothstep(.60, 1., tread);
+    let tip = 1. - smoothstep(.96, 1., abs(v.local.x * 2.));
+    let rib = v.local.z * 25.;
+    let groove = .5 + .5 * cos(rib) * (1. - smoothstep(.5, 2.4, ribSpan));
+    alpha = v.color.a * shoulder * tip * (.58 + .28 * groove);
+  }
   if (smoke) {
     let flow = v.surface * vec3f(.91, .65, .91) - vec3f(0., t * .30, 0.);
     let billow = fxNoise(flow) * .66 + fxNoise(flow * 2.1 + vec3f(7., 3., 11.)) * .34;

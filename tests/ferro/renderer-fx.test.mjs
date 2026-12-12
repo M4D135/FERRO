@@ -71,6 +71,11 @@ test('effectsPacker : brouillard et éclairage par instance, drapeaux inchangés
   assert.equal((packed >> 7) & 255, Math.round(.7 * 255));
   assert.equal((packed >> 15) & 1, 1);
   assert.ok(Math.abs(1 - ((packed >> 7) & 255) / 255 - .3) < 1 / 255, 'decoded weight');
+  const hazard = {...base, fxPriority: 'hazard'};
+  for (const packer of [pack, shared.packEffects]) {
+    assert.equal(packer([hazard], null, eye).values[3], 16);
+    assert.equal(packer([{...hazard, fxRubber: true}], null, eye).values[3], 16.25);
+  }
   const clear = pack([{...base, fog: 0}], null, eye).values[11];
   assert.equal((clear >> 7) & 255, 255, 'fog 0: no fog at all');
   // A ring keeps its inner ratio in the material code read by both FX vertex shaders.
