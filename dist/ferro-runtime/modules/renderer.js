@@ -756,7 +756,8 @@ ${SURFACE_NOISE_RESULT}
     // Fractional variants are opt-in for ground nappes only. Existing materials keep their PBR layers.
     bool lightSoil=smoothTerrainTint&&vMaterial==8.125;
     bool roadGrain=smoothTerrainTint&&vMaterial==14.125,roadPaint=smoothTerrainTint&&vMaterial==14.25;
-    bool terrainUV=smoothTerrainTint&&(lightSoil||roadGrain||roadPaint||vMaterial==25.125||vMaterial==21.125);
+    bool trackAsphalt=smoothTerrainTint&&vMaterial==21.125;
+    bool terrainUV=smoothTerrainTint&&(lightSoil||roadGrain||roadPaint||vMaterial==25.125||trackAsphalt);
     vec2 uv=terrainUV?vWorld.xz:(an.y>.65?vSurface.xz:(an.x>an.z?vSurface.zy:vSurface.xy));
     float recipe=vMaterial>20.5&&vMaterial<29.5?floor(vMaterial+.5)-20.:0.;
     // FERRO 0.3.53 : terre, sable, herbe, roche et sols du terrain sont des diélectriques mats : ni éclat solaire
@@ -766,7 +767,7 @@ ${SURFACE_NOISE_RESULT}
     vec3 base=vec3(.105,.135,.15),windowGlow=vec3(0.);
     float night=clamp(uNightHour.x,0.,1.)*vOutdoor;float lateHour=uNightHour.y<12.?uNightHour.y+24.:uNightHour.y;float evening=1.-smoothstep(23.,26.,lateHour);
     float roughness=.47,metalness=.65,organicHeight=0.,urbanHeight=0.,pbrWeight=0.,pbrLayer=1.,recipeHeight=0.;
-    float cavity=1.,leafTransmission=0.,soilSnow=0.;
+    float cavity=1.,leafTransmission=0.,soilSnow=0.,trackLow=0.,trackExposed=0.;
     float pixelSpan=max(fwidth(uv).x,fwidth(uv).y);
     float fovea=foveaEccentricity();
     float foveaSpan=pixelSpan*(1.+fovea*2.6);
@@ -781,7 +782,21 @@ ${SURFACE_NOISE_RESULT}
       // filtered grain share the same coordinates and seedless world field.
       float patches=surfaceNoise(uv+vec2(17.3,8.1),.17,foveaSpan);
       float structure=surfaceNoise(uv+vec2(3.7,11.9),2.6,foveaSpan);
-      float aggregate=fovea<.65?surfaceNoise(uv,83.,foveaSpan):.5;
+      float aggregate=.5;
+#ifdef FERRO_GROUND_LIBRARY
+      if(trackAsphalt&&uGroundReady>.5){
+        // The existing mip chain resolves the exposed stone faces down to their pixel coverage.
+        // At this scale its two aggregate sizes measure about 8 and 17 mm across.
+        vec2 chipsUV=uv/.58+vec2(.31*patches,.27*structure);
+        vec2 chipDx=dFdx(chipsUV),chipDy=dFdy(chipsUV);
+        float coverage=1.-smoothstep(.07,.22,pixelSpan);
+        if(coverage>0.){
+          vec4 chips=textureGrad(uGroundAlbedo,vec3(chipsUV,4.),chipDx,chipDy);
+          aggregate=clamp(.5+coverage*((chips.a-.58)*.60+(chips.g-.26)*1.2),0.,1.);
+        }
+      }else
+#endif
+      if(trackAsphalt||fovea<.65)aggregate=surfaceNoise(uv,83.,foveaSpan);
       vec3 tint=vColor.w>.5?tintRGB:vec3(.5);
       if(recipe<1.5){
         if(vColor.w<.5)tint=vec3(.18,.18,.19);
@@ -789,6 +804,21 @@ ${SURFACE_NOISE_RESULT}
         base=tint*(.91+.16*(structure-.5)+.16*(aggregate-.5))*(1.-repair*.12);
         roughness=.88+.08*(structure-.5)+.04*(aggregate-.5);metalness=0.;
         recipeHeight=(aggregate-.5)*.0022+(structure-.5)*.0012;
+        if(trackAsphalt){
+          trackExposed=1.-smoothstep(.20,.58,min(tint.r,min(tint.g,tint.b)));
+          // Broad changes in binder and worn, open aggregate; narrow sealed joints only on older patches.
+          float old=smoothstep(.35,.68,patches);
+          float seamField=patches-.39+(structure-.5)*.045;
+          float aa=max(fwidth(seamField),.001);
+          float seal=(1.-smoothstep(.0008,.003+aa,abs(seamField)))*.003/(.003+aa)
+                    *smoothstep(.49,.69,structure);
+          float stone=aggregate-.5, mottling=structure-.5;
+          float value=.89+.23*old+.27*mottling+stone*(.38+.52*old)-.30*seal;
+          base=mix(base,tint*value,trackExposed);
+          roughness=mix(roughness,.78+.14*old+.10*stone-.13*seal,trackExposed);
+          recipeHeight=mix(recipeHeight,stone*.0028+mottling*.0018-seal*.001,trackExposed);
+          trackLow=(.5-structure)*.28+(.5-patches)*.17;
+        }
       }else if(recipe<2.5){
         if(vColor.w<.5)tint=vec3(.54,.55,.52);
         float run=surfaceNoise(vec2(uv.x*3.,uv.y*.14)+19.,1.,pixelSpan*3.);
@@ -1268,10 +1298,16 @@ ${SURFACE_NOISE_RESULT}
       float exposure=clamp(vOutdoor,0.,1.)*uEnvironment.x;
       float wet=clamp(uWeather.x,0.,1.)*exposure*(.18+.82*upward);
       float pool=smoothstep(.45,.72,noise(vWorld.xz*.23+vec2(5.7,13.1)))*upward;
+      if(trackAsphalt){
+        // Water drains off steep banking. The thinner film keeps the mineral texture between pools.
+        float retention=1.-smoothstep(.035,.20,length(geometricNormal.xz));
+        pool=smoothstep(.12,.86,clamp(pool+trackLow*trackExposed,0.,1.))*mix(.18,1.,retention);
+        wet*=mix(.60,1.,trackExposed);
+      }
       float film=wet*(.30+.70*pool);
       puddle=wet*pool;
-      base*=1.-wet*(recipe<1.5?.32:.22);
-      roughness=mix(roughness,recipe<1.5?.12:.18,film);
+      base*=1.-wet*(trackAsphalt?.37+.10*(1.-pool):recipe<1.5?.32:.22);
+      roughness=mix(roughness,trackAsphalt?mix(.38,.09,pool):recipe<1.5?.12:.18,film);
       n=normalize(mix(n,geometricNormal,film*.82));
     }else if(recipe>4.5&&recipe<7.5){
       // Natural surfaces darken when exposed, retaining a dielectric, mostly
@@ -1477,6 +1513,15 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     bool fire=vMaterial>13.5&&vMaterial<14.5,smoke=vMaterial>14.5&&vMaterial<15.5,spark=vMaterial>16.5&&vMaterial<17.5;
     float heat=fire?smoothstep(.22,.83,noise(vSurface*vec3(1.65,.72,1.65)-vec3(0.,uTime*2.7,0.))):0.;
     float alpha=clamp(vColor.a*edge*(.58+grain*.42)*(fire?mix(.28,1.,heat):1.),0.,.94);
+    float ribSpan=25.*fwidth(vLocal.z);
+    if(vMaterial==16.25){
+      float tread=abs(vLocal.z*2.);
+      float shoulder=1.-smoothstep(.60,1.,tread);
+      float tip=1.-smoothstep(.96,1.,abs(vLocal.x*2.));
+      float rib=vLocal.z*25.;
+      float groove=.5+.5*cos(rib)*(1.-smoothstep(.5,2.4,ribSpan));
+      alpha=vColor.a*shoulder*tip*(.58+.28*groove);
+    }
     if(smoke){
       vec3 flow=vSurface*vec3(.91,.65,.91)-vec3(0.,uTime*.30,0.);
       float billow=noise(flow)*.66+noise(flow*2.1+vec3(7.,3.,11.))*.34;
@@ -2306,7 +2351,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       const name=mesh.shape||'sphere',last=groups[groups.length-1];
       if(last&&last.name===name)last.count++;else groups.push({name,offset:offset*4,count:1});
       const p=mesh.p,s=mesh.s||[1,1,1],r=mesh.r||[0,0,0],c=mesh.color||[.5,.5,.5];
-      const material=mesh.window?18:mesh.shape==='ring'&&Number.isFinite(mesh.innerRatio)?20+Math.min(.999,Math.max(0,mesh.innerRatio)):mesh.fxPriority==='hazard'?16:mesh.fxFire?14:mesh.fxSmoke?15:mesh.fxSpark?17:7;
+      const material=mesh.window?18:mesh.shape==='ring'&&Number.isFinite(mesh.innerRatio)?20+Math.min(.999,Math.max(0,mesh.innerRatio)):mesh.fxRubber?16.25:mesh.fxPriority==='hazard'?16:mesh.fxFire?14:mesh.fxSmoke?15:mesh.fxSpark?17:7;
       values[offset]=p[0];values[offset+1]=p[1];values[offset+2]=p[2];values[offset+3]=material;values[offset+4]=s[0];values[offset+5]=s[1];values[offset+6]=s[2];values[offset+7]=mesh.emissive||0;values[offset+8]=r[0];values[offset+9]=r[1];values[offset+10]=r[2];values[offset+11]=effectFlags(mesh,environment);values[offset+12]=c[0];values[offset+13]=c[1];values[offset+14]=c[2];values[offset+15]=Math.min(1,Math.max(0,mesh.alpha));offset+=16;
     }
     return {values,groups};
@@ -2327,7 +2372,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       batch.storage=storage;batch.length=required;groups.length=0;let offset=0;const out=storage;
       for(const record of order){const mesh=record.mesh,name=mesh.shape||'sphere',last=groups[groups.length-1];
         if(last&&last.name===name)last.count++;else{const group=groupRecords[groups.length]||(groupRecords[groups.length]={name:'',offset:0,count:0});group.name=name;group.offset=offset*4;group.count=1;groups.push(group);}
-        const p=mesh.p,s=mesh.s||one,r=mesh.r||zero,c=mesh.color||gray,material=mesh.window?18:mesh.shape==='ring'&&Number.isFinite(mesh.innerRatio)?20+Math.min(.999,Math.max(0,mesh.innerRatio)):mesh.fxPriority==='hazard'?16:mesh.fxFire?14:mesh.fxSmoke?15:mesh.fxSpark?17:7;
+        const p=mesh.p,s=mesh.s||one,r=mesh.r||zero,c=mesh.color||gray,material=mesh.window?18:mesh.shape==='ring'&&Number.isFinite(mesh.innerRatio)?20+Math.min(.999,Math.max(0,mesh.innerRatio)):mesh.fxRubber?16.25:mesh.fxPriority==='hazard'?16:mesh.fxFire?14:mesh.fxSmoke?15:mesh.fxSpark?17:7;
         out[offset]=p[0]-origin[0];out[offset+1]=p[1]-origin[1];out[offset+2]=p[2]-origin[2];out[offset+3]=material;out[offset+4]=s[0];out[offset+5]=s[1];out[offset+6]=s[2];out[offset+7]=mesh.emissive||0;out[offset+8]=r[0];out[offset+9]=r[1];out[offset+10]=r[2];out[offset+11]=effectFlags(mesh,environment);out[offset+12]=c[0];out[offset+13]=c[1];out[offset+14]=c[2];out[offset+15]=Math.min(1,Math.max(0,mesh.alpha));offset+=16;
       }return batch;
     };

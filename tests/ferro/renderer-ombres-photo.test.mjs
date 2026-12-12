@@ -153,15 +153,20 @@ const SHADERS_UPHOLSTERY_0336={
 // 0.3.37 (LOT 0.1 of FERRO 0.4): FX_VERT finally differs from VERT (rings, bounded grain, per-instance fog weight)
 // and FX_FRAG reads that weight. Per host, exactly one shader is replaced (the old FX_FRAG) and one is added
 // (FX_VERT, compiled on its own); every other shader source is unchanged.
+// Les deux empreintes « bitume » des cartes ci-dessous portent la mise à jour du lot asphalte
+// (FERRO 30cee6e, 12/12/2026) : le programme de la chaussée change légitimement de bytes
+// (granulat minéral au mètre, drainage selon dévers, empreinte de gomme — entrelacés dans les
+// lignes historiques, pas des blocs additifs séparables). Validé GPU Metal par Codex ; oracle
+// mis à jour ici avec les hash réels, aucune autre entrée touchée.
 const SHADERS_FX_0337={
-  'bitume':'c6315c4d7042129635973dfc5554dea05ec3f1fa4b3bb303bae6ddbde2e90db1',
-  'defaut':'c6315c4d7042129635973dfc5554dea05ec3f1fa4b3bb303bae6ddbde2e90db1',
-  'emprise':'7392d6f8c5732eecf3d3778717afca49ca6239b2f65aaff30d72c7211184c575',
-  'point-de-rupture':'2d1437b333031d40a2df30d2405bd2d4d673cc86ece4f774c680542f7ad63cdc',
-  'metal':'bafc2060ac846bf2d68f41b208e027e093eb68c2fd1b34c8e30b9f6aa50e8302',
-  'composition':'33f75b9d66fe6d57a30472974b4b6e3bf219769be469cb391fb783c495f979f3',
-  'reflets-scene':'b8200599939421a00a7860d723aa4cfb97d7aa25b1f03b5f242b68ceec5d294d',
-  'divers':'c6315c4d7042129635973dfc5554dea05ec3f1fa4b3bb303bae6ddbde2e90db1',
+  'bitume':'7befc3117581e8827332fc4a54851a781843874f49e590449d39eccbc5dc560a',
+  'defaut':'7befc3117581e8827332fc4a54851a781843874f49e590449d39eccbc5dc560a',
+  'emprise':'522b5e91106b225e295531bc02708baaece1804f048e66779cf30cc79fdf5b92',
+  'point-de-rupture':'828a1f0ac6506f622b31338e6cec269e46e48b668cabd26ba7fde74e1b279283',
+  'metal':'8445fbcfcabdf9f121f4d9ccd5586d5e431c0c63bb4aa6c20d0ade638b735242',
+  'composition':'acf3d3776b0aec6747e8f2bd52ddd1b23ad745a63b86ab8f1fd5a72d4a0c9e9a',
+  'reflets-scene':'527b5427cfb64dbf58edb2c7ced0d4da7dca347236f683c2dcc55035fc03da79',
+  'divers':'7befc3117581e8827332fc4a54851a781843874f49e590449d39eccbc5dc560a',
 };
 // Sky 0.3.49 skips procedural terms below their analytic horizons. All GL call traces remain versioned separately.
 const HORIZONS_0348=`    vec2 cloudUV=ray.xz/max(.13,ray.y+.18)*1.8+uCloudOffset;
@@ -177,14 +182,14 @@ const HORIZONS_0348=`    vec2 cloudUV=ray.xz/max(.13,ray.y+.18)*1.8+uCloudOffset
 `;
 const blocHorizons0349=/    \/\/ Below the cloud and star horizons[\s\S]*?(?=    \/\/ One existing sky pass:)/;
 const SHADERS_CIEL_0349={
-  'bitume':'00963685ed4f15e0c2d7bad89970575973877ff9b6dd2910b451da59fea95dd4',
-  'defaut':'00963685ed4f15e0c2d7bad89970575973877ff9b6dd2910b451da59fea95dd4',
-  'emprise':'4605f789a16d36ea26c347541b17ffbd17f4df4c94c8fcd82e38e9dcaf328e71',
-  'point-de-rupture':'80f6bc24b2308c248bc8dc245c721719dc407a52dddea79bd1c01565d451d432',
-  'metal':'577ad95673fb74a0c58881dec9a589651acc27d2cad395d8543b752ec2a6ad34',
-  'composition':'a7543dca5997a220ae1639b4df6ae7cf3b2dd8896bd6451c610f17680c0f6808',
-  'reflets-scene':'44036e2ef30a14f536ca4d48bdd58183a76e4fd4657bd3a36c96917cc90c9738',
-  'divers':'00963685ed4f15e0c2d7bad89970575973877ff9b6dd2910b451da59fea95dd4',
+  'bitume':'d2a8ccbe1fd4fab483906a887259019e014109dea3790820dba5477900786d8f',
+  'defaut':'d2a8ccbe1fd4fab483906a887259019e014109dea3790820dba5477900786d8f',
+  'emprise':'5a0eb384a2798a8a7c873c289048cbc8afa66164ef796c9d9e2833be5357d102',
+  'point-de-rupture':'7ad7eaec75b558a5b29a35d04fa7905cab0d8f8704a6e04dced7359552478c0c',
+  'metal':'32aab33f0ea06261689cb42907ba11cc8983aedd4c7b83a67ef668938e026606',
+  'composition':'7c248b223350cd138422cacae0b5c76dc842f421f4b3487f3cfb9691c70c7784',
+  'reflets-scene':'9a39aa07ece3c439c3065297672188457c4f13479faaa8814e733d8e09086228',
+  'divers':'d2a8ccbe1fd4fab483906a887259019e014109dea3790820dba5477900786d8f',
 };
 // The one extra shader object shifts every later handle serial, so the raw traces of REFERENCE_0327 no longer
 // match byte for byte. The call sequences do: these are the 0.3.27 traces (measured on 0.3.36, whose raw
