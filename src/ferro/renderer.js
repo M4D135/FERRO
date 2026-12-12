@@ -1180,17 +1180,19 @@ ${SURFACE_NOISE_RESULT}
       float gDist=length(uEye-vWorld),gBreak=noise(vWorld.xz*.11)-.5,ny=geometricNormal.y;
       // 0.3.55 : sous une teinte de neige, la neige tient jusque vers 52° (talus d'accotement, versants) ; roche nue au-delà.
       float wRock=m>8.5?1.:smoothstep(.80-.18*wSnow,.60-.18*wSnow,ny+gBreak*.08);
-      float wScree=(1.-wRock)*smoothstep(.95,.82,ny+gBreak*.10)*.9;
+      float wScree=(1.-wRock)*(1.-wSnow)*(1.-smoothstep(.82,.95,ny+gBreak*.10))*.9;
       vec2 wp=vWorld.xz;
       vec4 gA=vec4(.5),gD=vec4(.5,.5,.9,1.),tA=vec4(.5),tD=vec4(.5,.5,.9,1.);
       if(wRock<.99){
         float sa=groundScale(la);groundFetch(la,wp/sa,dwx.xz/sa,dwy.xz/sa,gA,gD);
         float flatT=wb/max(wa+wb,1e-4);
-        if(flatT>.03&&fovea<.65){
+        // Le choix de matière reste ancré dans le monde, y compris au bord du champ.
+        // Le détail fin seul peut s'atténuer avec l'excentricité du regard.
+        if(flatT>.03){
           float sb=groundScale(lb);groundFetch(lb,wp/sb,dwx.xz/sb,dwy.xz/sb,tA,tD);
           float t=groundHeightBlend(gA.a,tA.a,flatT);gA=mix(gA,tA,t);gD=mix(gD,tD,t);
         }
-        if(wScree>.03&&fovea<.72){
+        if(wScree>.03){
           groundFetch(4.,wp/1.4,dwx.xz/1.4,dwy.xz/1.4,tA,tD);
           float t=groundHeightBlend(gA.a,tA.a,wScree);gA=mix(gA,tA,t);gD=mix(gD,tD,t);
         }
