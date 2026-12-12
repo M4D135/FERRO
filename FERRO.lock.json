@@ -12,7 +12,7 @@
     {
       "id": "render",
       "path": "src/ferro/renderer.js",
-      "sha256": "67e7e59532468b72a636c74f769a2368defcaa60f5dd05e3cc2d47e3a6118879"
+      "sha256": "8ccc2c59aa53c57bce93bf110cf08e84ecd48bfaa103aa298804f55c1ff82058"
     },
     {
       "id": "webgpu-shaders",
@@ -112,7 +112,7 @@
     {
       "id": "render-shared",
       "path": "src/ferro/render-shared.js",
-      "sha256": "2bdc8c3cf168ea6e07aca18f522342d1ce51cf977f07e0af3da6671f4a150ed5"
+      "sha256": "01daeb0e970c7edc99c789d63ae37c14f2b8303d30ec12d250a6eb053b3f2aad"
     },
     {
       "id": "imuse",

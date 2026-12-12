@@ -41,7 +41,10 @@ test('all eight blade ranks are balanced and stay stable inside their local cell
 test('ground-cover lots switch only after density fade and keep their full conservative range',()=>{
   const cover=S.vegetationFrame().update({groundCover:{density:[25,90,.125],distance:[250,420]}},[0,0,0],tangent,1080);
   const near={centre:[0,0,-100],rayon:24,bascule:60,groundCover:true,lodReferenceFov:60,lodReferenceHeight:1080};
-  const far={...near,centre:[0,0,-115]},edge={...near,centre:[0,0,-443]},outside={...near,centre:[0,0,-445]},ordinary={...near,groundCover:false,portee:700};
+  // L'hystérésis de la bascule des lots (lot A, 12/12/2026) retarde le passage au niveau lointain
+  // jusqu'à seuil + 8 % : la sphère « far » doit être au-delà de la bande pour éprouver le sous-ensemble
+  // lointain exact (distance 101 ≥ sortie 97,2 pour un seuil de densité 90).
+  const far={...near,centre:[0,0,-125]},edge={...near,centre:[0,0,-443]},outside={...near,centre:[0,0,-445]},ordinary={...near,groundCover:false,portee:700};
   const records=S.lotViewState().prepare([near,far,edge,outside,ordinary],[0,0,0],tangent,1080,cover);
   assert.equal(records[0].near,true,'near sphere still intersects the density transition');
   assert.equal(records[1].near,false,'all instances have reached the exact far subset');

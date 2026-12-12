@@ -571,7 +571,7 @@
       records.length=selected.length=unbounded.length=words.length=0;
       tree=null;bits=null;source=lots;
       if(!lots)return;
-      for(const lot of lots)records.push({index:records.length,lot,bounds:{p:lot.centre,radius:lot.rayon},distance:0,near:true,view:-1});
+      for(const lot of lots)records.push({index:records.length,lot,bounds:{p:lot.centre,radius:lot.rayon},distance:0,near:true,fondu:1,view:-1});
       if(!staticBounds||lots.length<32)return;
       const bounded=[];
       for(const entry of records){
@@ -593,7 +593,15 @@
       const fov=l.lodReferenceFov,referenceHeight=l.lodReferenceHeight;
       if(fov!==lastFov){fovScale=lotFovScale(fov,vertical)??1;lastFov=fov;}
       if(referenceHeight!==lastHeight){heightScale=lotHeightScale(referenceHeight,height)??1;lastHeight=referenceHeight;}
-      entry.near=entry.distance<Math.max((l.bascule||240)*fovScale*heightScale,active?cover.density[1]:0);
+      const seuil=Math.max((l.bascule||240)*fovScale*heightScale,active?cover.density[1]:0);
+      // Hystérésis de la bascule des lots (± 8 % du seuil) : un lot ne oscille plus sur son seuil quand
+      // la caméra stationne ou traverse lentement ; le fondu (0..1) est le poids trame du niveau proche
+      // sur la bande élargie (± 16 % du seuil) — la dissolve entre niveaux la consommera côté dessin
+      // (diff GLSL consigné au dossier docs/reprise/rapports/lots-abc-20261212).
+      const hys=seuil*.08;
+      entry.near=entry.near===true?entry.distance<seuil+hys:entry.distance<seuil-hys;
+      const t=Math.max(0,Math.min(1,(entry.distance-(seuil-2*hys))/(4*hys||1)));
+      entry.fondu=1-t*t*(3-2*t);
       entry.cover=active;entry.view=frame;distanceTests++;
     }
     function mark(entry){
