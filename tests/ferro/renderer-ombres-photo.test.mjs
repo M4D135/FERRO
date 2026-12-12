@@ -417,7 +417,11 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
       .replace(/\*\(naturalGround\?[.]2:1[.]\)/g,'')
       .replace(/\|\|emission>[.]5\|\|naturalGround&&puddle<[.]01\)\?0[.]/g,'||emission>.5)?0.')
       .replace(/    \/\/ FERRO 0\.3\.53 : perspective aérienne[^\n]*\n    \/\/ davantage[^\n]*\n    \/\/ les reliefs[^\n]*\n    if\(vOverlay<\.5&&outdoors>\.5\)\{\n[\s\S]*?\n    \}\n/g,'');
-    const sources=compiles.map(code=>sol0353(code.replace(gardienGrain,'').replace(vent0352,vent0351)));
+    // FERRO 0.3.60 : décalage d'image du fondu (uFrameNoise, nul sans TAA), retiré lui aussi à l'identique.
+    const taa0360=code=>code
+      .replace("  // TAA (0.3.60) : décalage d'image commun aux deux silhouettes ; l'historique moyenne le tramage en vraie\n  // transparence. Vaut 0 sans TAA (et toujours pour les ombres) : le motif reste alors fixe dans le temps.\n  uniform float uFrameNoise;\n",'')
+      .replace('vec2(.06711056,.00583715)))+uFrameNoise);','vec2(.06711056,.00583715))));');
+    const sources=compiles.map(code=>sol0353(taa0360(code).replace(gardienGrain,'').replace(vent0352,vent0351)));
     assert(compiles.some(code=>code.includes('FERRO_GROUND_LIBRARY')),nom+' : le monde porte la bibliothèque de sols 0.3.53');
     assert(!sources.some(s=>/FERRO_GROUND_LIBRARY|naturalGround|groundLibrary|groundFetch|groundScale|uGroundAlbedo|uGroundDetail|uGroundReady|perspective aérienne/.test(s)),nom+' : les ajouts 0.3.53 sont retirés des empreintes');
     assert.equal(sources.filter(s=>blocHorizons0349.test(s)).length,1,nom+' : seul le ciel porte les nouveaux seuils');

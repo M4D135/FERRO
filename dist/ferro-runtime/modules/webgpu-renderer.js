@@ -162,6 +162,13 @@ async function create(canvas,options={}){
  const buffers=new Set(),textures=new Set(),pipelines=new Map(),programs=new Map(),bindings=new Map(),samplers=new Map();
  initializeCleanup=()=>{disposed=true;try{context.unconfigure();}catch{}for(const b of buffers)b.destroy();for(const t of textures)t.destroy();buffers.clear();textures.clear();releaseDevice();};
  const view=new Float32Array(16),projection=new Float32Array(16),vp=new Float32Array(16),overlayProjection=new Float32Array(16),overlayVP=new Float32Array(16),relativeView=new Float32Array(16),shadowMatrices=new Float32Array(48),shadowViewMatrix=new Float32Array(16),shadowProjection=new Float32Array(16),shadowMatrix=new Float32Array(16);
+ // TAA (0.3.60) : matrices sans gigue (reprojection, effets, cockpit) et état de l'historique.
+ // La reprojection du TAA se calcule en double précision : inverser en 32 bits une perspective profonde (proche 4,5 cm)
+ // placée à des kilomètres de l'origine décalait l'historique de 0,2 à 1 pixel à caméra fixe, et le flou s'accumulait.
+ const projStable=new Float32Array(16),vpStable=new Float32Array(16),reproject=new Float32Array(16),taaStable=new Float64Array(16),taaProjection=new Float64Array(16),taaView=new Float64Array(16),taaPrevVp=new Float64Array(16),taaInverse=new Float64Array(16),taaReproject=new Float64Array(16),taaPrevEye=new Float32Array(3),taaPrevForward=new Float32Array(3),taaJitter=new Float32Array(2);
+ // L'historique appartient aux seuls rendus avec fx.taa : un rendu secondaire sans TAA (rétroviseur, glace) passe
+ // entre deux images sans le toucher. Un écart de plus de 0,25 s entre deux images TAA le remet à zéro.
+ let runtimeTaa=false,taaSequence=0,taaHistoryValid=false,taaWidth=0,taaHeight=0,taaPrevTime=0;
  const lightPositions=new Float32Array(36),lightColors=new Float32Array(36),lightRanges=new Float32Array(12),lightDirections=new Float32Array(36),lightCones=new Float32Array(24);
  const foveaWorld=new Float32Array(4),foveaSsr=new Float32Array(4);
  const staticCaches=Array.from({length:5},()=>({entries:[],batch:S.pack([]),buffer:null,capacity:0})),dynamicSlot={},overlaySlot={},fxSlot={},overlayFxSlot={},crowdSlot={},pdrSlots=[];
@@ -199,6 +206,8 @@ async function create(canvas,options={}){
  const copyLayout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:'float'}},{binding:1,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'filtering'}}]}),copyPipelineLayout=device.createPipelineLayout({bindGroupLayouts:[copyLayout]});
  const copyPipelines=new Map(),copyBindings=new WeakMap();
  function copyPipeline(targetFormat){if(!copyPipelines.has(targetFormat)){copyPipelines.set(targetFormat,device.createRenderPipeline({label:'FERRO copy '+targetFormat,layout:copyPipelineLayout,vertex:{module:copyModule,entryPoint:'vs'},fragment:{module:copyModule,entryPoint:'fs',targets:[{format:targetFormat}]},primitive:{topology:'triangle-list'}}));created(1);}return copyPipelines.get(targetFormat);}
+ // TAA : remplit la cible 4× du cockpit avec l'image résolue (chaque échantillon reçoit la couleur du pixel).
+ function copyPipelineMsaa(targetFormat){const key=targetFormat+':4';if(!copyPipelines.has(key)){copyPipelines.set(key,device.createRenderPipeline({label:'FERRO copy '+key,layout:copyPipelineLayout,vertex:{module:copyModule,entryPoint:'vs'},fragment:{module:copyModule,entryPoint:'fs',targets:[{format:targetFormat}]},primitive:{topology:'triangle-list'},depthStencil:{format:depthFormat,depthWriteEnabled:false,depthCompare:'always'},multisample:{count:4}}));created(1);}return copyPipelines.get(key);}
  function copyBind(view){let group=copyBindings.get(view);if(!group){group=device.createBindGroup({layout:copyLayout,entries:[{binding:0,resource:view},{binding:1,resource:sampler()}]});copyBindings.set(view,group);}return group;}
  const depthResolvePipeline=device.createRenderPipeline({label:'FERRO MSAA depth resolve',layout:'auto',vertex:{module:depthResolveModule,entryPoint:'vs'},fragment:{module:depthResolveModule,entryPoint:'fs',targets:[]},primitive:{topology:'triangle-list'},depthStencil:{format:depthFormat,depthWriteEnabled:true,depthCompare:'always'}});
  async function loadProgram(name){const d=shaderSet[name==='world'&&options.ombresPhoto?'worldPhoto':name];if(!d)throw Error('Shader WebGPU absent : '+name);const vertex=device.createShaderModule({label:'FERRO '+name+(d.fragment===d.vertex?'':' vertex'),code:d.vertex}),fragment=d.fragment===d.vertex?vertex:d.fragment?device.createShaderModule({label:'FERRO '+name+' fragment',code:d.fragment}):null,fragmentMasked=d.fragmentMasked?device.createShaderModule({label:'FERRO '+name+' masked fragment',code:d.fragmentMasked}):null;
@@ -207,7 +216,7 @@ async function create(canvas,options={}){
   for(const t of d.textures||[]){entries.push({binding:t.binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,texture:{sampleType:t.sampleType||'float',viewDimension:t.dimension||'2d',multisampled:false}});if(t.samplerBinding!==undefined)entries.push({binding:t.samplerBinding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,sampler:{type:t.samplerType|| (t.sampleType==='depth'?'non-filtering':'filtering')}});}
   const layout=device.createBindGroupLayout({label:'FERRO '+name+' bindings',entries}),pipelineLayout=device.createPipelineLayout({bindGroupLayouts:[layout]});const p={name,descriptor:d,vertex,fragment,fragmentMasked,layout,pipelineLayout};programs.set(name,p);return p;
  }
- const loaded=await Promise.allSettled(['world','depth','sky','fx','post','ssr'].map(loadProgram));
+ const loaded=await Promise.allSettled(['world','depth','sky','fx','post','ssr','taa'].map(loadProgram));
  for(const result of loaded)if(result.status==='rejected')throw result.reason;
  function pipeline(name,{samples=gpu.samples,background=false,overlay=false,nappe=false,front=false,target=format,masked=false}={}){
   const key=[name,samples,background,overlay,nappe,front,target,masked].join(':');if(pipelines.has(key))return pipelines.get(key);const p=programs.get(name),mesh=name==='world'||name==='depth'||name==='fx',depth=name==='depth',blend=name==='fx'?{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha',operation:'add'},alpha:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha',operation:'add'}}:undefined;
@@ -720,7 +729,9 @@ async function create(canvas,options={}){
  let runtimeShadowScale=config.shadowMapScale,runtimeMaxPixels=options.maxPixels>0?options.maxPixels:0;
  const bloomEnabled=fx=>quality!=='low'&&fx.bloom!==false;
  const shadowsEnabled=fx=>fx.shadows!==false&&(quality!=='low'||fx.shadows===true);
- const msaaEnabled=fx=>config.msaa&&fx.msaa!==false&&(bloomEnabled(fx)||fx.msaa===true);
+ // TAA : opt-in de l'hôte, hors qualité basse ; il remplace le MSAA (aucune cible multiéchantillonnée).
+ const taaEnabled=fx=>fx?.taa===true&&quality!=='low';
+ const msaaEnabled=fx=>!taaEnabled(fx)&&config.msaa&&fx.msaa!==false&&(bloomEnabled(fx)||fx.msaa===true);
  function resize(next){
   if(next!==undefined&&next!==quality){quality=next;governor.reset();autoScale=1;}
   const pixelRatio=G.devicePixelRatio||1,cssWidth=canvas.clientWidth||G.innerWidth||800,cssHeight=canvas.clientHeight||G.innerHeight||600;
@@ -755,8 +766,12 @@ async function create(canvas,options={}){
   const {width,height}=targets,samples=gpu.samples;
   targets.scene??=texture(width,height);
   targets.depth??=texture(width,height,depthFormat,samples);
+  // Les deux historiques restent alloués quand une image se passe du TAA (hôte qui alterne) ; resize et dispose les libèrent.
+  if(runtimeTaa){targets.taaA??=texture(width,height);targets.taaB??=texture(width,height);targets.taaDepth??=texture(width,height,depthFormat);}
+  // Sous TAA, le cockpit est dessiné après la résolution, sans gigue : il garde son propre MSAA 4×.
+  if(runtimeTaa&&overlay&&config.msaa){targets.overlayColor4??=texture(width,height,format,4);targets.overlayDepth4??=texture(width,height,depthFormat,4);}
   if(samples>1)targets.msaa??=texture(width,height,format,samples);
-  if(overlay)targets.overlayDepth??=texture(width,height,depthFormat,samples);
+  if(overlay&&!(runtimeTaa&&config.msaa))targets.overlayDepth??=texture(width,height,depthFormat,samples);
   if(overlay&&reflections)targets.pre??=texture(width,height);
   // Halo Dual-Kawase : 1/4 (préfiltre ; alpha = tuiles de reflet), 1/8, 1/16 et 1/32 de la résolution.
   if(bloom&&!targets.a){
@@ -975,15 +990,38 @@ async function create(canvas,options={}){
    brouillard:weather.fog,densite:weather.fogDensity,format,lineaire:true,depthFormat,samples:gpu.samples,largeur:canvas.width,hauteur:canvas.height,sceneCouleur},overlay);
   if(count){stats.drawCalls+=count.drawCalls||0;stats.triangles+=count.triangles||0;stats.instances+=count.instances||0;stats.fxInstances+=count.instances||0;}
  }
+ function halton(index,base){let f=1,r=0;while(index>0){f/=base;r+=f*(index%base);index=Math.floor(index/base);}return r;}
+ // Inverse d'une matrice 4×4 en colonne majeure (cofacteurs) ; une matrice singulière donne la matrice nulle.
+ function invert4(out,m){
+  const a00=m[0],a01=m[1],a02=m[2],a03=m[3],a10=m[4],a11=m[5],a12=m[6],a13=m[7],a20=m[8],a21=m[9],a22=m[10],a23=m[11],a30=m[12],a31=m[13],a32=m[14],a33=m[15];
+  const b00=a00*a11-a01*a10,b01=a00*a12-a02*a10,b02=a00*a13-a03*a10,b03=a01*a12-a02*a11,b04=a01*a13-a03*a11,b05=a02*a13-a03*a12,b06=a20*a31-a21*a30,b07=a20*a32-a22*a30,b08=a20*a33-a23*a30,b09=a21*a32-a22*a31,b10=a21*a33-a23*a31,b11=a22*a33-a23*a32;
+  let det=b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;if(!det)return out.fill(0);det=1/det;
+  out[0]=(a11*b11-a12*b10+a13*b09)*det;out[1]=(a02*b10-a01*b11-a03*b09)*det;out[2]=(a31*b05-a32*b04+a33*b03)*det;out[3]=(a22*b04-a21*b05-a23*b03)*det;
+  out[4]=(a12*b08-a10*b11-a13*b07)*det;out[5]=(a00*b11-a02*b08+a03*b07)*det;out[6]=(a32*b02-a30*b05-a33*b01)*det;out[7]=(a20*b05-a22*b02+a23*b01)*det;
+  out[8]=(a10*b10-a11*b08+a13*b06)*det;out[9]=(a01*b08-a00*b10-a03*b06)*det;out[10]=(a30*b04-a31*b02+a33*b00)*det;out[11]=(a21*b02-a20*b04-a23*b00)*det;
+  out[12]=(a11*b07-a10*b09-a12*b06)*det;out[13]=(a00*b09-a01*b07+a02*b06)*det;out[14]=(a31*b01-a30*b03-a32*b00)*det;out[15]=(a20*b03-a21*b01+a22*b00)*det;
+  return out;
+ }
  function render(camera,dynamic,fx,presentationTexture){
-  if(disposed||stats.contextLost)return;fx=fx||{};if(!warm)autoScale=governor.update(fx,quality);runtimeMsaa=msaaEnabled(fx);runtimeShadowScale=fx.shadowMapScale===1?1:config.shadowMapScale;if(!warm)surfaceBudget?.update(fx.frameMs);resize();
+  if(disposed||stats.contextLost)return;fx=fx||{};if(!warm)autoScale=governor.update(fx,quality);{runtimeTaa=taaEnabled(fx);stats.taa=runtimeTaa;}runtimeMsaa=msaaEnabled(fx);runtimeShadowScale=fx.shadowMapScale===1?1:config.shadowMapScale;if(!warm)surfaceBudget?.update(fx.frameMs);resize();
   const t=fx.time||0,weather=weatherFrame=S.bitumeWeather(environment,fx.weather,t,weatherFrame),shake=fx.shake||0,p=camera.pos||[0,1.6,0],axes=S.cameraAxes(camera),{right,up,forward}=axes,eye=[p[0]+Math.sin(t*57)*shake*.025,p[1]+Math.sin(t*71)*shake*.015,p[2]];
   if(!warm)localWind.update(fx.windSources,t);localWind.select(eye);stats.windSources=windFrame.count;stats.windCandidates=windFrame.candidates;stats.windUpdates=windFrame.updates;
   view.set([right[0],up[0],-forward[0],0,right[1],up[1],-forward[1],0,right[2],up[2],-forward[2],0,-(right[0]*eye[0]+right[1]*eye[1]+right[2]*eye[2]),-(up[0]*eye[0]+up[1]*eye[1]+up[2]*eye[2]),forward[0]*eye[0]+forward[1]*eye[1]+forward[2]*eye[2],1]);
   const fov=Math.max(10,Math.min(110,camera.fov||75))*Math.PI/180,f=1/Math.tan(fov*.5),near=camera.near||.045,far=camera.far||180,horizontal=canvas.width/canvas.height/f;
   S.setFrustumRadii(colourRadii,horizontal,1/f);
   vegetation.update(fx,eye,1/f,canvas.height);stats.windStrength=vegetationState.strength;stats.groundCover=vegetationState.enabled;lotView.prepare(lots,eye,1/f,canvas.height,vegetationState);stats.lotDistanceTests=lotView.distanceTests;stats.lotInstanceTests=0;
-  projection.fill(0);projection[0]=f/(canvas.width/canvas.height);projection[5]=f;projection[10]=(far+near)/(near-far);projection[11]=-1;projection[14]=2*far*near/(near-far);S.multiply(projection,view,vp);
+  projection.fill(0);projection[0]=f/(canvas.width/canvas.height);projection[5]=f;projection[10]=(far+near)/(near-far);projection[11]=-1;projection[14]=2*far*near/(near-far);
+  // TAA : gigue Halton(2,3) sur 8 images, x_ndc = P0·x/(−z) + jx. vpStable garde la vue sans gigue ; l'historique
+  // repart de zéro au changement de taille, sur fx.taaReset et sur une coupe de caméra (> 8 m ou > 25°).
+  projStable.set(projection);S.multiply(projStable,view,vpStable);taaJitter[0]=taaJitter[1]=0;
+  if(runtimeTaa){
+   if(taaWidth!==canvas.width||taaHeight!==canvas.height||fx.taaReset===true||Math.abs(t-taaPrevTime)>.25||Math.hypot(eye[0]-taaPrevEye[0],eye[1]-taaPrevEye[1],eye[2]-taaPrevEye[2])>8||forward[0]*taaPrevForward[0]+forward[1]*taaPrevForward[1]+forward[2]*taaPrevForward[2]<.9)taaHistoryValid=false;
+   const k=taaSequence%8+1;taaJitter[0]=(halton(k,2)-.5)*2/canvas.width;taaJitter[1]=(halton(k,3)-.5)*2/canvas.height;
+   projection[8]=-taaJitter[0];projection[9]=-taaJitter[1];
+   taaProjection.set(projStable);taaView.set(view);S.multiply(taaProjection,taaView,taaStable);
+   if(taaHistoryValid){S.multiply(taaPrevVp,invert4(taaInverse,taaStable),taaReproject);reproject.set(taaReproject);}else reproject.fill(0);
+  }
+  S.multiply(projection,view,vp);
   const ranges=S.detailRanges(quality);ranges[0]=S.extendedDistance(ranges[0],environment,eye);stats.viewDistance=ranges[0];
   const shown=camera.chunked||!worldIndex.entries.length?NONE:camera.allStatic?worldIndex.entries:worldIndex.query(eye,ranges).filter(e=>S.visible(e,eye,axes,horizontal,1/f,ranges[0],colourRadii));stats.staticVisible=shown.length;stats.staticCulled=world.length-shown.length;
   const planned=actorLightPlan&&actorLightPlan.previous===shadowLight&&eye.every((v,k)=>v===actorLightPlan.eye[k])?actorLightPlan.plan:lightPlan(eye);actorLightPlan=null;
@@ -1031,13 +1069,13 @@ async function create(canvas,options={}){
   else{foveaWorld.fill(0);foveaSsr.fill(0);}
   const worldTextures={uPbrAlbedo:pbr[0],uPbrNormal:pbr[1],uPbrRough:pbr[2],uGroundAlbedo:ground[0]||groundFallback,uGroundDetail:ground[1]||groundFallback,uShadowMap:stats.shadows?shadowTarget:whiteDepth,uVoile:voile?{view:voile.textureView}:white};
   const diffuseSky=options.skyIrradiance?S.skyIrradiance(weather):null;
-  const worldValues={uGroundReady:groundReady,uSkySH0:diffuseSky?.c0,uSkySH1:diffuseSky?.c1,uSkySH2:diffuseSky?.c2,uOverlayMode:options.overlayLighting==='world'?1:0,uSeaMode:options.sea===false?0:1,uPhoto:fx.photo||0,uFovea:foveaWorld,uSeaOrigin:fx.sea?.origin||[0,0,0,0],uSeaMotion:fx.sea?.motion||[0,0,-1.25,0],uViewProjection:vp,uEye:eye,uForward:forward,uCloudOffset:fx.cloudOffset||weather.cloudOffset,uWindTime:[weather.wind,t],uLocalWindCount:windFrame.count,uLocalWindPosition:windFrame.positions,uLocalWindMotion:windFrame.motions,uSunDirection:environment?.sunDirection||[.4,.8,.3],uSunColor:weather.sunColor,uAmbient:weather.ambient,uFogColor:weather.fog,uEnvironment:[environment?1:0,weather.fogDensity],uNightHour:[environment?.night||0,environment?.hour??14],uSkyTop:weather.skyTop,uSkyBottom:weather.skyBottom,uWeather:weather.values,uLightDirection:lightDirections,uLightCone:lightCones,uLightPosition:lightPositions,uLightColor:lightColors,uLightRange:lightRanges,uLightCount:selected.length,uResolution:[canvas.width,canvas.height],uEffects:[t,fx.flash||0,fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0))],uShadowMatrix:shadowMatrices,uShadowSettings:[stats.shadows&&!sunOnly?shadowLights.length:0,shadowTexel,stats.shadows&&!sunOnly&&fx.torch!==false?1:0,stats.shadows&&environment?(sunOnly?2:1):0],uTorchPosition:fx.torch===false?[0,-1e5,0]:torchPosition,uVoileZone:voile?[voile.origine[0],voile.origine[1],1/Math.max(.001,voile.taille[0]),1/Math.max(.001,voile.taille[1])]:[0,0,0,0],uVoileForce:voile?Math.min(1,voile.force):0,uPbrReady:pbrReady,uVignette:config.vignette};
+  const worldValues={uGroundReady:groundReady,uSkySH0:diffuseSky?.c0,uSkySH1:diffuseSky?.c1,uSkySH2:diffuseSky?.c2,uOverlayMode:options.overlayLighting==='world'?1:0,uSeaMode:options.sea===false?0:1,uPhoto:fx.photo||0,uFovea:foveaWorld,uSeaOrigin:fx.sea?.origin||[0,0,0,0],uSeaMotion:fx.sea?.motion||[0,0,-1.25,0],uViewProjection:vp,uEye:eye,uForward:forward,uCloudOffset:fx.cloudOffset||weather.cloudOffset,uWindTime:[weather.wind,t],uLocalWindCount:windFrame.count,uLocalWindPosition:windFrame.positions,uLocalWindMotion:windFrame.motions,uSunDirection:environment?.sunDirection||[.4,.8,.3],uSunColor:weather.sunColor,uAmbient:weather.ambient,uFogColor:weather.fog,uEnvironment:[environment?1:0,weather.fogDensity],uNightHour:[environment?.night||0,environment?.hour??14],uSkyTop:weather.skyTop,uSkyBottom:weather.skyBottom,uWeather:weather.values,uLightDirection:lightDirections,uLightCone:lightCones,uLightPosition:lightPositions,uLightColor:lightColors,uLightRange:lightRanges,uLightCount:selected.length,uResolution:[canvas.width,canvas.height],uEffects:[t,fx.flash||0,fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0))],uShadowMatrix:shadowMatrices,uShadowSettings:[stats.shadows&&!sunOnly?shadowLights.length:0,shadowTexel,stats.shadows&&!sunOnly&&fx.torch!==false?1:0,stats.shadows&&environment?(sunOnly?2:1):0],uTorchPosition:fx.torch===false?[0,-1e5,0]:torchPosition,uVoileZone:voile?[voile.origine[0],voile.origine[1],1/Math.max(.001,voile.taille[0]),1/Math.max(.001,voile.taille[1])]:[0,0,0,0],uVoileForce:voile?Math.min(1,voile.force):0,uPbrReady:pbrReady,uVignette:config.vignette,uFrameNoise:runtimeTaa?(taaSequence*.61803398875)%1:0};
   if(photo)preparePhoto(encoder,dynamic,fx,worldValues,worldTextures);
   const mainUniforms=bind('world','main',worldValues,worldTextures);
   // Only SSR needs the world colour before the cockpit. Otherwise both passes share one attachment.
   const keepWorld=hasOverlay&&stats.reflections,sceneBeforeOverlay=keepWorld?targets.pre:targets.scene;
   const mainColor=targets.msaa?targets.msaa.view:sceneBeforeOverlay.view;
-  const pass=begin({label:'FERRO scene',colorAttachments:[{view:mainColor,...(targets.msaa&&(!hasOverlay||keepWorld)?{resolveTarget:sceneBeforeOverlay.view}:{}),loadOp:'clear',clearValue:CLEAR_LINEAR,storeOp:targets.msaa&&!hasOverlay?'discard':'store'}],depthStencilAttachment:{view:targets.depth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:stats.reflections?'store':'discard'}});
+  const pass=begin({label:'FERRO scene',colorAttachments:[{view:mainColor,...(targets.msaa&&(!hasOverlay||keepWorld)?{resolveTarget:sceneBeforeOverlay.view}:{}),loadOp:'clear',clearValue:CLEAR_LINEAR,storeOp:targets.msaa&&!hasOverlay?'discard':'store'}],depthStencilAttachment:{view:targets.depth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:stats.reflections||runtimeTaa?'store':'discard'}});
   if(environment){pass.setPipeline(pipeline('sky'));pass.setBindGroup(0,bind('sky','main',{uSkyRight:right,uSkyUp:up,uSkyForward:forward,uSkyTop:weather.skyTop,uSkyBottom:weather.skyBottom,uSkyFog:weather.fog,uSunDirection:environment.sunDirection,uSunColor:weather.sunColor,uSkyFov:[horizontal,1/f],uWeather:weather.values,uSkyMotion:[t,weather.wind],uCloudOffset:fx.cloudOffset||weather.cloudOffset,uSkyNight:environment.night}));pass.draw(3);stats.drawCalls++;}
   stats.backgroundWater=backgroundIndex.entries.length;stats.backgroundDrawCalls=0;
   if(backgroundIndex.entries.length){const before=stats.drawCalls;pass.setPipeline(pipeline('world',{background:true,masked:true}));pass.setBindGroup(0,mainUniforms);renderStatic(pass,backgroundIndex.entries,4);stats.backgroundDrawCalls=stats.drawCalls-before;}
@@ -1049,22 +1087,54 @@ async function create(canvas,options={}){
    const env=environment||S.indoor;Object.assign(crowdView,{oeil:eye,avant:forward,droite:right,haut:up,fov,tangente:1/f,focale:canvas.height*f*.5,largeur:canvas.width,hauteur:canvas.height,near,far,temps:t,qualite:quality,msaa:gpu.samples>1?gpu.samples:0,soleil:env.sunDirection,couleurSoleil:env.sunColor,ambiance:env.ambient,brouillard:env.fog,densiteBrouillard:env.fogDensity,cielHaut:env.skyTop,cielBas:env.skyBottom});
    Object.assign(crowdView.ombre,{textureView:stats.shadows?shadowTarget.view:whiteDepth.view,active:!!(stats.shadows&&environment),plein:sunOnly,texel:shadowTexel});crowdView.lumieres.nombre=selected.length;countCrowd(fx.foule.gpuColor(pass,crowdView));
   }
-  if(particles.length){
-   // Eliminate fully clipped rigid spray, smoke and tyre marks before sorting by
-   // distance. The surviving effects keep their original back-to-front order.
-   const visibleFx=effectView&&!warm?effectView.select(particles,eye,axes,horizontal,1/f,colourRadii,false,far):particles;
+  // Eliminate fully clipped rigid spray, smoke and tyre marks before sorting by
+  // distance. The surviving effects keep their original back-to-front order.
+  const visibleFx=particles.length&&effectView&&!warm?effectView.select(particles,eye,axes,horizontal,1/f,colourRadii,false,far):particles;
+  if(!runtimeTaa){
    if(visibleFx.length)renderEffects(pass,visibleFx,eye,t);
+   if(worldSurface)renderSurface(pass,surface,vp,null,eye,weather,false);
   }
-  if(worldSurface)renderSurface(pass,surface,vp,null,eye,weather,false);
   pass.end();
+  if(runtimeTaa){
+   // TAA : la scène opaque (avec gigue) se mélange à l'historique dans taaB, qui remplace l'image de la scène et
+   // devient l'historique suivant. Particules et surfaces transparentes viennent ensuite, sans gigue : la pluie et
+   // la fumée ne laissent pas de traînée et n'entrent jamais dans l'historique.
+   const historyPrev=targets.taaA,historyNext=targets.taaB,parity=taaSequence&1?'b':'a';stats.taaHistory=taaHistoryValid;
+   const taaPass=begin({label:'FERRO taa',colorAttachments:[{view:historyNext.view,loadOp:'clear',clearValue:[0,0,0,1],storeOp:'store'}]});
+   taaPass.setPipeline(pipeline('taa',{samples:1,target:format}));
+   taaPass.setBindGroup(0,bind('taa',parity,{uTexel:[1/canvas.width,1/canvas.height],uJitter:taaJitter,uReset:[taaHistoryValid?0:1,warm?1:0,projStable[10],projStable[14]],uReproject:reproject,uResolution:[canvas.width,canvas.height]},{uCurrent:sceneBeforeOverlay,uHistory:historyPrev,uDepth:targets.depth,uPrevDepth:targets.taaDepth}));
+   taaPass.draw(3);taaPass.end();stats.drawCalls++;
+   // Profondeur opaque de cette image, lue par la suivante pour valider son historique.
+   encoder.copyTextureToTexture({texture:targets.depth.texture},{texture:targets.taaDepth.texture},[canvas.width,canvas.height]);
+   encoder.copyTextureToTexture({texture:historyNext.texture},{texture:sceneBeforeOverlay.texture},[canvas.width,canvas.height]);
+   targets.taaA=historyNext;targets.taaB=historyPrev;
+   if(visibleFx.length||worldSurface){
+    const effectsPass=begin({label:'FERRO scene effects',colorAttachments:[{view:sceneBeforeOverlay.view,loadOp:'load',storeOp:'store'}],depthStencilAttachment:{view:targets.depth.view,depthLoadOp:'load',depthStoreOp:'store'}});
+    if(visibleFx.length)renderEffects(effectsPass,visibleFx,eye,t,vpStable);
+    if(worldSurface)renderSurface(effectsPass,surface,vpStable,null,eye,weather,false);
+    effectsPass.end();
+   }
+  }
   if(stats.reflections&&targets.msaa){const depthPass=begin({label:'FERRO SSR depth resolve',colorAttachments:[],depthStencilAttachment:{view:targets.resolvedDepth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'store'}});depthPass.setPipeline(depthResolvePipeline);depthPass.setBindGroup(0,targets.depthResolveBind);depthPass.draw(3);depthPass.end();stats.drawCalls++;}
   if(hasOverlay){
-   if(keepWorld&&!targets.msaa)encoder.copyTextureToTexture({texture:targets.pre.texture},{texture:targets.scene.texture},[canvas.width,canvas.height]);
-   const overlayPass=begin({label:'FERRO close weapon',colorAttachments:[{view:targets.msaa?targets.msaa.view:targets.scene.view,...(targets.msaa?{resolveTarget:targets.scene.view}:{}),loadOp:'load',storeOp:targets.msaa?'discard':'store'}],depthStencilAttachment:{view:targets.overlayDepth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}});
+   const overlayMsaa=runtimeTaa&&!!targets.overlayColor4,mainSamples=gpu.samples;
+   let overlayPass;
+   if(overlayMsaa){
+    // La scène résolue (effets compris) entre dans une cible 4× ; la résolution du cockpit la rend à targets.scene.
+    // Sans reflets, la source est targets.scene elle-même : elle passe d'abord par l'historique libéré (taaB).
+    let source=sceneBeforeOverlay;
+    if(source===targets.scene){encoder.copyTextureToTexture({texture:targets.scene.texture},{texture:targets.taaB.texture},[canvas.width,canvas.height]);source=targets.taaB;}
+    overlayPass=begin({label:'FERRO close weapon',colorAttachments:[{view:targets.overlayColor4.view,resolveTarget:targets.scene.view,loadOp:'clear',clearValue:[0,0,0,1],storeOp:'discard'}],depthStencilAttachment:{view:targets.overlayDepth4.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}});
+    overlayPass.setPipeline(copyPipelineMsaa(format));overlayPass.setBindGroup(0,copyBind(source.view));overlayPass.draw(3);stats.drawCalls++;
+    gpu.samples=4;
+   }else{
+    if(keepWorld&&!targets.msaa)encoder.copyTextureToTexture({texture:targets.pre.texture},{texture:targets.scene.texture},[canvas.width,canvas.height]);
+    overlayPass=begin({label:'FERRO close weapon',colorAttachments:[{view:targets.msaa?targets.msaa.view:targets.scene.view,...(targets.msaa?{resolveTarget:targets.scene.view}:{}),loadOp:'load',storeOp:targets.msaa?'discard':'store'}],depthStencilAttachment:{view:targets.overlayDepth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}});
+   }
    const origin=options.cameraRelativeOverlay===true?eye:undefined;
-   const overlayNear=Math.min(near,Math.max(.005,Number(camera.overlayNear)||near));let clip=vp;
+   const overlayNear=Math.min(near,Math.max(.005,Number(camera.overlayNear)||near));let clip=vpStable;
    if(overlayNear!==near||origin){
-    overlayProjection.set(projection);overlayProjection[10]=(far+overlayNear)/(overlayNear-far);overlayProjection[14]=2*far*overlayNear/(overlayNear-far);
+    overlayProjection.set(projStable);overlayProjection[10]=(far+overlayNear)/(overlayNear-far);overlayProjection[14]=2*far*overlayNear/(overlayNear-far);
     if(origin){relativeView.set(view);relativeView[12]=relativeView[13]=relativeView[14]=0;}
     S.multiply(overlayProjection,origin?relativeView:view,overlayVP);clip=overlayVP;
    }
@@ -1072,7 +1142,7 @@ async function create(canvas,options={}){
    if(colourOverlay.length){const batch=packOverlay(colourOverlay,environment,true,origin);ensureSlot(overlaySlot,batch);overlayPass.setPipeline(pipeline('world',{overlay:true}));overlayPass.setBindGroup(0,bind('world','overlay',{...worldValues,uViewProjection:clip,uDrawOrigin:origin},worldTextures));beginOpaque();renderBatch(overlayPass,batch,overlaySlot);flushMasked(overlayPass,'world',{overlay:true});}
    if(overlayParticles.length)renderEffects(overlayPass,overlayParticles,eye,t,clip,true,origin);
    if(overlaySurface)renderSurface(overlayPass,surface,clip,origin,eye,weather,true,keepWorld?targets.pre.view:null);
-   overlayPass.end();
+   overlayPass.end();gpu.samples=mainSamples;
   }
   const output=(presentationTexture?presentationTexture():context.getCurrentTexture()).createView(),brightness=Number.isFinite(fx.brightness)?Math.max(.5,Math.min(2,fx.brightness)):1;
   // LOT 0.3 : préfiltre, réflexions d'écran, réduction et élargissement Dual-Kawase, puis une composition unique vers le canvas.
@@ -1096,6 +1166,8 @@ async function create(canvas,options={}){
    for(let i=chain.length-1;i>0;i--)postPass(chain[i-1].view,'up'+i,{uPass:2,uTexel:[1/chain[i].width,1/chain[i].height]},{uBloom:chain[i]},'FERRO bloom up '+i,true);
   }
   postPass(output,'composite',{uPass:3,uBloomTexel:stats.bloom?[1/targets.a.width,1/targets.a.height]:[0,0],uBloomStrength:stats.bloom?config.bloomStrength/BLOOM_LEVELS:0,uExposure:tone.exposure,uTonemap:tone.index,uReflections:stats.reflections?1:0,uVignette:config.vignette,uScreenEffects:[fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0)),brightness,config.dither?1:0],uResolution:[canvas.width,canvas.height]},{uScene:targets.scene,uBloom:stats.bloom?targets.a:white,uReflection:stats.reflections?targets.reflection:white},'FERRO present',false,true);
+  // L'image de préchauffage n'a pas de passé utile : l'historique repart de zéro à l'image suivante.
+  if(runtimeTaa){taaPrevVp.set(taaStable);taaPrevTime=t;taaPrevEye.set(eye);taaPrevForward.set(forward);taaWidth=canvas.width;taaHeight=canvas.height;taaSequence++;taaHistoryValid=!warm;}
   finishTiming(encoder,timed);device.queue.submit([encoder.finish()]);readTiming(timed);evictIdleLots();stats.gpuBuffers=buffers.size;stats.gpuTextures=textures.size;stats.pipelineCount=pipelines.size;stats.uniformSlots=bindings.size;
  }
  function draw(camera,dynamic,fx,presentationTexture){

@@ -272,12 +272,15 @@
   const OPAQUE_OPACITY_FRAGMENT=`
   flat in float vOpacity;
   uniform float uLotBlend;
+  // TAA (0.3.60) : décalage d'image commun aux deux silhouettes ; l'historique moyenne le tramage en vraie
+  // transparence. Vaut 0 sans TAA (et toujours pour les ombres) : le motif reste alors fixe dans le temps.
+  uniform float uFrameNoise;
   void opaqueOpacityDiscard(){
     // External instanced geometry may share a complementary screen fade with its host.
     float blend=vOpacity>1.?vOpacity-2.:uLotBlend;
     if(blend!=0.){
       // Both silhouettes sample the same pixel, independent of geometry, eye, or time.
-      float cell=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+      float cell=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+uFrameNoise);
       if(blend>0.?cell>=blend:cell< -blend)discard;
     }
     if(vOpacity>=1.)return;

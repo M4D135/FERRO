@@ -256,7 +256,7 @@ def compile_pair(name,pair):
 # of vec4f / mat4x4f / array<vec4f, N> fields, each annotated `// @uniform <name> <type>` with the logical type the
 # JavaScript writer expects. Textures are `// @texture <name> <dimension> <sampleType> <samplerType>` annotations on
 # the `<name>_texture` declaration; the sampler follows at the next binding.
-NATIVE={'fx':'src/ferro/wgsl/fx.wgsl','post':'src/ferro/wgsl/post.wgsl'}
+NATIVE={'fx':'src/ferro/wgsl/fx.wgsl','post':'src/ferro/wgsl/post.wgsl','taa':'src/ferro/wgsl/taa.wgsl'}
 FIELD=re.compile(r'^\s*(\w+)\s*:\s*(mat4x4f|vec4f|array<vec4f,\s*(\d+)>)\s*,\s*//\s*@uniform\s+(\w+)\s+(\w+)')
 TEXTURE=re.compile(r'@binding\((\d+)\)\s*var\s+(\w+)_texture\s*:[^;]*;\s*//\s*@texture\s+(\w+)\s+([\w-]+)\s+([\w-]+)\s+([\w-]+)')
 def compile_native(name,path):
