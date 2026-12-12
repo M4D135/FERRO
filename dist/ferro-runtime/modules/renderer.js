@@ -1178,7 +1178,8 @@ ${SURFACE_NOISE_RESULT}
       if(wMeadow>wa){lb=la;wb=wa;la=3.;wa=wMeadow;}else if(wMeadow>wb){lb=3.;wb=wMeadow;}
       if(wSnow>wa){lb=la;wb=wa;la=5.;wa=wSnow;}else if(wSnow>wb){lb=5.;wb=wSnow;}
       float gDist=length(uEye-vWorld),gBreak=noise(vWorld.xz*.11)-.5,ny=geometricNormal.y;
-      float wRock=m>8.5?1.:smoothstep(.80,.60,ny+gBreak*.08);
+      // 0.3.55 : sous une teinte de neige, la neige tient jusque vers 52° (talus d'accotement, versants) ; roche nue au-delà.
+      float wRock=m>8.5?1.:smoothstep(.80-.18*wSnow,.60-.18*wSnow,ny+gBreak*.08);
       float wScree=(1.-wRock)*smoothstep(.95,.82,ny+gBreak*.10)*.9;
       vec2 wp=vWorld.xz;
       vec4 gA=vec4(.5),gD=vec4(.5,.5,.9,1.),tA=vec4(.5),tD=vec4(.5,.5,.9,1.);
