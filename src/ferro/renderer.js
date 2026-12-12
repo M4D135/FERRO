@@ -4334,6 +4334,15 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       }
       out.length=written;return sunLotSelection;
     }
+    // uLotBlend (dither complémentaire lodBlend, lot 12/12) : n'est émis que lorsqu'il change —
+    // sans lot lodBlend dessiné, aucune émission supplémentaire et les appels GL de 0.3.26 restent
+    // exactement ceux que les oracles tiennent ; la remise à 0 reste réelle (l'état du shader est 0).
+    let dernierLotBlend=0;
+    function poserLotBlend(valeur){
+      if(valeur===dernierLotBlend)return;
+      dernierLotBlend=valeur;
+      gl.uniform1f(uniforms.uLotBlend,valeur);
+    }
     function dessinerLots(eye,axes,horizontal,vertical,far,accepte,radii,masqueLots){
       let dessines=0;
       for(const entry of lotView.candidates(accepte,axes,horizontal,vertical,far,radii,!!accepte&&cullSun)){const l=entry.lot;
@@ -4366,14 +4375,14 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         // revient à 0 avant tout dessin ordinaire.
         const pas=entry.lodStep;
         if(!accepte&&l.lodBlend===true&&pas>0&&pas<10){
-          gl.uniform1f(uniforms.uLotBlend,pas/10);
+          poserLotBlend(pas/10);
           if(l.tampon){renderBatch(l.paquet,l.tampon,false,false,cacheLignesLots);dessines++;}
-          gl.uniform1f(uniforms.uLotBlend,-pas/10);
+          poserLotBlend(-pas/10);
           if(l.tamponLoin){renderBatch(l.paquetLoin,l.tamponLoin,false,false,cacheLignesLots);dessines++;}
-          gl.uniform1f(uniforms.uLotBlend,0);
+          poserLotBlend(0);
           continue;
         }
-        gl.uniform1f(uniforms.uLotBlend,0);
+        poserLotBlend(0);
         const proche=!l.paquetLoin||entry.near;
         const batch=proche?l.paquet:l.paquetLoin;
         renderBatch(clipped?selectSunLot(batch):batch,proche?l.tampon:l.tamponLoin,false,!!accepte,cacheLignesLots);dessines++;
