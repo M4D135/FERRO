@@ -260,3 +260,26 @@ test('photo shadow views (static sun precompute, vehicle detail tile) defer thei
   assert.deepEqual(tile.map(d=>[d.materials,d.front,d.masked]),[[[1],'true','false'],[[2],'true','true']]);
   f.renderer.dispose();
 });
+
+test('les lots éligibles partagent neuf couvertures intermédiaires, deux silhouettes au plus',async()=>{
+  const f=await fixture(), centre=[0,1,-32], near=box(centre,26),far=box(centre,27);
+  const lot={centre,rayon:2,bascule:30,portee:100,detailLointain:true};
+  const vue={...camera,pos:[0,1,0]},fx={adaptive:false,shadows:false,bloom:false};
+  for(const avecProche of [true,false]){
+    f.renderer.setLots([{...lot,lodBlend:true,objets:avecProche?[near]:[],loin:[far]}],{progressif:true});
+    for(const n of [0,1,2,3,4,5,6,7,8,9,10,9,8,7,6,5,4,3,2,1,0]){
+      vue.pos[2]=(5-n)*2.1;f.draws.length=0;f.renderer.draw(vue,[],fx);
+      const models=f.draws.filter(d=>d.pass==='FERRO scene'&&d.materials.some(m=>m===26||m===27));
+      assert.equal(models.length,(avecProche&&n>0?1:0)+(n<10?1:0));
+      for(const draw of models) {
+        const near=draw.materials[0]===26;
+        if(n>0&&n<10){assert.equal(draw.masked,'true');assert.equal(draw.bind,'world:lod'+(9+(near?n:-n)));}
+        else assert.equal(draw.masked,'false');
+      }
+    }
+  }
+  f.renderer.setLots([{...lot,objets:[near],loin:[far]}]);
+  f.draws.length=0;vue.pos[2]=0;f.renderer.draw(vue,[],fx);
+  assert.equal(f.draws.filter(d=>d.pass==='FERRO scene'&&d.materials.includes(27)).length,1);
+  assert.equal(f.renderer.stats.lodBlendLots,0);f.renderer.dispose();
+});

@@ -650,6 +650,22 @@ async function create(canvas,options={}){
    if((slot.near||slot.far)&&now-slot.used>300)releaseLot(slot);
   }
  }
+ // One existing mesh per representation. Only models in the transition band
+ // use the masked pipeline. Each fraction shares one frame uniform across all lots.
+ const lodBuckets=Array.from({length:19},()=>[]);
+ function flushLod(pass,values,textures,mainUniforms){
+  let active=false;
+  for(let i=0;i<lodBuckets.length;i++){
+   const bucket=lodBuckets[i];
+   if(!bucket.length)continue;
+   if(!active){pass.setPipeline(pipeline('world',{masked:true}));active=true;}
+   values.uLotBlend=(i-9)/10;
+   pass.setBindGroup(0,bind('world','lod'+i,values,textures));
+   for(const model of bucket){renderBatch(pass,model.batch,model,false,false,false,model.lodClip);model.lodClip=null;}
+   bucket.length=0;
+  }
+  if(active){values.uLotBlend=0;pass.setBindGroup(0,mainUniforms);}
+ }
  function renderLots(pass,eye,axes,h,v,far,accept,radii,masqueLots){
   // Every lot in this pass indexes the same geometry. The instance buffer
   // varies between lots. Terrain and external scene hooks stay outside this loop.
@@ -662,7 +678,16 @@ async function create(canvas,options={}){
    if(entry.cover&&entry.distance>entry.range)continue;
    if(accept?l.ombre===false||!accept(entry.bounds):entry.distance>Math.min(far,entry.range)||!S.visible(entry.bounds,eye,axes,h,v,far,radii))continue;
    if(l.detailProcheSeul&&!entry.near)continue;
-   if(!slot.ready)uploadLot(slot,!entry.near);
+   const blending=!accept&&entry.lodStep>0&&entry.lodStep<10&&
+    (l.detailLointain||l.loin?.length||l.paquetLoin);
+   if(!slot.ready)uploadLot(slot,!entry.near&&!blending);
+   if(blending){
+    lotInterior.p=entry.bounds.p;lotInterior.radius=-entry.bounds.radius;
+    const clip=intersects&&!intersects(lotInterior)?intersects:null;
+    if(slot.near?.batch?.groups.length){slot.near.lodClip=clip;lodBuckets[9+entry.lodStep].push(slot.near);}
+    if(slot.far?.batch?.groups.length){slot.far.lodClip=clip;lodBuckets[9-entry.lodStep].push(slot.far);}
+    slot.used=lotView.frame;stats.lodBlendLots++;count++;continue;
+   }
    const plan=entry.cover&&slot.groundPlan,fresh=plan&&plan.frame!==lotView.frame;
    if(plan&&S.prepareGroundCover(plan,entry,lotView.frame,vegetationState.eye,vegetationState)){
     if(fresh)stats.lotInstanceTests+=plan.tested;
@@ -985,7 +1010,9 @@ async function create(canvas,options={}){
   const colourOverlay=overlayView?overlayView.select(overlay,eye,axes,horizontal,1/f,colourRadii,warm):overlay;
   stats.overlayCulled=overlay.length-colourOverlay.length;
   const dynamicBatch=detail?photo.splitPack(ordinary,photo.nearMeshes,environment):packDynamic(ordinary,environment,true),torchPosition=eye.map((v,i)=>v+right[i]*.16-up[i]*.08),sunOnly=!!fx.sunOnly,hasOverlay=colourOverlay.length>0||overlayParticles.length>0||overlaySurface;
-  stats.drawCalls=stats.maskedDrawCalls=stats.lotTrianglesSkipped=stats.triangles=stats.instances=stats.uploadBytes=stats.uniformUploadBytes=stats.fxInstances=stats.lotsOccultes=stats.nappesOccultees=0;maskPhase=false;maskCount=0;stats.bloom=bloomEnabled(fx);stats.shadows=shadowsEnabled(fx);
+  for(const bucket of lodBuckets)bucket.length=0;
+ stats.lodBlendLots=0;
+ stats.drawCalls=stats.maskedDrawCalls=stats.lotTrianglesSkipped=stats.triangles=stats.instances=stats.uploadBytes=stats.uniformUploadBytes=stats.fxInstances=stats.lotsOccultes=stats.nappesOccultees=0;maskPhase=false;maskCount=0;stats.bloom=bloomEnabled(fx);stats.shadows=shadowsEnabled(fx);
   stats.reflections=config.reflections&&stats.bloom&&fx.reflections!==false&&fx.reflections!=='off';stats.reflectionSteps=stats.reflections?18:0;
   prepareFrameTargets(hasOverlay,stats.bloom,stats.reflections,stats.shadows);
   const shadowTexel=stats.shadows?1/(2*shadowTarget.size):1;
@@ -1017,6 +1044,7 @@ async function create(canvas,options={}){
   pass.setPipeline(pipeline('world'));pass.setBindGroup(0,mainUniforms);beginOpaque();renderStatic(pass,shown,0);if(camera.chunked)drawChunks(pass,c=>S.visible(c,eye,axes,horizontal,1/f,Math.min(far,c.range),colourRadii));
   renderNappes(pass,eye,axes,horizontal,1/f,far,mainUniforms,colourRadii,fx.masqueNappes);stats.lotsVisibles=warm?renderLotsWarm(pass,false):renderLots(pass,eye,axes,horizontal,1/f,far,null,colourRadii,fx.masqueLots);renderBatch(pass,dynamicBatch,dynamicSlot);if(crowd)renderBatch(pass,crowd,crowdSlot);for(const entry of pdrLots)renderBatch(pass,entry.batch,entry);
   flushMasked(pass,'world');
+  flushLod(pass,worldValues,worldTextures,mainUniforms);
   if(typeof fx.foule?.gpuColor==='function'){
    const env=environment||S.indoor;Object.assign(crowdView,{oeil:eye,avant:forward,droite:right,haut:up,fov,tangente:1/f,focale:canvas.height*f*.5,largeur:canvas.width,hauteur:canvas.height,near,far,temps:t,qualite:quality,msaa:gpu.samples>1?gpu.samples:0,soleil:env.sunDirection,couleurSoleil:env.sunColor,ambiance:env.ambient,brouillard:env.fog,densiteBrouillard:env.fogDensity,cielHaut:env.skyTop,cielBas:env.skyBottom});
    Object.assign(crowdView.ombre,{textureView:stats.shadows?shadowTarget.view:whiteDepth.view,active:!!(stats.shadows&&environment),plein:sunOnly,texel:shadowTexel});crowdView.lumieres.nombre=selected.length;countCrowd(fx.foule.gpuColor(pass,crowdView));

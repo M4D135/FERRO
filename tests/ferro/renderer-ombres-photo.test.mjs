@@ -401,7 +401,12 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
     // par tools/webgpu-shaders.py pour world et worldPhoto) ; WebGL2 garde ses appels GL historiques. On retire
     // des sources compilées exactement les ajouts 0.3.53 pour retrouver les empreintes historiques sans les
     // changer — même discipline que vent0352 → vent0351. Les traces GL ne bougent pas.
+    // FERRO 0.3.59 : la couverture complémentaire est vérifiée par les tests de lots.
+    // Isoler exactement ses trois ajouts pour continuer de contrôler tous les autres octets.
     const sol0353=code=>code
+      .replace('  uniform float uLotBlend;\n','')
+      .replace("    // External instanced geometry may share a complementary screen fade with its host.\n    float blend=vOpacity>1.?vOpacity-2.:uLotBlend;\n    if(blend!=0.){\n      // Both silhouettes sample the same pixel, independent of geometry, eye, or time.\n      float cell=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));\n      if(blend>0.?cell>=blend:cell< -blend)discard;\n    }\n",'')
+      .replace('abs(iColor.w)>=4.?abs(iColor.w)-2.:','')
       .replace(/#ifdef FERRO_GROUND_LIBRARY\n[\s\S]*?\n#endif\n/g,'')
       .replace(/    \/\/ FERRO 0\.3\.53 : sols naturels du terrain[^\n]*\n    \/\/ teinte de l'hôte[^\n]*\n/g,'')
       .replace(/    \/\/ FERRO 0\.3\.53 : terre, sable[^\n]*\n    \/\/ ajouté[^\n]*\n    bool naturalGround=[^\n]*\n/g,'')

@@ -13,7 +13,7 @@ const source=readFileSync(new URL('../../src/ferro/renderer.js',import.meta.url)
 function fixture(options={}){
   const state={serial:0,constant:256,unit:0,boundDraw:null,boundRead:null,boundFramebuffer:null,boundRenderbuffer:null,boundArray:null,program:null,
     scissorOn:false,scissorBox:[0,0,640,360],polls:0,finishes:0,flushes:0,syncs:[],trace:null};
-  const live=new Map(),draws=[],uploads=[],listeners=new Map(),bindings=new Map(),constants=new Map(),order=[];
+  const live=new Map(),draws=[],uploads=[],listeners=new Map(),bindings=new Map(),constants=new Map(),order=[],uniforms=[];
   const canvas={width:640,height:360,clientWidth:640,clientHeight:360,getContext:()=>gl,
     addEventListener:(name,f)=>listeners.set(name,f),removeEventListener:name=>listeners.delete(name)};
   const make=kind=>{const h={kind,id:++state.serial};live.set(h.id,h);return h;};
@@ -45,6 +45,7 @@ function fixture(options={}){
       bytes:typeof data==='number'?data:length!==undefined?length*data.BYTES_PER_ELEMENT:data?.byteLength||0,sized:typeof data==='number',partial:length!==undefined}),
     bufferSubData:(target,offset,data,srcOffset=0,length)=>uploads.push({method:'bufferSubData',buffer:state.boundArray,bytes:(length===undefined?data.length-srcOffset:length)*data.BYTES_PER_ELEMENT}),
     useProgram:p=>{state.program=p;},
+    uniform1f:(loc,v)=>uniforms.push({loc,v}),
     enable:cap=>{if(cap===gl.SCISSOR_TEST)state.scissorOn=true;},disable:cap=>{if(cap===gl.SCISSOR_TEST)state.scissorOn=false;},
     isEnabled:cap=>cap===gl.SCISSOR_TEST&&state.scissorOn,scissor:(x,y,w,h)=>{state.scissorBox=[x,y,w,h];},
     drawElementsInstanced:(mode,count,type,offset,instances)=>draws.push({kind:'instanced',program:state.program,buffer:state.boundArray,target:state.boundDraw,count,offset,instances,scissor:scissor()}),
@@ -81,7 +82,7 @@ function fixture(options={}){
   try{renderer=context.FRender.create(canvas,{msaa:4,reflections:true,shadowMapScale:2,...options.creation});}catch(e){if(!options.expectError)throw e;error=e;}
   const resources=kind=>Array.from(live.values()).filter(h=>h.kind===kind);
   const isShadow=target=>!!target&&!target[gl.COLOR_ATTACHMENT0]&&target[gl.DEPTH_ATTACHMENT]?.kind==='Texture';
-  return {renderer,error,canvas,gl,state,live,draws,uploads,order,listeners,resources,isShadow,context,S:context.FRender.shared,
+  return {renderer,error,canvas,gl,state,live,draws,uploads,order,uniforms,listeners,resources,isShadow,context,S:context.FRender.shared,
     msaa:()=>resources('Renderbuffer').filter(h=>h.storage?.samples>1),
     ssr:()=>resources('Texture').filter(h=>h.storage?.format===gl.DEPTH_COMPONENT24&&h.storage.width===canvas.width&&h.storage.height===canvas.height),
     atlas:()=>resources('Texture').filter(h=>h.storage?.format===gl.DEPTH_COMPONENT24&&h.storage.width===h.storage.height&&h.storage.width>canvas.width),
@@ -579,4 +580,39 @@ test('WebGPU reuses a sun-only atlas with its original projection and invalidate
   fx.shadows=false;frame(1.129,false);fx.shadows=true;frame(1.145,false);
   frame(.9,false);fx.sunShadowInterval=0;frame(.916,false);
   r.dispose();
+});
+
+const cameraLotBlend = { pos: [0, 1.6, 0], yaw: 0, pitch: 0, fov: 60, far: 900 };
+const optionsLotBlend = { time: 1, adaptive: false, shadows: false, torch: false, bloom: false, msaa: false, reflections: false };
+function objet(z) { return { shape: 'box', p: [0, .5, -z], r: [0, 0, 0], s: [1, 1, 1] }; }
+function relever(z) {
+  const f = fixture({ window: { setTimeout, clearTimeout } });
+  f.renderer.setWorld([], [], {});
+  f.renderer.setLots([{ centre: [0, .5, -z], rayon: 6, objets: [objet(z)], loin: [objet(z)], lodBlend: true }]);
+  f.uniforms.length = 0; f.draws.length = 0;
+  f.renderer.draw(cameraLotBlend, [], optionsLotBlend);
+  const vals = f.uniforms;
+  const negLoc = vals.filter(u => u.v < 0).map(u => u.loc);
+  const loc = negLoc[0];
+  const pos = loc === undefined ? [] : vals.filter(u => u.loc === loc && u.v > 0).map(u => u.v);
+  const neg = vals.filter(u => u.v < 0).map(u => u.v);
+  return { vals: vals.map(u => u.v), locs: vals.map(u => u.loc), loc, pos, neg };
+}
+test('dans la bande : les deux tampons dessinés, uLotBlend +step/10 puis -step/10, retour à 0', () => {
+  let vuPaire = false;
+  for (const z of [30, 60, 90, 120, 160, 220, 300]) {
+    const r = relever(z);
+    if (r.pos.length && r.neg.length) {
+      vuPaire = true;
+      const iNeg = r.vals.lastIndexOf(r.neg[r.neg.length - 1]);
+      assert.ok(r.vals.slice(iNeg + 1).includes(0), 'retour à 0 après le tampon lointain');
+      break;
+    }
+  }
+  assert.ok(vuPaire, 'au moins une distance dans la bande dessine les deux tampons');
+});
+test('hors bande : un seul modèle, aucun uniforme positif ni négatif', () => {
+  const r = relever(700);
+  assert.equal(r.pos.length, 0, 'pas de variante proche marquée hors bande');
+  assert.equal(r.neg.length, 0, 'pas de variante lointaine marquée hors bande');
 });

@@ -164,7 +164,13 @@
       const fov=l.lodReferenceFov,referenceHeight=l.lodReferenceHeight;
       if(fov!==lastFov){fovScale=lotFovScale(fov,vertical)??1;lastFov=fov;}
       if(referenceHeight!==lastHeight){heightScale=lotHeightScale(referenceHeight,height)??1;lastHeight=referenceHeight;}
-      entry.near=entry.distance<Math.max((l.bascule||240)*fovScale*heightScale,active?cover.density[1]:0);
+      const threshold=Math.max((l.bascule||240)*fovScale*heightScale,active?cover.density[1]:0);
+      entry.near=entry.distance<threshold;
+      entry.lodStep=-1;
+      if(l.lodBlend===true&&!active&&!l.detailProcheSeul){
+        const halfWidth=Math.max(10,threshold*.35);
+        entry.lodStep=Math.max(0,Math.min(10,Math.round(5+5*(threshold-entry.distance)/halfWidth)));
+      }
       entry.cover=active;entry.view=frame;distanceTests++;
     }
     function mark(entry){

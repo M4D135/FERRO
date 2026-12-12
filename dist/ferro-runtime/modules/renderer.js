@@ -171,7 +171,13 @@
       const fov=l.lodReferenceFov,referenceHeight=l.lodReferenceHeight;
       if(fov!==lastFov){fovScale=lotFovScale(fov,vertical)??1;lastFov=fov;}
       if(referenceHeight!==lastHeight){heightScale=lotHeightScale(referenceHeight,height)??1;lastHeight=referenceHeight;}
-      entry.near=entry.distance<Math.max((l.bascule||240)*fovScale*heightScale,active?cover.density[1]:0);
+      const threshold=Math.max((l.bascule||240)*fovScale*heightScale,active?cover.density[1]:0);
+      entry.near=entry.distance<threshold;
+      entry.lodStep=-1;
+      if(l.lodBlend===true&&!active&&!l.detailProcheSeul){
+        const halfWidth=Math.max(10,threshold*.35);
+        entry.lodStep=Math.max(0,Math.min(10,Math.round(5+5*(threshold-entry.distance)/halfWidth)));
+      }
       entry.cover=active;entry.view=frame;distanceTests++;
     }
     function mark(entry){
@@ -265,7 +271,15 @@
   // surviving fragments retain the ordinary material, lighting and depth path.
   const OPAQUE_OPACITY_FRAGMENT=`
   flat in float vOpacity;
+  uniform float uLotBlend;
   void opaqueOpacityDiscard(){
+    // External instanced geometry may share a complementary screen fade with its host.
+    float blend=vOpacity>1.?vOpacity-2.:uLotBlend;
+    if(blend!=0.){
+      // Both silhouettes sample the same pixel, independent of geometry, eye, or time.
+      float cell=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+      if(blend>0.?cell>=blend:cell< -blend)discard;
+    }
     if(vOpacity>=1.)return;
     if(vOpacity<=0.)discard;
     vec3 cell=floor(vLocal*max(vDimensions,vec3(.001))*64.);
@@ -445,7 +459,7 @@
     // 0/1 retain the historical no-colour/colour markers, including all FX
     // alpha values in [0,1]. Opaque opacity uses disjoint ranges without a
     // larger instance stride: [2,3) with a tint, [-2,-1] without one.
-    vOpacity=iColor.w>1.?clamp(iColor.w-2.,0.,1.):iColor.w<0.?clamp(-iColor.w-1.,0.,1.):1.;
+    vOpacity=abs(iColor.w)>=4.?abs(iColor.w)-2.:iColor.w>1.?clamp(iColor.w-2.,0.,1.):iColor.w<0.?clamp(-iColor.w-1.,0.,1.):1.;
     vec3 anchor=WORLD_POINT(iPosition.xyz);
     bool groundCover=mod(floor(iRotation.w*.0625),2.)>.5;
     vGroundCoverage=1.;
@@ -4340,12 +4354,24 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
           if(masqueLots&&masqueLots[indicesSourceLots[entry.index]]){stats.lotsOccultes=(stats.lotsOccultes||0)+1;continue;}
           if(entry.distance>Math.min(far,entry.range))continue;if(!visible(entry.bounds,eye,axes,horizontal,vertical,far,radii))continue;
         }
-        if(lotsProgressifs)chargerLot(entry.index,!entry.near);
+        const pas=entry.lodStep;
+        const fondu=!accepte&&pas>0&&pas<10&&(l.detailLointain||l.loin?.length||l.paquetLoin);
+        if(lotsProgressifs)chargerLot(entry.index,!entry.near&&!fondu);
         if(!l.tampon&&!l.tamponLoin)continue;
         const plan=entry.cover&&groundPlans.get(l),fresh=plan&&plan.frame!==lotView.frame;
         if(plan&&prepareGroundCover(plan,entry,lotView.frame,vegetationState.eye,vegetationState)){
           if(fresh)stats.lotInstanceTests+=plan.tested;
           if(plan.count){renderGroundCover(plan,l.tampon,l.tamponLoin,!!accepte);dessines++;}continue;
+        }
+        if(fondu){
+          if(uniforms.uLotBlend===undefined)uniforms.uLotBlend=gl.getUniformLocation(program,'uLotBlend');
+          try{
+            gl.uniform1f(uniforms.uLotBlend,pas/10);
+            if(l.paquet?.groups.length){renderBatch(l.paquet,l.tampon,false,false,cacheLignesLots);dessines++;}
+            gl.uniform1f(uniforms.uLotBlend,-pas/10);
+            if(l.paquetLoin?.groups.length){renderBatch(l.paquetLoin,l.tamponLoin,false,false,cacheLignesLots);dessines++;}
+          }finally{gl.uniform1f(uniforms.uLotBlend,0);}
+          continue;
         }
         const proche=!l.paquetLoin||entry.near;
         const batch=proche?l.paquet:l.paquetLoin;
