@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-12",
+  "candidateCommit": "8042516cd10061814419191d22580445ccb0b721",
+  "workflow": ".github/workflows/qualification-opacity.yml",
+  "workflowSha256": "a44bcdca0daf91d3837aa8ce2da7b6acb8cf399757a0d2c58ef56a58ed8f1dd1",
+  "onlyPreparationStepChanged": true,
+  "baselineRefUnchanged": "7de089805ba04465d48684085a79a84fa6160b26",
+  "baselineVersion": "0.3.15",
+  "candidateVersion": "0.3.55",
+  "preparation": {
+    "exactStep": "Prepare exact baseline and provenance",
+    "shell": "bash --noprofile --norc -e -o pipefail",
+    "environment": {
+      "BASELINE_REF": "7de089805ba04465d48684085a79a84fa6160b26"
+    },
+    "stepSha256": "b188695cbabea904d3d273a5518febaaaecb31623dce89898c9c07fe0cb8e552",
+    "exitCode": 0,
+    "allTrackedFilesPresent": 502
+  },
+  "qualification": {
+    "exactStep": "Qualify pinned EMPRISE pilot renderer hooks",
+    "command": "python3 -u tools/qualification-opacity-emprise.py --baseline build/opacity-baseline --output build/qualification-opacity/emprise 2>&1 | tee build/qualification-opacity/emprise.log",
+    "shell": "bash --noprofile --norc -e -o pipefail",
+    "exitCode": 1,
+    "allHostTestsPassed": false,
+    "noNewFailures": false,
+    "currentCandidateContractsPassed": true
+  },
+  "standardSuiteEntryPoint": {
+    "file": "tests/ferro/emprise-current.test.mjs",
+    "sha256": "1dc7fdbc1c7a38ca111d56a00bab05bf5dbd13a4b6e1441dfb3bc2a446ff409f",
+    "command": "node --test --test-reporter=tap tests/ferro/emprise-current.test.mjs",
+    "exitCode": 0,
+    "wrapperTests": 1,
+    "currentRenderingTests": 6,
+    "allPassed": true,
+    "skipped": 0,
+    "sameSixContractsAlreadyCountedInTargetedTotal": true
+  },
+  "scope": "Only the two named workflow steps and the new normal-suite wrapper were executed for this correction. No full GitHub Actions run, shader regeneration, EGL pixels, browser or hardware GPU qualification is claimed."
+}

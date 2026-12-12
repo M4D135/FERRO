@@ -106,5 +106,25 @@
     "testInput": "Reconstructed pinned contract and canonical 34-module fixture, not a complete checkout",
     "validFixturePassed": true,
     "modifiedBuildRejected": true
+  },
+  "opacityWorkflowCaller": {
+    "baselineVersion": "0.3.15",
+    "baselineCommit": "7de089805ba04465d48684085a79a84fa6160b26",
+    "candidateCommit": "8042516cd10061814419191d22580445ccb0b721",
+    "fullTrackedCheckout": 502,
+    "prepareExitCode": 0,
+    "qualifierExitCode": 1,
+    "noNewFailures": false,
+    "currentCandidateContractsPassed": true,
+    "scope": "Exact preparation and EMPRISE commands exercised; all other workflow gates unchanged and not rerun.",
+    "proof": "workflow-opacity/execution.json"
+  },
+  "standardSuiteCurrentHostWrapper": {
+    "passed": true,
+    "wrapperTests": 1,
+    "currentRenderingContractsAlreadyCounted": 6,
+    "realInstallerAndLockCheck": true,
+    "corePassed": true,
+    "mainQualificationWorkflowModified": false
   }
 }

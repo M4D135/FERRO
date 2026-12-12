@@ -126,6 +126,49 @@ exécutées, mais aucun shader ni pixel n’est simulé ou validé. Le rapport a
 `currentCandidateContractsPassed: true` sans modifier le verdict historique
 `allHostTestsPassed: false`.
 
+### Exécution dans la suite standard
+
+`tests/ferro/emprise-current.test.mjs` crée un hôte temporaire, y copie seulement le contrat
+public et les tests actuels, puis appelle le véritable installateur et le vérificateur de
+verrou. Le cœur doit ensuite fonctionner et les six contrats de rendu réussir sans saut.
+Le sous-processus Node est un lanceur distinct : il ne conserve pas `NODE_TEST_CONTEXT` du
+test parent, qui supprimerait autrement son rapport TAP. La commande de la suite habituelle
+`node --test tests/ferro/*.test.mjs tests/recipes.test.cjs` inclut ce point d’entrée sans
+modification du workflow principal de qualification.
+
+Le test enveloppant passe, avec **six contrats exécutés et zéro ignoré**. Il ne représente pas
+un septième contrat de rendu : les six sont déjà compris dans le total ciblé de 21.
+
+### Correction de l’appel du workflow opacity
+
+La relecture a trouvé un appel devenu incomplet : `qualification-opacity.yml` ne reconstruisait
+que quatre fichiers de rendu du témoin, alors que le nouvel outil installe et vérifie le moteur
+complet. Seule sa préparation a été corrigée. Elle crée maintenant un worktree détaché complet
+au **même `BASELINE_REF`**, vérifie le commit résolu et la présence de chaque fichier suivi,
+puis conserve l’arbre Git dans la provenance. Les autres étapes, commandes, conditions,
+attentes et seuils sont inchangés.
+
+Les deux blocs exacts extraits du workflow ont été exécutés localement avec le comportement
+Bash de CI (`--noprofile --norc -e -o pipefail`) :
+
+- Préparation : **exit 0**, témoin `7de089805ba04465d48684085a79a84fa6160b26`, FERRO 0.3.15,
+  **502/502 fichiers suivis présents**. Candidat identifié : `8042516cd10061814419191d22580445ccb0b721`.
+- Qualification EMPRISE : installation vérifiée **34/34** sur le témoin et **35/35** sur le
+  candidat 0.3.55 ; cœurs et cinq anciens contrats réussis sur les deux ; six contrats actuels
+  réussis sur le candidat. **Exit 1 conservé**, `noNewFailures: false`.
+
+| Ancien contrat | Témoin inchangé 0.3.15 | Candidat 0.3.55 |
+|---|---|---|
+| Overlay | `ReferenceError: photoOverlay is not defined` dans le harnais d’extraction | Délimiteur source introuvable : `assert(start>0&&end>start)` |
+| WebGPU | Upload : `128 !== 0` | Nombre de passes de bloom : `7 !== 3` |
+
+L’appel n’est plus bloqué par une référence incomplète. Le résultat rouge indique que ces deux
+vieux harnais ne fournissent pas une preuve d’absence de régression entre ces versions : leurs
+échecs diffèrent. Aucune signature ni assertion n’a été ajoutée ou assouplie pour rendre cette
+comparaison verte. Le workflow spécialisé conserve donc cette barrière. Ces exécutions ne
+comprennent pas une nouvelle génération Naga, les pixels EGL, les autres étapes ni un run
+GitHub Actions complet. Les preuves exactes sont dans `workflow-opacity/`.
+
 ## Autres vérifications et limite de l’environnement
 
 - Le verrou FERRO 0.3.55 passe. Le build du runtime et de l’éditeur passe après récupération du

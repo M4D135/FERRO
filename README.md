@@ -74,6 +74,11 @@ mises à jour des instances, profondeur préservée pour le SSR, chaîne HDR et 
 soumission, uploads par chunk, doublons et deltas. Ils ne mesurent pas de FPS et n’exécutent pas
 les shaders sur un GPU.
 
+Le point d’entrée `tests/ferro/emprise-current.test.mjs` les exécute aussi dans la suite Node
+habituelle : il installe les 35 modules dans un hôte temporaire, contrôle son verrou, charge
+son cœur puis lance les six mêmes contrats. Son test enveloppant ne s’ajoute pas au total des
+21 contrôles distincts ci-dessus.
+
 La suite générale **initiale du 12 décembre, avant ajout des tests d’outillage**, avait
 **265 réussites sur 266** : le seul échec était le lancement d’un Chromium absent. Chrome extrait
 ensuite reste bloqué par l’environnement sur un socket interne. Ce résultat historique n’est
@@ -83,6 +88,13 @@ Le snapshot identifié d’EMPRISE conserve cinq anciens contrats verts et deux 
 rouges, laissés intacts. Leurs journaux sont identiques entre FERRO 0.3.52 et 0.3.55 ; le témoin
 0.3.3 installé dans EMPRISE échoue différemment. Les compléments actuels sont verts, mais la
 migration complète du jeu attend encore une exécution réelle de ses scènes et shaders.
+
+Le workflow spécialisé `qualification-opacity.yml` prépare désormais un checkout canonique
+complet de son témoin inchangé `7de0898` (0.3.15). Les deux commandes concernées ont été
+exécutées : préparation réussie, puis comparaison historiquement rouge car les anciens
+harnais échouent différemment entre 0.3.15 et 0.3.55. Aucun seuil ni garde n’a été assoupli ;
+les [preuves de cette correction d’appel](docs/qualification-hotes-20261212/workflow-opacity/)
+ne constituent pas une exécution complète de GitHub Actions.
 
 ```sh
 python3 tools/qualification-opacity-emprise.py \
