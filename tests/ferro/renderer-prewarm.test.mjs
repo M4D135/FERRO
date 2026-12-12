@@ -10,10 +10,10 @@ import {groundCoverFixture} from './ground-cover-fixture.mjs';
 
 const source=readFileSync(new URL('../../src/ferro/renderer.js',import.meta.url),'utf8');
 
-function fixture(options={}){
+export function fixture(options={}){
   const state={serial:0,constant:256,unit:0,boundDraw:null,boundRead:null,boundFramebuffer:null,boundRenderbuffer:null,boundArray:null,program:null,
     scissorOn:false,scissorBox:[0,0,640,360],polls:0,finishes:0,flushes:0,syncs:[],trace:null};
-  const live=new Map(),draws=[],uploads=[],listeners=new Map(),bindings=new Map(),constants=new Map(),order=[];
+  const live=new Map(),draws=[],uploads=[],listeners=new Map(),bindings=new Map(),constants=new Map(),order=[],uniforms=[];
   const canvas={width:640,height:360,clientWidth:640,clientHeight:360,getContext:()=>gl,
     addEventListener:(name,f)=>listeners.set(name,f),removeEventListener:name=>listeners.delete(name)};
   const make=kind=>{const h={kind,id:++state.serial};live.set(h.id,h);return h;};
@@ -45,6 +45,7 @@ function fixture(options={}){
       bytes:typeof data==='number'?data:length!==undefined?length*data.BYTES_PER_ELEMENT:data?.byteLength||0,sized:typeof data==='number',partial:length!==undefined}),
     bufferSubData:(target,offset,data,srcOffset=0,length)=>uploads.push({method:'bufferSubData',buffer:state.boundArray,bytes:(length===undefined?data.length-srcOffset:length)*data.BYTES_PER_ELEMENT}),
     useProgram:p=>{state.program=p;},
+    uniform1f:(loc,v)=>uniforms.push({loc,v}),
     enable:cap=>{if(cap===gl.SCISSOR_TEST)state.scissorOn=true;},disable:cap=>{if(cap===gl.SCISSOR_TEST)state.scissorOn=false;},
     isEnabled:cap=>cap===gl.SCISSOR_TEST&&state.scissorOn,scissor:(x,y,w,h)=>{state.scissorBox=[x,y,w,h];},
     drawElementsInstanced:(mode,count,type,offset,instances)=>draws.push({kind:'instanced',program:state.program,buffer:state.boundArray,target:state.boundDraw,count,offset,instances,scissor:scissor()}),
@@ -81,7 +82,7 @@ function fixture(options={}){
   try{renderer=context.FRender.create(canvas,{msaa:4,reflections:true,shadowMapScale:2,...options.creation});}catch(e){if(!options.expectError)throw e;error=e;}
   const resources=kind=>Array.from(live.values()).filter(h=>h.kind===kind);
   const isShadow=target=>!!target&&!target[gl.COLOR_ATTACHMENT0]&&target[gl.DEPTH_ATTACHMENT]?.kind==='Texture';
-  return {renderer,error,canvas,gl,state,live,draws,uploads,order,listeners,resources,isShadow,context,S:context.FRender.shared,
+  return {renderer,error,canvas,gl,state,live,draws,uploads,order,uniforms,listeners,resources,isShadow,context,S:context.FRender.shared,
     msaa:()=>resources('Renderbuffer').filter(h=>h.storage?.samples>1),
     ssr:()=>resources('Texture').filter(h=>h.storage?.format===gl.DEPTH_COMPONENT24&&h.storage.width===canvas.width&&h.storage.height===canvas.height),
     atlas:()=>resources('Texture').filter(h=>h.storage?.format===gl.DEPTH_COMPONENT24&&h.storage.width===h.storage.height&&h.storage.width>canvas.width),

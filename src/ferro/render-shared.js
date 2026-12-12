@@ -15,6 +15,15 @@
   // A lot may describe the FOV and viewport at which its near/far threshold was
   // chosen. Keep its projected detail size stable in a telephoto or split view.
   // No camera state is cached: colour, mirrors and shadows use the current view.
+  // Dix intervalles de la bande lodBlend autour du seuil projeté du lot : 0 entièrement loin,
+  // 10 entièrement près ; l'intermédiaire est la fraction de couverture de la variante proche.
+  // Précuit par lot et par vue : aucune allocation par image, aucune variante de géométrie.
+  function pasBlend(lot,distance,fovScale,heightScale,verticalTangent,viewportHeight){
+    const seuil=lotDetailDistance(lot,verticalTangent,viewportHeight)*fovScale*heightScale;
+    const bande=Math.max(24,seuil*.2);
+    const t=Math.max(0,Math.min(1,(seuil+bande-distance)/(2*bande)));
+    return Math.round(t*10);
+  }
   function lotDetailDistance(lot,verticalTangent,viewportHeight){
     let distance=lot.bascule||240;
     const lens=lotFovScale(lot.lodReferenceFov,verticalTangent),height=lotHeightScale(lot.lodReferenceHeight,viewportHeight);
@@ -165,6 +174,9 @@
       if(fov!==lastFov){fovScale=lotFovScale(fov,vertical)??1;lastFov=fov;}
       if(referenceHeight!==lastHeight){heightScale=lotHeightScale(referenceHeight,height)??1;lastHeight=referenceHeight;}
       entry.near=entry.distance<Math.max((l.bascule||240)*fovScale*heightScale,active?cover.density[1]:0);
+      // lodBlend (opt-in lot.lodBlend === true, lot 12/12) : dix fractions de couverture selon le
+      // seuil projeté — -1 hors activation, 0 entièrement loin, 10 entièrement près.
+      entry.lodStep=l.lodBlend===true?pasBlend(l,entry.distance,fovScale,heightScale,vertical,height):-1;
       entry.cover=active;entry.view=frame;distanceTests++;
     }
     function mark(entry){

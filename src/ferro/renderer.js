@@ -22,6 +22,14 @@
   // A lot may describe the FOV and viewport at which its near/far threshold was
   // chosen. Keep its projected detail size stable in a telephoto or split view.
   // No camera state is cached: colour, mirrors and shadows use the current view.
+  // Dix intervalles de la bande lodBlend autour du seuil projeté du lot : 0 entièrement loin,
+  // 10 entièrement près ; l'intermédiaire est la fraction de couverture de la variante proche.
+  function pasBlend(lot,distance,fovScale,heightScale,verticalTangent,viewportHeight){
+    const seuil=lotDetailDistance(lot,verticalTangent,viewportHeight)*fovScale*heightScale;
+    const bande=Math.max(24,seuil*.2);
+    const t=Math.max(0,Math.min(1,(seuil+bande-distance)/(2*bande)));
+    return Math.round(t*10);
+  }
   function lotDetailDistance(lot,verticalTangent,viewportHeight){
     let distance=lot.bascule||240;
     const lens=lotFovScale(lot.lodReferenceFov,verticalTangent),height=lotHeightScale(lot.lodReferenceHeight,viewportHeight);
@@ -172,6 +180,9 @@
       if(fov!==lastFov){fovScale=lotFovScale(fov,vertical)??1;lastFov=fov;}
       if(referenceHeight!==lastHeight){heightScale=lotHeightScale(referenceHeight,height)??1;lastHeight=referenceHeight;}
       entry.near=entry.distance<Math.max((l.bascule||240)*fovScale*heightScale,active?cover.density[1]:0);
+      // lodBlend (opt-in lot.lodBlend === true, lot 12/12) : dix fractions de couverture selon le
+      // seuil projeté — -1 hors activation, 0 entièrement loin, 10 entièrement près.
+      entry.lodStep=l.lodBlend===true?pasBlend(l,entry.distance,fovScale,heightScale,vertical,height):-1;
       entry.cover=active;entry.view=frame;distanceTests++;
     }
     function mark(entry){
@@ -3832,7 +3843,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
         [ssrProgram,program,depthProgram,postProgram,skyProgram,fxProgram]=linked;
       }catch(error){fskyProgram=null;throw error;}
       ssrUniforms={};for(const name of ['uColor','uDepth','uReceiverTiles','uReceiverMask','uProjection','uPixel','uFovea'])ssrUniforms[name]=gl.getUniformLocation(ssrProgram,name);
-      uniforms={};for(const name of ['uViewProjection','uWindTime','uWindStrength','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion','uSeaOrigin','uSeaMotion','uEye','uForward','uLightPosition','uLightColor','uLightRange','uLightDirection','uLightCone','uWeather','uCloudOffset','uPbrAlbedo','uPbrNormal','uPbrRough','uPbrReady','uLightCount','uResolution','uEffects','uShadowMap','uShadowMatrix','uShadowSettings','uTorchPosition','uSunDirection','uSunColor','uAmbient','uSkySH0','uSkySH1','uSkySH2','uFogColor','uSkyTop','uSkyBottom','uEnvironment','uNightHour','uPhoto','uFovea','uOverlayMode','uSeaMode','uSceneProbe','uProbeReady','uProbeOrigin']) uniforms[name]=gl.getUniformLocation(program,name);
+      uniforms={};for(const name of ['uViewProjection','uWindTime','uWindStrength','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion','uSeaOrigin','uSeaMotion','uEye','uForward','uLightPosition','uLightColor','uLightRange','uLightDirection','uLightCone','uWeather','uCloudOffset','uPbrAlbedo','uPbrNormal','uPbrRough','uPbrReady','uLightCount','uResolution','uEffects','uShadowMap','uShadowMatrix','uShadowSettings','uTorchPosition','uSunDirection','uSunColor','uAmbient','uSkySH0','uSkySH1','uSkySH2','uFogColor','uSkyTop','uSkyBottom','uEnvironment','uNightHour','uPhoto','uFovea','uOverlayMode','uSeaMode','uSceneProbe','uProbeReady','uProbeOrigin','uLotBlend']) uniforms[name]=gl.getUniformLocation(program,name);
       postUniforms={};for(const name of ['uScene','uBloom','uReflection','uReflections','uTexel','uPass'])postUniforms[name]=gl.getUniformLocation(postProgram,name);
       skyUniforms={};for(const name of ['uSkyRight','uSkyUp','uSkyForward','uSkyTop','uSkyBottom','uSkyFog','uSunDirection','uSunColor','uSkyFov','uSkyMotion','uWeather','uCloudOffset','uSkyNight'])skyUniforms[name]=gl.getUniformLocation(skyProgram,name);
       fxUniforms={};for(const name of ['uViewProjection','uWindTime','uEye','uAmbient','uSkyTop','uSkyBottom','uFogColor','uEnvironment','uTime'])fxUniforms[name]=gl.getUniformLocation(fxProgram,name);
@@ -4347,6 +4358,22 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
           if(fresh)stats.lotInstanceTests+=plan.tested;
           if(plan.count){renderGroundCover(plan,l.tampon,l.tamponLoin,!!accepte);dessines++;}continue;
         }
+        // lodBlend (lot.lodBlend === true, opt-in strict — lot 12/12) : dans la passe couleur seule,
+        // quand entry.lodStep est strictement entre 0 et 10, les DEUX tampons indépendants sont
+        // dessinés avec le dither complémentaire du shader GLSL (uLotBlend : +step/10 près, -step/10
+        // loin) ; l'un des tampons peut être volontairement vide. Hors bande (lodStep -1, 0, 10 ou
+        // absent) un seul modèle comme avant ; ombre, masque et couverture inchangés ; l'uniforme
+        // revient à 0 avant tout dessin ordinaire.
+        const pas=entry.lodStep;
+        if(!accepte&&l.lodBlend===true&&pas>0&&pas<10){
+          gl.uniform1f(uniforms.uLotBlend,pas/10);
+          if(l.tampon){renderBatch(l.paquet,l.tampon,false,false,cacheLignesLots);dessines++;}
+          gl.uniform1f(uniforms.uLotBlend,-pas/10);
+          if(l.tamponLoin){renderBatch(l.paquetLoin,l.tamponLoin,false,false,cacheLignesLots);dessines++;}
+          gl.uniform1f(uniforms.uLotBlend,0);
+          continue;
+        }
+        gl.uniform1f(uniforms.uLotBlend,0);
         const proche=!l.paquetLoin||entry.near;
         const batch=proche?l.paquet:l.paquetLoin;
         renderBatch(clipped?selectSunLot(batch):batch,proche?l.tampon:l.tamponLoin,false,!!accepte,cacheLignesLots);dessines++;
