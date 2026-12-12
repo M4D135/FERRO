@@ -1,0 +1,24 @@
+Généré /workspace/scratch/15ee13914579/ferro/src/ferro/physx-runtime.js (12063280 octets, wasm 5407752 octets base64)
+FERRO 0.3.55: 35 reference modules verified
+{"archive": "/workspace/scratch/15ee13914579/ferro/dist/FERRO-0.3.55.zip", "files": 44, "bytes": 6749076, "sha256": "e02930b29f14d0d6fce01f4ee25cf850226651af1b9789331db844fa8fff9f91"}
+Traceback (most recent call last):
+  File "/workspace/scratch/15ee13914579/ferro/tools/build-ferro-editor.py", line 27, in <module>
+    p=argparse.ArgumentParser();p.add_argument('--output',type=pathlib.Path,default=ROOT/'dist/ferro-editor.html');build(p.parse_args().output.resolve())
+                                                                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/15ee13914579/ferro/tools/build-ferro-editor.py", line 7, in build
+    html=(editor/'index.html').read_text()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/15ee13914579/ferro/editor/index.html'
+Traceback (most recent call last):
+  File "/workspace/scratch/15ee13914579/ferro/tools/build.py", line 10, in <module>
+    subprocess.run([sys.executable, str(ROOT / 'tools' / name)], cwd=ROOT, check=True)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3', '/workspace/scratch/15ee13914579/ferro/tools/build-ferro-editor.py']' returned non-zero exit status 1.
+/workspace/scratch/15ee13914579/ferro/dist/ferro-editor.html (2055216 bytes)

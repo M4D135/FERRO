@@ -1,0 +1,8 @@
+{
+  "version": "0.3.3",
+  "modulesVerified": 34,
+  "buildContractMatched": true,
+  "scope": "Read-only source/blob and module integrity; no private code copied and no gameplay execution.",
+  "testInput": "Reconstructed pinned contract and canonical 34-module fixture; not a complete private checkout.",
+  "modifiedPrivateBuildRejected": true
+}

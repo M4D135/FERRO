@@ -1,0 +1,37 @@
+{
+  "format": "ferro-host-build-contract",
+  "host": "emprise",
+  "repository": "M4D135/emprise",
+  "commit": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+  "apiVersion": 1,
+  "hostEngineVersion": "0.3.3",
+  "modulePaths": [
+    "src/ferro/fmath.js",
+    "src/ferro/renderer.js",
+    "src/ferro/webgpu-shaders.js",
+    "src/ferro/webgpu-renderer.js",
+    "src/ferro/backends.js",
+    "src/ferro/geometry.js",
+    "src/ferro/materials.js",
+    "src/ferro/vehicle-dynamics.js",
+    "src/ferro/physics-geometry.js",
+    "src/ferro/physx-runtime.js",
+    "src/ferro/physx.js",
+    "src/ferro/physics.js",
+    "src/ferro/destruction.js",
+    "src/ferro/navigation.js",
+    "src/ferro/input.js",
+    "src/ferro/motion.js",
+    "src/ferro/effects.js",
+    "src/ferro/audio.js",
+    "src/ferro/recipes.js",
+    "src/ferro/crowd.js",
+    "src/ferro/crowd-webgpu.js",
+    "src/ferro/engine.js"
+  ],
+  "sourceBlobs": {
+    "FERRO.json": "d2dafdefd36e7d4b3c3d138ba4562b0fa7417647",
+    "build.py": "b25877e5713292cf8cba180541dd172da63acb04"
+  },
+  "scope": "Public engine module order observed in the private host. No private host implementation is copied."
+}

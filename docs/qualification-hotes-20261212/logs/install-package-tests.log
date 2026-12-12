@@ -1,0 +1,23 @@
+✔ a late missing reference file leaves every host file and its lock untouched (48.264057ms)
+✔ a corrupt canonical module is refused instead of being blessed by a new host lock (29.612795ms)
+✔ a manifest/lock version disagreement leaves the host untouched (95.563657ms)
+✔ a missing helper is detected before any module is overwritten (55.972471ms)
+✔ source checkout installation preserves host rules and mapped canonical hashes (37.592927ms)
+✔ a distributed package installs and verifies the same module bytes (66.276088ms)
+✔ a damaged package helper leaves all host files untouched (38.140491ms)
+✔ canonical self-install refreshes its lock before a subsequent external propagation (73.816269ms)
+✔ distributed modules match the canonical source and the package manifest (171.971787ms)
+✔ a fresh non-browser host loads without EMPRISE and compiles deterministic recipes (350.737976ms)
+✔ merged physics exposes geometry, joints and reusable reads in the standalone bundle (126.527557ms)
+✔ the optional synthesized music transport can be loaded after the core (16.07385ms)
+✔ METAL capsule queries preserve EMPRISE oriented static geometry (91.924552ms)
+✔ optional simulation services load without a game namespace (11.856026ms)
+✔ GL-only features select the capable backend without losing requested features (27.226606ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 891.034952

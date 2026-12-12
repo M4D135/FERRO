@@ -1,0 +1,337 @@
+{
+  "host": {
+    "repository": "M4D135/emprise",
+    "commit": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+    "tree": "8251fffbe0d5d92f6ed65d0810c68c48141614cd",
+    "tests": [
+      "frame-timestamp.mjs",
+      "render-backends-handoff.mjs",
+      "render-backends.mjs",
+      "renderer-overlay.mjs",
+      "renderer-recovery-lifecycle.mjs",
+      "shadow-bias.mjs",
+      "webgpu-renderer.mjs"
+    ],
+    "files": {
+      "src/game.js": "44f1e7e61e13aae758175b09ded8ea5ac33ae29c",
+      "tests/frame-timestamp.mjs": "189735bba6d42851e64d5a166f06d5589ef48a2e",
+      "tests/render-backends-handoff.mjs": "591344d75340e409f4e587d5a2fb0fa0d1d6e050",
+      "tests/render-backends.mjs": "20377294ac623ed99821799b92c4723b0fab867d",
+      "tests/renderer-overlay.mjs": "237c5411c100643d0f68f5ce64a56e33efa199cd",
+      "tests/renderer-recovery-lifecycle.mjs": "69be0b25ff978af489a72032a78f4441b8eef523",
+      "tests/shadow-bias.mjs": "bd8c0ae164c921a509aef70df9356db7da62a4a3",
+      "tests/webgpu-renderer.mjs": "fe3fb0b12467dd838ac189cad9743629dfdc1d85"
+    },
+    "scope": "Original EMPRISE renderer lifecycle/backend/overlay/shadow hooks in an isolated host. No EMPRISE main mutation and no complete city/gameplay claim.",
+    "hostBuildContract": "BUILD-CONTRACT.json"
+  },
+  "scope": "Original EMPRISE renderer lifecycle/backend/overlay/shadow hooks in an isolated host. No EMPRISE main mutation and no complete city/gameplay claim.",
+  "runs": {
+    "baseline": {
+      "modules": {
+        "src/ferro/fmath.js": "bb001302bd2d57239c86183615c921563cf21f0490d67eef42586d1fc3457c9f",
+        "src/ferro/renderer.js": "074ad6d98542c7f1fff95625d0d49a748ba65f6f89cdae35ab694708bf157748",
+        "src/ferro/webgpu-shaders.js": "0be7951f56ce7549cbde57d7c4926cb44f8769a41fb10d9258c7b635611e2a0a",
+        "src/ferro/webgpu-renderer.js": "5416639acac871ef042f953e13e199a98ed07f441023c4bcf7d71d5de2522529",
+        "src/ferro/backends.js": "769e607b8349aa47bae32a8ef9f4747267119de49e7b057c874294049da9ccea",
+        "src/ferro/geometry.js": "8d0a044069ccb0eb2dec76c5f203ff1b4335a70f34b6d0aa971861cd2262eda7",
+        "src/ferro/materials.js": "fd1789bd21ec43d4cd028d3ebffdb490e5bfe53d8b73fa0f7bdbd44ce7d2a954",
+        "src/ferro/vehicle-dynamics.js": "cd67cf8a8d15250e72a69cf883eeb2793a3f67bc272924b3fd7662ce5f553d8c",
+        "src/ferro/physics-geometry.js": "fc73172463262947ced24017cc03ef73a00c113e2a850fab3460bd3c30fcd242",
+        "src/ferro/physx-runtime.js": "0234e97848df3e50d296d6e099d9340abf7f857beaa275276eb9c8c2974c7010",
+        "src/ferro/physx.js": "7c424d7ff34a14952868d5d2bf2c5fa51a1d6bd65e47a2f687c34c4981cc5b5c",
+        "src/ferro/physics.js": "9a6e3dbd9115b13f6f5daf9d2843f6ffa219f0b2d4c53d2106ac9dec769f175a",
+        "src/ferro/destruction.js": "c18d53831b23e55d798d02e698fd7eb670a28dd998de51a5bcd5195fe733eeea",
+        "src/ferro/navigation.js": "addfdb9bb3a30cc7a8fe747ca919c72a99d8bc8f79a44162757d6ac8113d0cb6",
+        "src/ferro/input.js": "2a7bfcf27c4dede79708882a604fa3264d32615fe3cf513deae807c07e109e68",
+        "src/ferro/motion.js": "3ea6ff872208b6c133a3f732d51d0706fc36a2d042725c7e6c59fba42ab4df4b",
+        "src/ferro/effects.js": "e873e7def347fb205594351fc9f0fd8e08fdb42ced36254ec68f071790bb3b42",
+        "src/ferro/audio.js": "af0a6173d3c1db12e16c9a570d8aad86788f1dfde06508077cbee402d046f2a0",
+        "src/ferro/recipes.js": "761acc958d522bd2873529672fbb7fad22208bf0190ca395622136ac3582953f",
+        "src/ferro/crowd.js": "ee00aa7b358a71a1e8c93ab2779d0edc3d80828f4c4ad32d41900177221ceac9",
+        "src/ferro/crowd-webgpu.js": "bc2719bdbef13f74789bde0caad5d24fea70f44ac52148085a27d448ada9e9f8",
+        "src/ferro/imuse.js": "8aa71cb0cdc9a5d0d1a42dab965563bd810d26151745ceb1ad603ab1c0851e16",
+        "src/ferro/music.js": "e59d6d2ed84bb70bf108f54d8d1f8510a02533f36e1d0741ac1d144c8830ea20",
+        "src/ferro/surface.js": "46915edee28daa0408ea1c18abd664babef76e2e6bce52c2990a431f90cee77e",
+        "src/ferro/gpu-profile.js": "513e7cb0523a50f62edb427f2ed563ec98d9bc771a70f357fce8409157faa9c4",
+        "src/ferro/skies.js": "bd4b38002c8c800a5f7551a73712c721909ed22ae145d15fbf7f853ff30eddea",
+        "src/ferro/reflections.js": "51467e58cfaabfe6d9f5c7a5ccdf73afd35e33159bddae4778dd5a0bdd43ffbf",
+        "src/ferro/passages.js": "16fbe21b2dbd0bc0abf16a2e2c6346940f8703fc9513a9906ab1a38303dacdaa",
+        "src/ferro/brain.js": "598175891738fbdef6788d2d5e0eee89e279a472837a49e4966ca19e0de7bcf9",
+        "src/ferro/loop.js": "f6777ad3141ed9b9dae6b860aded5aa625433c87f3068077a5204324a7c42e2f",
+        "src/ferro/schedule.js": "48a8b7cf0bba9a54ef6cff896110a654195b05606392c2d74ef3a3691edf9d12",
+        "src/ferro/jobs.js": "c027761f5d29d62ef542e444c95a17c551fececc1cbeb492668c2d35d7b13aa7",
+        "src/ferro/demo.js": "1169679cfa96463222f6343a6f4f3feeadfc7b90cd65d8f1b7ece6e9e0600575",
+        "src/ferro/engine.js": "8b16877330d775edc88267e335742bc8f5244a3e13324caecb8d26157b7dd8b8"
+      },
+      "tests": [
+        {
+          "name": "frame-timestamp.mjs",
+          "exitCode": 0,
+          "logSha256": "e3a05013da7d993d4286e1aa060cbab302f651549fdb5b499b415347222d1086",
+          "normalizedLogSha256": "e3a05013da7d993d4286e1aa060cbab302f651549fdb5b499b415347222d1086",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "render-backends-handoff.mjs",
+          "exitCode": 0,
+          "logSha256": "679a3ee47eb1e3ef7651de4f8d0a5481332fc52d61e8e64df6083250222f0ebd",
+          "normalizedLogSha256": "679a3ee47eb1e3ef7651de4f8d0a5481332fc52d61e8e64df6083250222f0ebd",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "render-backends.mjs",
+          "exitCode": 0,
+          "logSha256": "ca3298dd36244cdce792aa44e071deb4fd636e7d01899b0517f94d904137cfec",
+          "normalizedLogSha256": "ca3298dd36244cdce792aa44e071deb4fd636e7d01899b0517f94d904137cfec",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "renderer-overlay.mjs",
+          "exitCode": 1,
+          "logSha256": "f8b60834512d1c26c6b536f4b9792a027dbf3f29f8f4a51a291d6c8b0eff8828",
+          "normalizedLogSha256": "ab565b8672f88e8f82913a6950ec4355cea5907973715eb08b6a8de38db3824d",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "renderer-recovery-lifecycle.mjs",
+          "exitCode": 0,
+          "logSha256": "6b22ec9259c60eff359f98baeda84f81fce32afdeb8de98ee14b2d88a004e60b",
+          "normalizedLogSha256": "6b22ec9259c60eff359f98baeda84f81fce32afdeb8de98ee14b2d88a004e60b",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "shadow-bias.mjs",
+          "exitCode": 0,
+          "logSha256": "881d96f250e33926b79424237ae8716daec10d8fb0a94770fab7b0a695142136",
+          "normalizedLogSha256": "881d96f250e33926b79424237ae8716daec10d8fb0a94770fab7b0a695142136",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "webgpu-renderer.mjs",
+          "exitCode": 1,
+          "logSha256": "c2d39548bddb47f42676053ec3979ad79fc233b7b35439715b2cf881ffe05fac",
+          "normalizedLogSha256": "355335bad69fca2054089bcd5390de7d970ebbd692494247edc6e140b539538a",
+          "expectedBaselineFailure": true
+        }
+      ],
+      "installedVersion": "0.3.3",
+      "installedModules": 34,
+      "hostFilesUnchanged": true,
+      "hostBuildContractUnchanged": true,
+      "hostCorePassed": true,
+      "hostCoreExitCode": 0
+    },
+    "candidate": {
+      "modules": {
+        "src/ferro/fmath.js": "bb001302bd2d57239c86183615c921563cf21f0490d67eef42586d1fc3457c9f",
+        "src/ferro/renderer.js": "77236bbdb234da97dd4345c11ab2a39b0bfb40559639cc3c153f6fc3e827c1c7",
+        "src/ferro/webgpu-shaders.js": "663e06f433329fd33d2cc2f3db63076889a1a32f69328ddfd507a1dab5e0f453",
+        "src/ferro/webgpu-renderer.js": "3dc68e185be1ec7543997c05b65066d4a51c6aa1fbe21db19f625fe9bda07289",
+        "src/ferro/backends.js": "3d34742923f9dbcf112475e75b9ef7b01ab8e9a4107456a859987b962ab7eb7b",
+        "src/ferro/geometry.js": "5f117aa8cbc211f524f454b77084c6570c2568af2a1d7e586daf19e9044cc040",
+        "src/ferro/materials.js": "ac9ccfb1ca72cc5ecf476c431b5031a21a5975a0cac9bd174d56b30a1a24a0f0",
+        "src/ferro/vehicle-dynamics.js": "cd67cf8a8d15250e72a69cf883eeb2793a3f67bc272924b3fd7662ce5f553d8c",
+        "src/ferro/physics-geometry.js": "fc73172463262947ced24017cc03ef73a00c113e2a850fab3460bd3c30fcd242",
+        "src/ferro/physx-runtime.js": "0234e97848df3e50d296d6e099d9340abf7f857beaa275276eb9c8c2974c7010",
+        "src/ferro/physx.js": "3497e278b9949d964a49b23d9c0abcad53c4eadc25ad84c1740e71ae952ce8f3",
+        "src/ferro/physics.js": "0715ecbf461f3f7fc447549656b5ec22cb57a7f351bb52fa5cf4b8003ba88bf3",
+        "src/ferro/destruction.js": "c18d53831b23e55d798d02e698fd7eb670a28dd998de51a5bcd5195fe733eeea",
+        "src/ferro/navigation.js": "addfdb9bb3a30cc7a8fe747ca919c72a99d8bc8f79a44162757d6ac8113d0cb6",
+        "src/ferro/input.js": "2a7bfcf27c4dede79708882a604fa3264d32615fe3cf513deae807c07e109e68",
+        "src/ferro/motion.js": "3ea6ff872208b6c133a3f732d51d0706fc36a2d042725c7e6c59fba42ab4df4b",
+        "src/ferro/effects.js": "e873e7def347fb205594351fc9f0fd8e08fdb42ced36254ec68f071790bb3b42",
+        "src/ferro/audio.js": "af0a6173d3c1db12e16c9a570d8aad86788f1dfde06508077cbee402d046f2a0",
+        "src/ferro/recipes.js": "4f1d43f7209a1d398a966a4bb2ddd8f1b8b47bb40328d51257328b6dec8c71cc",
+        "src/ferro/crowd.js": "ee00aa7b358a71a1e8c93ab2779d0edc3d80828f4c4ad32d41900177221ceac9",
+        "src/ferro/crowd-webgpu.js": "bc2719bdbef13f74789bde0caad5d24fea70f44ac52148085a27d448ada9e9f8",
+        "src/ferro/render-shared.js": "2bdc8c3cf168ea6e07aca18f522342d1ce51cf977f07e0af3da6671f4a150ed5",
+        "src/ferro/imuse.js": "8aa71cb0cdc9a5d0d1a42dab965563bd810d26151745ceb1ad603ab1c0851e16",
+        "src/ferro/music.js": "e59d6d2ed84bb70bf108f54d8d1f8510a02533f36e1d0741ac1d144c8830ea20",
+        "src/ferro/surface.js": "a724ec140e78366f1a0a22fc46f2465bd6ba78f2e13478f02438c6c7a12c56e0",
+        "src/ferro/gpu-profile.js": "513e7cb0523a50f62edb427f2ed563ec98d9bc771a70f357fce8409157faa9c4",
+        "src/ferro/skies.js": "bd4b38002c8c800a5f7551a73712c721909ed22ae145d15fbf7f853ff30eddea",
+        "src/ferro/reflections.js": "51467e58cfaabfe6d9f5c7a5ccdf73afd35e33159bddae4778dd5a0bdd43ffbf",
+        "src/ferro/passages.js": "16fbe21b2dbd0bc0abf16a2e2c6346940f8703fc9513a9906ab1a38303dacdaa",
+        "src/ferro/brain.js": "598175891738fbdef6788d2d5e0eee89e279a472837a49e4966ca19e0de7bcf9",
+        "src/ferro/loop.js": "f6777ad3141ed9b9dae6b860aded5aa625433c87f3068077a5204324a7c42e2f",
+        "src/ferro/schedule.js": "48a8b7cf0bba9a54ef6cff896110a654195b05606392c2d74ef3a3691edf9d12",
+        "src/ferro/jobs.js": "c027761f5d29d62ef542e444c95a17c551fececc1cbeb492668c2d35d7b13aa7",
+        "src/ferro/demo.js": "1169679cfa96463222f6343a6f4f3feeadfc7b90cd65d8f1b7ece6e9e0600575",
+        "src/ferro/engine.js": "ce3176c3d784ab627f6513ed9a8b9671f4342cee2d34a65c5dfa8072657548db"
+      },
+      "tests": [
+        {
+          "name": "frame-timestamp.mjs",
+          "exitCode": 0,
+          "logSha256": "e3a05013da7d993d4286e1aa060cbab302f651549fdb5b499b415347222d1086",
+          "normalizedLogSha256": "e3a05013da7d993d4286e1aa060cbab302f651549fdb5b499b415347222d1086",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "render-backends-handoff.mjs",
+          "exitCode": 0,
+          "logSha256": "679a3ee47eb1e3ef7651de4f8d0a5481332fc52d61e8e64df6083250222f0ebd",
+          "normalizedLogSha256": "679a3ee47eb1e3ef7651de4f8d0a5481332fc52d61e8e64df6083250222f0ebd",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "render-backends.mjs",
+          "exitCode": 0,
+          "logSha256": "ca3298dd36244cdce792aa44e071deb4fd636e7d01899b0517f94d904137cfec",
+          "normalizedLogSha256": "ca3298dd36244cdce792aa44e071deb4fd636e7d01899b0517f94d904137cfec",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "renderer-overlay.mjs",
+          "exitCode": 1,
+          "logSha256": "8ae74ebc54fee49d56cc9ffe240cc3e4480bcaa1fc05ca4d51949e40a169cbae",
+          "normalizedLogSha256": "4ebff075a7e6267addbe84519e31ec383c6e8532bfa966d49782651e7fa6ebd3",
+          "expectedBaselineFailure": true
+        },
+        {
+          "name": "renderer-recovery-lifecycle.mjs",
+          "exitCode": 0,
+          "logSha256": "6b22ec9259c60eff359f98baeda84f81fce32afdeb8de98ee14b2d88a004e60b",
+          "normalizedLogSha256": "6b22ec9259c60eff359f98baeda84f81fce32afdeb8de98ee14b2d88a004e60b",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "shadow-bias.mjs",
+          "exitCode": 0,
+          "logSha256": "881d96f250e33926b79424237ae8716daec10d8fb0a94770fab7b0a695142136",
+          "normalizedLogSha256": "881d96f250e33926b79424237ae8716daec10d8fb0a94770fab7b0a695142136",
+          "expectedBaselineFailure": false
+        },
+        {
+          "name": "webgpu-renderer.mjs",
+          "exitCode": 1,
+          "logSha256": "fceee4a59a6951d77b48a6e2d28b524c7cd1655882121ec03fee82ad15322a38",
+          "normalizedLogSha256": "8ef7cc2090174a5b2a2bb3901cdc5cedfb8f7e84c3e999cdf3b0408565cb6365",
+          "expectedBaselineFailure": true
+        }
+      ],
+      "installedVersion": "0.3.55",
+      "installedModules": 35,
+      "hostFilesUnchanged": true,
+      "hostBuildContractUnchanged": true,
+      "hostCorePassed": true,
+      "hostCoreExitCode": 0,
+      "currentTests": [
+        {
+          "name": "current-overlay.mjs",
+          "exitCode": 0,
+          "counts": {
+            "tests": 3,
+            "pass": 3,
+            "fail": 0
+          },
+          "logSha256": "1b5aa24242abc6fde39998651e34d3f0bc52316ae4ac808d64251785901ab863"
+        },
+        {
+          "name": "current-webgpu.mjs",
+          "exitCode": 0,
+          "counts": {
+            "tests": 3,
+            "pass": 3,
+            "fail": 0
+          },
+          "logSha256": "a5956eebc75b099219824b69dcc73a14005c24963369c5e9034965d5d7170f2d"
+        }
+      ]
+    }
+  },
+  "baselineFailureSignatures": {
+    "renderer-overlay.mjs": [
+      "ReferenceError: photoOverlay is not defined",
+      "assert(start>0&&end>start)"
+    ],
+    "webgpu-renderer.mjs": [
+      "128 !== 0",
+      "7 !== 3"
+    ]
+  },
+  "hostBuildContract": {
+    "format": "ferro-host-build-contract",
+    "host": "emprise",
+    "repository": "M4D135/emprise",
+    "commit": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+    "apiVersion": 1,
+    "hostEngineVersion": "0.3.3",
+    "modulePaths": [
+      "src/ferro/fmath.js",
+      "src/ferro/renderer.js",
+      "src/ferro/webgpu-shaders.js",
+      "src/ferro/webgpu-renderer.js",
+      "src/ferro/backends.js",
+      "src/ferro/geometry.js",
+      "src/ferro/materials.js",
+      "src/ferro/vehicle-dynamics.js",
+      "src/ferro/physics-geometry.js",
+      "src/ferro/physx-runtime.js",
+      "src/ferro/physx.js",
+      "src/ferro/physics.js",
+      "src/ferro/destruction.js",
+      "src/ferro/navigation.js",
+      "src/ferro/input.js",
+      "src/ferro/motion.js",
+      "src/ferro/effects.js",
+      "src/ferro/audio.js",
+      "src/ferro/recipes.js",
+      "src/ferro/crowd.js",
+      "src/ferro/crowd-webgpu.js",
+      "src/ferro/engine.js"
+    ],
+    "sourceBlobs": {
+      "FERRO.json": "d2dafdefd36e7d4b3c3d138ba4562b0fa7417647",
+      "build.py": "b25877e5713292cf8cba180541dd172da63acb04"
+    },
+    "scope": "Public engine module order observed in the private host. No private host implementation is copied."
+  },
+  "currentContractSources": {
+    "current-core.mjs": "e71a13ca1b508d00f9973929f64a0c86ca9893b981aec993b2f444d6bf687593",
+    "current-render-fixtures.mjs": "68a9d91325b2ab7d06183824009a46c7e6cce7cdc1d5a5e9e8708d68aff2a1d8",
+    "current-overlay.mjs": "aa4adffb4302a7b1959da8737ba1ccfe0c7616a1658826bf3f024a04e862564f",
+    "current-webgpu.mjs": "878adbce1a19e03747876a6b63f1b508bfed8cd89bee6a354a7af3fd109d8a9f"
+  },
+  "currentCandidateContractsPassed": true,
+  "passed": false,
+  "comparisons": [
+    {
+      "name": "frame-timestamp.mjs",
+      "noNewFailure": true,
+      "baselineFailed": false
+    },
+    {
+      "name": "render-backends-handoff.mjs",
+      "noNewFailure": true,
+      "baselineFailed": false
+    },
+    {
+      "name": "render-backends.mjs",
+      "noNewFailure": true,
+      "baselineFailed": false
+    },
+    {
+      "name": "renderer-overlay.mjs",
+      "noNewFailure": false,
+      "baselineFailed": true
+    },
+    {
+      "name": "renderer-recovery-lifecycle.mjs",
+      "noNewFailure": true,
+      "baselineFailed": false
+    },
+    {
+      "name": "shadow-bias.mjs",
+      "noNewFailure": true,
+      "baselineFailed": false
+    },
+    {
+      "name": "webgpu-renderer.mjs",
+      "noNewFailure": false,
+      "baselineFailed": true
+    }
+  ],
+  "noNewFailures": false
+}
