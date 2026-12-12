@@ -565,6 +565,7 @@ async function create(canvas,options={}){
   slot.ready=false;
  }
  function releaseLots(){
+  sunHistory.target=sunHistory.world=sunHistory.lots=null;
   for(const slot of lotSlots)releaseLot(slot);
   lots=[];lotSlots=[];lotInputSlots=[];lotCursor=0;lotEnvironment=null;
   lotView.reset();
@@ -1069,7 +1070,12 @@ async function create(canvas,options={}){
   postPass(output,'composite',{uPass:3,uBloomTexel:stats.bloom?[1/targets.a.width,1/targets.a.height]:[0,0],uBloomStrength:stats.bloom?config.bloomStrength/BLOOM_LEVELS:0,uExposure:tone.exposure,uTonemap:tone.index,uReflections:stats.reflections?1:0,uVignette:config.vignette,uScreenEffects:[fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0)),brightness,config.dither?1:0],uResolution:[canvas.width,canvas.height]},{uScene:targets.scene,uBloom:stats.bloom?targets.a:white,uReflection:stats.reflections?targets.reflection:white},'FERRO present',false,true);
   finishTiming(encoder,timed);device.queue.submit([encoder.finish()]);readTiming(timed);evictIdleLots();stats.gpuBuffers=buffers.size;stats.gpuTextures=textures.size;stats.pipelineCount=pipelines.size;stats.uniformSlots=bindings.size;
  }
- function draw(camera,dynamic,fx,presentationTexture){counting=true;try{render(camera,dynamic,fx,presentationTexture);}finally{counting=false;}}
+ function draw(camera,dynamic,fx,presentationTexture){
+  counting=true;
+  try{render(camera,dynamic,fx,presentationTexture);}
+  catch(error){sunHistory.target=null;throw error;}
+  finally{counting=false;}
+ }
  // Préchauffage, mêmes signatures que WebGL 2. Les cibles des effets naissent à leur premier rendu. prewarm rend chaque variante une fois pour créer ce qui
  // naît au premier usage (tampons d'uniformes par passe, groupes de liaison, flux d'instances) et attend la file GPU.
  // Limite : le nombre d'échantillons fait partie de la clé des cibles ; basculer msaa ou halo les réalloue.
