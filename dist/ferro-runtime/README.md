@@ -90,7 +90,7 @@ La sélection automatique choisit WebGL2 lorsqu'un profil exige ces fonctions av
 
 Charger `render-shared.js`, `webgpu-shaders.js` et `webgpu-renderer.js`. Le premier module fournit `FRender.forme`, `FRender.mesh`, les matériaux et les données de visibilité consommées par le moteur. Il se régénère hors ligne avec `python3 tools/build-render-shared.py`. Ajouter `surface.js` pour le calcul de résolution native, puis appeler `await FRenderWebGPU.create(canvas, options)`.
 
-Pour un rétroviseur, passer `{sharedGpu: principal.gpu}` au second moteur. Chaque moteur possède ses tampons, son atlas et ses cibles. Détruire les vues puis le moteur propriétaire. `moteur.createPresentation(canvasDestination)` renvoie une surface qui copie la texture courante avec `present()` et se libère avec `dispose()`.
+Pour un rétroviseur, passer `{sharedGpu: principal.gpu}` au second moteur. Chaque moteur possède ses tampons, son atlas et ses cibles. Détruire les vues puis le moteur propriétaire. `moteur.createPresentation(canvasDestination)` renvoie une surface qui copie la texture courante avec `present()` et se libère avec `dispose()`. En WebGPU, `surface.draw(camera, objets, effets)` compose directement dans la destination avec les mêmes dimensions et le même traitement couleur.
 
 L’option `cameraRelativeOverlay` conserve la précision des pièces proches sur les longs parcours. Avec `ombresPhoto`, le moteur consomme `fx.contacts`, `fx.ombreProche` et `fx.penombre`. `precalculerOmbre(demande)` dessine les silhouettes statiques dans une carte de profondeur. Le reçu indique la résolution, les octets et les instances dessinées. Le soleil, la géométrie des lots et la préparation de session déterminent sa validité.
 
@@ -197,6 +197,10 @@ de sphères contenant les volumes complets permet de rejeter des groupes de lots
 distances et des niveaux de détail. Les vues couleur et les rétroviseurs utilisent leur propre champ.
 Le soleil interroge son volume orthographique et conserve les projeteurs hors écran. Les lots retenus
 sont dessinés dans l’ordre d’entrée. Les portées, bascules et réglages de prairie sont relus à chaque vue.
+
+Avec `staticVisibility: true` en plus de `staticBounds`, les portées des lots, les indicateurs `groundCover` et `ombre`, et les positions de leurs instances restent fixes jusqu’au prochain `setLots`. Le moteur peut alors écarter des branches entières avec leur portée maximale avant de tester les lots. La portée de prairie fournie par la vue et les bascules de détail restent dynamiques. WebGPU peut aussi écourter les plages d’instances entièrement hors champ ou hors du volume solaire. `stats.lotTrianglesSkipped` compte ces triangles.
+
+En WebGPU, `cullRigidEffects: true` écarte les effets rigides hors du champ avant le tri de transparence. Avec une unique lumière solaire et un volume `camera.sun`, `fx.sunShadowInterval` autorise la réutilisation de la carte solaire pendant un intervalle exprimé en secondes, plafonné à 0,05 s. Tout déplacement important de ce volume ou changement de soleil, de géométrie statique ou de cible impose un nouveau rendu. La tuile d’ombre de la voiture et les contacts continuent à suivre chaque image. `stats.sunShadowReused` indique si la carte a été réutilisée.
 
 Après avoir déplacé un lot ou modifié son rayon, rappeler `setLots` avec la liste et la même option.
 La forme `setLots(lots)` continue d’accepter les sphères modifiées entre deux images. Le

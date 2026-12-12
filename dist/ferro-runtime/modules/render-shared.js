@@ -121,12 +121,12 @@
 
   function lotViewState(){
     const records=[],selected=[],unbounded=[],words=[];
-    let source=null,tree=null,bits=null,frame=0,distanceTests=0;
+    let source=null,trees=null,bits=null,frame=0,distanceTests=0;
     let eye,vertical,height,cover,lastFov,lastHeight,fovScale,heightScale;
 
-    function reset(lots=null,staticBounds=false){
+    function reset(lots=null,staticBounds=false,staticVisibility=false){
       records.length=selected.length=unbounded.length=words.length=0;
-      tree=null;bits=null;source=lots;
+      trees=null;bits=null;source=lots;
       if(!lots)return;
       for(const lot of lots)records.push({index:records.length,lot,bounds:{p:lot.centre,radius:lot.rayon},distance:0,near:true,view:-1});
       if(!staticBounds||lots.length<32)return;
@@ -137,7 +137,21 @@
         else unbounded.push(entry);
       }
       if(bounded.length<32)return;
-      tree=buildLotTree(bounded);
+      // Fixed visibility is a separate host promise: ranges, ground-cover and caster
+      // flags stay fixed until setLots. The per-view vegetation override stays live.
+      if(staticVisibility){
+        const groups=new Map();
+        for(const entry of bounded){
+          const l=entry.lot,range=l.portee||Infinity;
+          const band=Number.isFinite(range)&&range>0?Math.ceil(Math.log2(range)):Infinity;
+          const casts=l.ombre!==false,ground=l.groundCover===true;
+          const key=band+'/'+casts+'/'+ground;
+          let group=groups.get(key);
+          if(!group){group={entries:[],range:0,casts,ground};groups.set(key,group);}
+          group.entries.push(entry);group.range=Math.max(group.range,range);
+        }
+        trees=Array.from(groups.values(),g=>({tree:buildLotTree(g.entries),range:g.range,casts:g.casts,ground:g.ground}));
+      }else trees=[{tree:buildLotTree(bounded),range:Infinity,casts:true,ground:false}];
       bits=new Uint32Array(Math.ceil(records.length/32));
     }
     function resolve(entry){
@@ -158,17 +172,28 @@
       if(bits[word]===0)words.push(word);
       bits[word]|=1<<(entry.index&31);
     }
-    function visit(node,accept){
-      if(node.bounds&&!accept(node.bounds))return;
+    function visit(node,accept,limit){
+      const b=node.bounds;
+      if(b){
+        if(limit<Infinity){
+          const dx=b.p[0]-eye[0],dy=b.p[1]-eye[1],dz=b.p[2]-eye[2],r=limit+b.radius;
+          if(dx*dx+dy*dy+dz*dz>r*r)return;
+        }
+        if(!accept(b))return;
+      }
       if(node.entries){for(const entry of node.entries)mark(entry);return;}
-      visit(node.left,accept);visit(node.right,accept);
+      visit(node.left,accept,limit);visit(node.right,accept,limit);
     }
     function candidates(accept,axes,h,v,far,radii,castersOnly=false){
-      if(!tree)return records;
+      if(!trees)return records;
       // Colour, mirror and orthographic sun passes each supply their own volume.
       // Ground cover density and LOD still use the camera of this view, including off-screen casters.
       const intersects=accept||((bounds)=>visible(bounds,eye,axes,h,v,far,radii));
-      visit(tree,intersects);
+      for(const group of trees){
+        if(castersOnly&&!group.casts)continue;
+        const range=group.ground&&cover?.enabled&&cover.range[1]>0?cover.range[1]:group.range;
+        visit(group.tree,intersects,accept?Infinity:range);
+      }
       for(const entry of unbounded)mark(entry);
       // Restore the exact previous submission order, even when spatial leaves interleave in the input.
       // Sort only occupied blocks of 32 original entries. No scan through empty regions of the circuit.
@@ -192,7 +217,7 @@
         frame++;distanceTests=0;
         eye=viewEye;vertical=viewVertical;height=viewHeight;cover=viewCover;
         lastFov=undefined;lastHeight=undefined;fovScale=1;heightScale=1;
-        if(!tree)for(const entry of records)resolve(entry);
+        if(!trees)for(const entry of records)resolve(entry);
         return records;
       }};
   }
@@ -490,20 +515,20 @@
       if(part)pending.delete(name);
       bound=[x,y,z];bounds.set(name,bound);return bound;
     }
-    function select(meshes,eye,axes,h,v,radii,warming){
+    function select(meshes,eye,axes,h,v,radii,warming,far=Infinity){
       const fw=axes.forward,right=axes.right,up=axes.up;
       const pad=.002+.000002*(1+Math.abs(eye[0])+Math.abs(eye[1])+Math.abs(eye[2]));
       let count=0,rejected=0;
       for(const mesh of meshes){
         // Water, grass and foliage can leave the rigid bounds in the vertex program.
-        const m=mesh.mat||0,b=halfExtents(mesh.shape||'box'),p=mesh.p,scale=mesh.s;
+        const m=mesh.mat||0,b=halfExtents(mesh.shape||(mesh.fx?'sphere':'box')),p=mesh.p,scale=mesh.s;
         let outside=false;
-        if(!warming&&b&&p&&scale&&!mesh.groundCover&&!mesh.windResponsive&&!(m>10.5&&m<12.5)&&!(m>25.5&&m<27.5)){
+        if(!warming&&b&&p&&scale&&!(mesh.fx&&mesh.shape==='ring'&&Number.isFinite(mesh.innerRatio))&&!mesh.groundCover&&!mesh.windResponsive&&!(m>10.5&&m<12.5)&&!(m>25.5&&m<27.5)){
           const sx=b[0]*scale[0],sy=b[1]*scale[1],sz=b[2]*scale[2];
           const dx=p[0]-eye[0],dy=p[1]-eye[1],dz=p[2]-eye[2],depth=dx*fw[0]+dy*fw[1]+dz*fw[2];
           const radius=Math.sqrt(sx*sx+sy*sy+sz*sz)*1.00001+pad;
           // The overlay can have a near plane as close as 5 mm. Only the side planes are needed.
-          outside=Math.abs(dx*right[0]+dy*right[1]+dz*right[2])>depth*h+radius*radii.horizontal||
+          outside=depth-radius>far||Math.abs(dx*right[0]+dy*right[1]+dz*right[2])>depth*h+radius*radii.horizontal||
                   Math.abs(dx*up[0]+dy*up[1]+dz*up[2])>depth*v+radius*radii.vertical;
         }
         if(outside)hidden[rejected++]=mesh;

@@ -166,6 +166,7 @@ async function create(canvas,options={}){
  const foveaWorld=new Float32Array(4),foveaSsr=new Float32Array(4);
  const staticCaches=Array.from({length:5},()=>({entries:[],batch:S.pack([]),buffer:null,capacity:0})),dynamicSlot={},overlaySlot={},fxSlot={},overlayFxSlot={},crowdSlot={},pdrSlots=[];
  const overlayView=options.cullRigidOverlay?S.rigidOverlayView(source):null;
+ const effectView=options.cullRigidEffects?S.rigidOverlayView(source):null;
  const packDynamic=S.instancePacker(),packOverlay=S.instancePacker(),packFx=S.effectsPacker(),packOverlayFx=S.effectsPacker();
  const localWind=S.localWindState(),windFrame=localWind.frame,lotView=S.lotViewState(),colourRadii={horizontal:0,vertical:0},terrainView=S.terrainViewState(),vegetation=S.vegetationFrame(),vegetationState=vegetation.frame;
  const ordinary=[],overlay=[],particles=[],overlayParticles=[];
@@ -325,28 +326,90 @@ async function create(canvas,options={}){
   }finally{maskDrawing=false;maskCount=0;stats.maskedDrawCalls+=stats.drawCalls-before;}
  }
  function ensureSlot(slot,batch,update=true){const required=Math.max(4,batch.values.byteLength);if(!slot.buffer||slot.capacity<required){const size=slot.buffer?Math.max(required,slot.capacity*2):required;freeBuffer(slot.buffer);slot.buffer=buffer(size,GPUBufferUsage.VERTEX,'FERRO instances');slot.capacity=align(size);update=true;}if(update&&batch.values.byteLength){device.queue.writeBuffer(slot.buffer,0,batch.values);stats.uploadBytes+=batch.values.byteLength;}if(update||slot.maskBatch!==batch)classifyMasks(slot,batch);slot.batch=batch;return slot;}
- function renderBatch(pass,batch,storage,shadow=false,excludeNear=false){
+ // Cull the ends of expensive static instance runs in the current camera or sun
+ // volume. A large interior gap can split the run once. Survivors keep their order.
+ let lotShapeBounds=effectView||overlayView;
+ const lotInterior={p:null,radius:0};
+ const instanceBound={p:[0,0,0],radius:0};
+ let shapeRevision=0;
+ function lotRadii(model,batch,group,shape){
+  if(shape.count<240||group.offset%64!==0)return null;
+  if(model.radiusRevision!==shapeRevision||model.radiusBatch!==batch){
+   model.radiusRevision=shapeRevision;model.radiusBatch=batch;model.radii=new Map();
+  }
+  if(model.radii.has(group))return model.radii.get(group);
+  lotShapeBounds||=S.rigidOverlayView(source);
+  const half=lotShapeBounds.halfExtents(group.name),v=batch.values;
+  const r=half?new Float32Array(group.count):null;
+  if(r)for(let j=0,at=group.offset/4;j<r.length;j++,at+=16){
+   const flags=v[at+11],m=v[at+3];
+   if((flags&24)||flags>=32||(m>10.5&&m<12.5)){r[j]=Infinity;continue;}
+   // FERRO's tree vertex path clamps wind amplitude to four. The sum of
+   // trunk sway, branch motion and leaf flutter stays inside a 2 m sphere.
+   const wind=m>25.5&&m<27.5?2:0;
+   const pad=.06+.000003*(Math.abs(v[at])+Math.abs(v[at+1])+Math.abs(v[at+2]));
+   r[j]=Math.hypot(v[at+4]*half[0],v[at+5]*half[1],v[at+6]*half[2])*1.00001+wind+pad;
+  }
+  model.radii.set(group,r);return r;
+ }
+ function instanceInView(values,offset,i,radii,intersects){
+  const radius=radii[i];if(!Number.isFinite(radius))return true;
+  const at=offset/4+i*16,p=instanceBound.p;
+  p[0]=values[at];p[1]=values[at+1];p[2]=values[at+2];instanceBound.radius=radius;
+  return intersects(instanceBound);
+ }
+ function renderBatch(pass,batch,storage,shadow=false,excludeNear=false,geometryBound=false,intersects=null){
   if(!batch?.groups?.length)return;
   if(storage.maskBatch!==batch)classifyMasks(storage,batch);
   const masks=shadow?storage.maskDepth:storage.maskColor;let deferred=false,boundOffset=-1;
-  pass.setVertexBuffer(0,vbo);pass.setIndexBuffer(ibo,'uint32');
+  if(!geometryBound){pass.setVertexBuffer(0,vbo);pass.setIndexBuffer(ibo,'uint32');}
   for(let i=0;i<batch.groups.length;i++){
-   const group=batch.groups[i],count=group.count-(excludeNear?(group.near||0):0);if(!count)continue;
+   const group=batch.groups[i];let count=group.count-(excludeNear?(group.near||0):0);if(!count)continue;
    if(maskDrawing){if(!masks[i])continue;}else if(maskPhase&&masks[i]){deferred=true;continue;}
    const shape=source.ranges[group.name];if(!shape)throw Error('Forme WebGPU inconnue : '+group.name);
    // Instance records occupy 64 bytes. Retain the binding across shapes; an external
    // packed stream may start between records, so keep its byte remainder in the binding.
+   let first=0,gapStart=0,gapLength=0;
+   if(intersects){
+    const radii=lotRadii(storage,batch,group,shape);
+    if(radii){
+     const rows=batch.values;let end=count;
+     while(first<end&&!instanceInView(rows,group.offset,first,radii,intersects))first++;
+     while(end>first+1&&!instanceInView(rows,group.offset,end-1,radii,intersects))end--;
+     stats.lotTrianglesSkipped+=(count-end+first)*shape.count/3;count=end-first;
+     if(!count)continue;
+     // Split at most once, and only if a fully clipped interior run saves
+     // at least 3,000 triangles, enough to repay a second indexed draw.
+     if(count>3&&shape.count*count>=18000){
+      let run=0;
+      for(let j=first+1;j<end-1;j++){
+       if(instanceInView(rows,group.offset,j,radii,intersects)){run=0;continue;}
+       run++;
+       if(run>gapLength){gapLength=run;gapStart=j-run+1;}
+      }
+      if(gapLength*shape.count<9000)gapLength=0;
+     }
+    }
+   }
    const offset=group.offset%64;
    if(offset!==boundOffset){pass.setVertexBuffer(1,storage.buffer,offset);boundOffset=offset;}
-   pass.drawIndexed(shape.count,count,shape.offset/4,0,(group.offset-offset)/64);
+   const base=(group.offset-offset)/64;
+   if(gapLength){
+    const left=gapStart-first;
+    pass.drawIndexed(shape.count,left,shape.offset/4,0,base+first);
+    stats.drawCalls++;stats.triangles+=shape.count/3*left;if(!shadow)stats.instances+=left;
+    stats.lotTrianglesSkipped+=shape.count/3*gapLength;
+    first=gapStart+gapLength;count-=left+gapLength;
+   }
+   pass.drawIndexed(shape.count,count,shape.offset/4,0,base+first);
    stats.drawCalls++;stats.triangles+=shape.count/3*count;if(!shadow)stats.instances+=count;
   }
   if(deferred)deferMasked(0,batch,storage,shadow,excludeNear);
  }
  // Les prairies rejettent leurs brins éteints : elles passent toujours au pipeline masqué.
- function renderGroundCover(pass,plan,near,far,shadow){
+ function renderGroundCover(pass,plan,near,far,shadow,geometryBound=false){
   if(maskPhase&&!maskDrawing){deferMasked(1,plan,near,far,shadow);return;}
-  pass.setVertexBuffer(0,vbo);pass.setIndexBuffer(ibo,'uint32');
+  if(!geometryBound){pass.setVertexBuffer(0,vbo);pass.setIndexBuffer(ibo,'uint32');}
   let boundBuffer=null;
   for(let i=0;i<plan.count;i++){
    const at=i*4,group=plan.groups[plan.runs[at]],mode=plan.runs[at+1],first=plan.runs[at+2],count=plan.runs[at+3];
@@ -371,7 +434,7 @@ async function create(canvas,options={}){
   if(!range||vertices.length!==range.count*6)throw Error('Shape vertex count changed: '+name);
   const restored=primitiveIndexing?.restore(name);
   groundIndex.invalidate(name,restored,stats.primitiveIndexing&&!stats.contextLost?uploadShapeIndices:null);
-  const start=source.indices[range.offset/4]*6;source.vertices.set(vertices,start);overlayView?.invalidate(name);
+  const start=source.indices[range.offset/4]*6;source.vertices.set(vertices,start);overlayView?.invalidate(name);effectView?.invalidate(name);shapeRevision++;if(lotShapeBounds!==overlayView&&lotShapeBounds!==effectView)lotShapeBounds?.invalidate(name);
   if(!stats.contextLost)device.queue.writeBuffer(vbo,start*4,vertices);
  }
  // Diagnostic A/B on the same poses, uniforms and GPU resources. A primitive
@@ -493,6 +556,7 @@ async function create(canvas,options={}){
   finally{if(pending(options?.preparation,'terrain',list))options.preparation.liberer();}
  }
  // The spatial index uses the source bounds. Buffers, plans and their lifetime belong to this device.
+ let fixedVisibility=false;
  let lotSlots=[],lotInputSlots=[],progressiveLots=false,lotCursor=0,lotEnvironment=null;
  function releaseLot(slot){
   freeBuffer(slot.near?.buffer);
@@ -559,7 +623,7 @@ async function create(canvas,options={}){
   if(disposed||stats.contextLost)return;
   if(photo?.far&&(!list||list.length!==photo.far.lots.length||list.some((l,i)=>l!==photo.far.lots[i])))precalculerOmbre(null);
   releaseLots();
-  progressiveLots=options?.progressif===true;
+  progressiveLots=options?.progressif===true;fixedVisibility=options?.staticBounds===true&&options.staticVisibility===true;
   lotEnvironment=environment;
   const input=list||[],ready=pending(options?.preparation,'lots',list);
   try{
@@ -573,7 +637,7 @@ async function create(canvas,options={}){
     lots.push(progressiveLots?l:{...l});lotSlots.push(slot);lotInputSlots[i]=slot;
     if(!progressiveLots)uploadLot(slot);
    }
-   lotView.reset(lots,options?.staticBounds===true);stats.lots=lots.length;
+   lotView.reset(lots,options?.staticBounds===true,options?.staticVisibility===true);stats.lots=lots.length;
   }finally{if(ready)options.preparation.liberer();}
  }
  function evictIdleLots(){
@@ -586,8 +650,12 @@ async function create(canvas,options={}){
   }
  }
  function renderLots(pass,eye,axes,h,v,far,accept,radii,masqueLots){
+  // Every lot in this pass indexes the same geometry. The instance buffer
+  // varies between lots. Terrain and external scene hooks stay outside this loop.
+  pass.setVertexBuffer(0,vbo);pass.setIndexBuffer(ibo,'uint32');
+  const intersects=fixedVisibility?(accept||((b)=>S.visible(b,eye,axes,h,v,far,radii))):null;
   let count=0;
-  for(const entry of lotView.candidates(accept,axes,h,v,far,radii)){
+  for(const entry of lotView.candidates(accept,axes,h,v,far,radii,!!accept)){
    const l=entry.lot,slot=lotSlots[entry.index];
    if(!accept&&masqueLots&&masqueLots[slot.inputIndex]){stats.lotsOccultes++;continue;}
    if(entry.cover&&entry.distance>entry.range)continue;
@@ -597,11 +665,16 @@ async function create(canvas,options={}){
    const plan=entry.cover&&slot.groundPlan,fresh=plan&&plan.frame!==lotView.frame;
    if(plan&&S.prepareGroundCover(plan,entry,lotView.frame,vegetationState.eye,vegetationState)){
     if(fresh)stats.lotInstanceTests+=plan.tested;
-    if(plan.count){renderGroundCover(pass,plan,slot.near,slot.far,!!accept);slot.used=lotView.frame;count++;}
+    if(plan.count){renderGroundCover(pass,plan,slot.near,slot.far,!!accept,true);slot.used=lotView.frame;count++;}
     continue;
    }
    const model=!slot.far||entry.near?slot.near:slot.far;
-   if(model){renderBatch(pass,model.batch,model,!!accept);slot.used=lotView.frame;count++;}
+   if(model){
+    lotInterior.p=entry.bounds.p;lotInterior.radius=-entry.bounds.radius;
+    const clipped=intersects&&!intersects(lotInterior);
+    renderBatch(pass,model.batch,model,!!accept,false,true,clipped?intersects:null);
+    slot.used=lotView.frame;count++;
+   }
   }
   stats.lotDistanceTests=lotView.distanceTests;return count;
  }
@@ -678,6 +751,26 @@ async function create(canvas,options={}){
  function lightPlan(eye){const distanceTo=l=>(l.p[0]-eye[0])**2+(l.p[1]-eye[1])**2+(l.p[2]-eye[2])**2,sorted=lights.map(light=>({light,d:distanceTo(light)})).sort((a,b)=>a.d-b.d),candidate=sorted.find(e=>e.light.p[1]>=2.5&&(e.light.power||1)>=7)||sorted.find(e=>e.light.p[1]>=2.5);let chosen=shadowLight;if(candidate&&(!chosen||distanceTo(chosen)>candidate.d*1.35+5))chosen=candidate.light;if(!candidate)chosen=null;const second=sorted.find(e=>e.light!==chosen&&e.light.p[1]>=2.5);return {sorted,distanceTo,chosen,shadowLights:chosen?[chosen,...(second&&!environment?[second.light]:[])]:[]};}
  function actorFilter(camera,fx={}){stats.actorsConsidered=stats.actorsCulled=0;actorLightPlan=null;if(disposed||stats.contextLost){stats.actorFilterMode='inactive';return ()=>true;}const t=fx.time||0,shake=fx.shake||0,p=camera.pos||[0,1.6,0],axes=S.cameraAxes(camera),eye=[p[0]+Math.sin(t*57)*shake*.025,p[1]+Math.sin(t*71)*shake*.015,p[2]],cssWidth=canvas.clientWidth||G.innerWidth||800,cssHeight=canvas.clientHeight||G.innerHeight||600,aspect=Math.max(canvas.width/Math.max(1,canvas.height),cssWidth/cssHeight)+(1+cssWidth/cssHeight)/Math.max(1,cssHeight*.3),tangent=Math.tan(Math.max(10,Math.min(110,camera.fov||75))*Math.PI/360),views=[{eye,axes,h:aspect*tangent,v:tangent,far:camera.far||180}],shadows=shadowsEnabled(fx);let sunVolume=null;if(shadows){const plan=lightPlan(eye);actorLightPlan={eye:eye.slice(),previous:shadowLight,plan};if(!fx.sunOnly){for(const l of plan.shadowLights)views.push({eye:l.p,axes:{right:[1,0,0],up:[0,0,-1],forward:[0,-1,0]},h:Math.tan(138*Math.PI/360),v:Math.tan(138*Math.PI/360),far:32});const torch=eye.map((v,i)=>v+axes.right[i]*.16-axes.up[i]*.08),tan=Math.tan(108*Math.PI/360);views.push({eye:torch,axes,h:tan,v:tan,far:32});}if(environment){const sun=environment.sunDirection,fw=sun.map(x=>-x),length=Math.hypot(fw[0],fw[2]),right=length>.0001?[-fw[2]/length,0,fw[0]/length]:[1,0,0],up=[right[1]*fw[2]-right[2]*fw[1],right[2]*fw[0]-right[0]*fw[2],right[0]*fw[1]-right[1]*fw[0]],a=camera.sun;sunVolume=a?{center:a.center,right,up,forward:fw,extent:a.extent+1,lift:a.depth*.5,depth:a.depth}:{center:[eye[0]+axes.forward[0]*8,eye[1]+1.4,eye[2]+axes.forward[2]*8],right,up,forward:fw,extent:(quality==='high'?36:28)+.25,lift:55,depth:115};}}
   stats.actorFilterMode=shadows?'camera-and-shadow-frusta':'camera-frustum';stats.actorFilterVolumes=views.length+(sunVolume?1:0);return (x,y,z,radius)=>{stats.actorsConsidered++;if(![x,y,z,radius].every(Number.isFinite)||radius<0)return true;const e={p:[x,y,z],radius:radius+.002};for(const v of views)if(S.visible(e,v.eye,v.axes,v.h,v.v,v.far))return true;if(sunVolume){const q=sunVolume,dx=x-q.center[0],dy=y-q.center[1],dz=z-q.center[2],dot=a=>dx*a[0]+dy*a[1]+dz*a[2],depth=q.lift+dot(q.forward);if(Math.abs(dot(q.right))<=q.extent+e.radius&&Math.abs(dot(q.up))<=q.extent+e.radius&&depth+e.radius>=1&&depth-e.radius<=q.depth)return true;}stats.actorsCulled++;return false;};
+ }
+ // The distant sun shadow can outlive a colour frame. Keep the texture and its
+ // exact light-space matrix paired. Contact shadows and the vehicle tile run every frame.
+ const sunHistory={target:null,center:[0,0,0],direction:[0,0,0],time:0};
+ function reuseSunAtlas(camera,fx,time){
+  const area=camera.sun,dir=environment?.sunDirection;
+  const interval=Math.min(.05,fx.sunShadowInterval||0);
+  if(warm||!stats.shadows||!fx.sunOnly||!area?.center||!dir||!(interval>0)){
+   sunHistory.target=null;return false;
+  }
+  const h=sunHistory,c=area.center;
+  const age=time-h.time,reach=Math.min(4,area.extent*.035);
+  if(h.target===shadowTarget&&h.world===worldIndex&&h.revision===worldRevision&&
+     h.lots===lotSlots&&h.shape===shapeRevision&&h.extent===area.extent&&h.depth===area.depth&&
+     h.direction[0]===dir[0]&&h.direction[1]===dir[1]&&h.direction[2]===dir[2]&&
+     age>0&&age<interval&&Math.hypot(c[0]-h.center[0],c[1]-h.center[1],c[2]-h.center[2])<reach)return true;
+  h.target=shadowTarget;h.world=worldIndex;h.revision=worldRevision;h.lots=lotSlots;h.shape=shapeRevision;
+  h.time=time;h.extent=area.extent;h.depth=area.depth;
+  for(let i=0;i<3;i++){h.center[i]=c[i];h.direction[i]=dir[i];}
+  return false;
  }
  const crowdSunMatrix=new Float32Array(16);
  const crowdView={vp,vue:view,projection,ombre:{matrice:crowdSunMatrix,textureView:null,active:false,plein:false,texel:1},lumieres:{positions:lightPositions,couleurs:lightColors,portees:lightRanges,directions:lightDirections,cones:lightCones,nombre:0}};
@@ -856,7 +949,7 @@ async function create(canvas,options={}){
    brouillard:weather.fog,densite:weather.fogDensity,format,lineaire:true,depthFormat,samples:gpu.samples,largeur:canvas.width,hauteur:canvas.height,sceneCouleur},overlay);
   if(count){stats.drawCalls+=count.drawCalls||0;stats.triangles+=count.triangles||0;stats.instances+=count.instances||0;stats.fxInstances+=count.instances||0;}
  }
- function render(camera,dynamic,fx){
+ function render(camera,dynamic,fx,presentationTexture){
   if(disposed||stats.contextLost)return;fx=fx||{};if(!warm)autoScale=governor.update(fx,quality);runtimeMsaa=msaaEnabled(fx);runtimeShadowScale=fx.shadowMapScale===1?1:config.shadowMapScale;if(!warm)surfaceBudget?.update(fx.frameMs);resize();
   const t=fx.time||0,weather=weatherFrame=S.bitumeWeather(environment,fx.weather,t,weatherFrame),shake=fx.shake||0,p=camera.pos||[0,1.6,0],axes=S.cameraAxes(camera),{right,up,forward}=axes,eye=[p[0]+Math.sin(t*57)*shake*.025,p[1]+Math.sin(t*71)*shake*.015,p[2]];
   if(!warm)localWind.update(fx.windSources,t);localWind.select(eye);stats.windSources=windFrame.count;stats.windCandidates=windFrame.candidates;stats.windUpdates=windFrame.updates;
@@ -891,7 +984,7 @@ async function create(canvas,options={}){
   const colourOverlay=overlayView?overlayView.select(overlay,eye,axes,horizontal,1/f,colourRadii,warm):overlay;
   stats.overlayCulled=overlay.length-colourOverlay.length;
   const dynamicBatch=detail?photo.splitPack(ordinary,photo.nearMeshes,environment):packDynamic(ordinary,environment,true),torchPosition=eye.map((v,i)=>v+right[i]*.16-up[i]*.08),sunOnly=!!fx.sunOnly,hasOverlay=colourOverlay.length>0||overlayParticles.length>0||overlaySurface;
-  stats.drawCalls=stats.maskedDrawCalls=stats.triangles=stats.instances=stats.uploadBytes=stats.uniformUploadBytes=stats.fxInstances=stats.lotsOccultes=stats.nappesOccultees=0;maskPhase=false;maskCount=0;stats.bloom=bloomEnabled(fx);stats.shadows=shadowsEnabled(fx);
+  stats.drawCalls=stats.maskedDrawCalls=stats.lotTrianglesSkipped=stats.triangles=stats.instances=stats.uploadBytes=stats.uniformUploadBytes=stats.fxInstances=stats.lotsOccultes=stats.nappesOccultees=0;maskPhase=false;maskCount=0;stats.bloom=bloomEnabled(fx);stats.shadows=shadowsEnabled(fx);
   stats.reflections=config.reflections&&stats.bloom&&fx.reflections!==false&&fx.reflections!=='off';stats.reflectionSteps=stats.reflections?18:0;
   prepareFrameTargets(hasOverlay,stats.bloom,stats.reflections,stats.shadows);
   const shadowTexel=stats.shadows?1/(2*shadowTarget.size):1;
@@ -902,7 +995,8 @@ async function create(canvas,options={}){
   const activeLots=Array.isArray(fx.lots)?fx.lots.length:0;for(let i=activeLots;i<pdrSlots.length;i++)freeBuffer(pdrSlots[i]?.buffer);pdrSlots.length=activeLots;
   const encoder=device.createCommandEncoder({label:'FERRO frame'}),timed=warm?null:startTiming();let firstPass=true;
   const begin=(descriptor,last=false)=>{if(timed&&(firstPass||last))descriptor.timestampWrites={querySet:timing.query,...(firstPass?{beginningOfPassWriteIndex:timed.index*2}:{}),...(last?{endOfPassWriteIndex:timed.index*2+1}:{})};firstPass=false;const pass=encoder.beginRenderPass(descriptor);if(warm)pass.setScissorRect(0,0,1,1);return pass;};
-  if(stats.shadows){const pass=begin({label:'FERRO shadow atlas',colorAttachments:[],depthStencilAttachment:{view:shadowTarget.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'store'}});if(!sunOnly)shadowLights.forEach((light,i)=>{const fw=light.dir,lightAxes=fw?{forward:fw,right:[-fw[2],0,fw[0]],up:[0,1,0]}:null;shadowPass(pass,light,dynamicBatch,i,lightAxes,t);});if(environment)sunShadowPass(pass,eye,axes,dynamicBatch,t,camera,fx,crowd,pdrLots);if(!sunOnly&&fx.torch!==false)shadowPass(pass,{p:torchPosition},dynamicBatch,2,axes,t);pass.end();}
+  stats.sunShadowReused=reuseSunAtlas(camera,fx,t);
+  if(stats.shadows&&!stats.sunShadowReused){const pass=begin({label:'FERRO shadow atlas',colorAttachments:[],depthStencilAttachment:{view:shadowTarget.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'store'}});if(!sunOnly)shadowLights.forEach((light,i)=>{const fw=light.dir,lightAxes=fw?{forward:fw,right:[-fw[2],0,fw[0]],up:[0,1,0]}:null;shadowPass(pass,light,dynamicBatch,i,lightAxes,t);});if(environment)sunShadowPass(pass,eye,axes,dynamicBatch,t,camera,fx,crowd,pdrLots);if(!sunOnly&&fx.torch!==false)shadowPass(pass,{p:torchPosition},dynamicBatch,2,axes,t);pass.end();}
   const voile=fx.voile&&fx.voile.force>0&&(fx.voile.textureView||fx.voile.texture?.createView)?fx.voile:null;
   if(voile&&!voile.textureView)voile.textureView=voile.texture.createView();
   if(fx.fovea&&fx.fovea[3]>fx.fovea[2]){foveaWorld[0]=fx.fovea[0];foveaWorld[1]=1-fx.fovea[1];foveaWorld[2]=fx.fovea[2];foveaWorld[3]=fx.fovea[3];foveaSsr[0]=fx.fovea[0];foveaSsr[1]=fx.fovea[1];foveaSsr[2]=fx.fovea[2];foveaSsr[3]=fx.fovea[3];}
@@ -926,7 +1020,12 @@ async function create(canvas,options={}){
    const env=environment||S.indoor;Object.assign(crowdView,{oeil:eye,avant:forward,droite:right,haut:up,fov,tangente:1/f,focale:canvas.height*f*.5,largeur:canvas.width,hauteur:canvas.height,near,far,temps:t,qualite:quality,msaa:gpu.samples>1?gpu.samples:0,soleil:env.sunDirection,couleurSoleil:env.sunColor,ambiance:env.ambient,brouillard:env.fog,densiteBrouillard:env.fogDensity,cielHaut:env.skyTop,cielBas:env.skyBottom});
    Object.assign(crowdView.ombre,{textureView:stats.shadows?shadowTarget.view:whiteDepth.view,active:!!(stats.shadows&&environment),plein:sunOnly,texel:shadowTexel});crowdView.lumieres.nombre=selected.length;countCrowd(fx.foule.gpuColor(pass,crowdView));
   }
-  if(particles.length)renderEffects(pass,particles,eye,t);
+  if(particles.length){
+   // Eliminate fully clipped rigid spray, smoke and tyre marks before sorting by
+   // distance. The surviving effects keep their original back-to-front order.
+   const visibleFx=effectView&&!warm?effectView.select(particles,eye,axes,horizontal,1/f,colourRadii,false,far):particles;
+   if(visibleFx.length)renderEffects(pass,visibleFx,eye,t);
+  }
   if(worldSurface)renderSurface(pass,surface,vp,null,eye,weather,false);
   pass.end();
   if(stats.reflections&&targets.msaa){const depthPass=begin({label:'FERRO SSR depth resolve',colorAttachments:[],depthStencilAttachment:{view:targets.resolvedDepth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'store'}});depthPass.setPipeline(depthResolvePipeline);depthPass.setBindGroup(0,targets.depthResolveBind);depthPass.draw(3);depthPass.end();stats.drawCalls++;}
@@ -946,7 +1045,7 @@ async function create(canvas,options={}){
    if(overlaySurface)renderSurface(overlayPass,surface,clip,origin,eye,weather,true,keepWorld?targets.pre.view:null);
    overlayPass.end();
   }
-  const output=context.getCurrentTexture().createView(),brightness=Number.isFinite(fx.brightness)?Math.max(.5,Math.min(2,fx.brightness)):1;
+  const output=(presentationTexture?presentationTexture():context.getCurrentTexture()).createView(),brightness=Number.isFinite(fx.brightness)?Math.max(.5,Math.min(2,fx.brightness)):1;
   // LOT 0.3 : préfiltre, réflexions d'écran, réduction et élargissement Dual-Kawase, puis une composition unique vers le canvas.
   const tone=toneSettings(fx);stats.tonemap=tone.name;stats.exposure=tone.exposure;stats.bloomLevels=stats.bloom?BLOOM_LEVELS:0;
   const postPass=(view,slot,values,inputs,label,additive=false,last=false)=>{
@@ -970,7 +1069,7 @@ async function create(canvas,options={}){
   postPass(output,'composite',{uPass:3,uBloomTexel:stats.bloom?[1/targets.a.width,1/targets.a.height]:[0,0],uBloomStrength:stats.bloom?config.bloomStrength/BLOOM_LEVELS:0,uExposure:tone.exposure,uTonemap:tone.index,uReflections:stats.reflections?1:0,uVignette:config.vignette,uScreenEffects:[fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0)),brightness,config.dither?1:0],uResolution:[canvas.width,canvas.height]},{uScene:targets.scene,uBloom:stats.bloom?targets.a:white,uReflection:stats.reflections?targets.reflection:white},'FERRO present',false,true);
   finishTiming(encoder,timed);device.queue.submit([encoder.finish()]);readTiming(timed);evictIdleLots();stats.gpuBuffers=buffers.size;stats.gpuTextures=textures.size;stats.pipelineCount=pipelines.size;stats.uniformSlots=bindings.size;
  }
- function draw(camera,dynamic,fx){counting=true;try{render(camera,dynamic,fx);}finally{counting=false;}}
+ function draw(camera,dynamic,fx,presentationTexture){counting=true;try{render(camera,dynamic,fx,presentationTexture);}finally{counting=false;}}
  // Préchauffage, mêmes signatures que WebGL 2. Les cibles des effets naissent à leur premier rendu. prewarm rend chaque variante une fois pour créer ce qui
  // naît au premier usage (tampons d'uniformes par passe, groupes de liaison, flux d'instances) et attend la file GPU.
  // Limite : le nombre d'échantillons fait partie de la clé des cibles ; basculer msaa ou halo les réalloue.
@@ -1037,14 +1136,24 @@ async function create(canvas,options={}){
   if(!surface)throw Error('FERRO WebGPU : présentation secondaire indisponible');
   surface.configure({device,format:canvasFormat,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC});
   let active=true;
+  function destination(width,height){
+   if(target.width!==width)target.width=width;
+   if(target.height!==height)target.height=height;
+   return surface.getCurrentTexture();
+  }
+  const outputTexture=()=>destination(canvas.width,canvas.height);
   const presentation={
+   // The final tone-mapping pass can target this canvas directly when the host only
+   // needs the secondary image. Both canvases use the same device, format and size.
+   draw(camera,dynamic,fx){
+    if(!active||disposed||stats.deviceLost)return false;
+    draw(camera,dynamic,fx,outputTexture);return true;
+   },
    present(){
     if(!active||disposed||stats.deviceLost)return false;
     const source=context.getCurrentTexture();
-    if(target.width!==source.width)target.width=source.width;
-    if(target.height!==source.height)target.height=source.height;
-    const destination=surface.getCurrentTexture(),encoder=device.createCommandEncoder({label:'FERRO present to canvas'});
-    encoder.copyTextureToTexture({texture:source},{texture:destination},[source.width,source.height]);
+    const output=destination(source.width,source.height),encoder=device.createCommandEncoder({label:'FERRO present to canvas'});
+    encoder.copyTextureToTexture({texture:source},{texture:output},[source.width,source.height]);
     device.queue.submit([encoder.finish()]);return true;
    },
    dispose(){if(!active)return;active=false;presentations.delete(target);surface.unconfigure();}
