@@ -421,7 +421,17 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
     const taa0360=code=>code
       .replace("  // TAA (0.3.60) : décalage d'image commun aux deux silhouettes ; l'historique moyenne le tramage en vraie\n  // transparence. Vaut 0 sans TAA (et toujours pour les ombres) : le motif reste alors fixe dans le temps.\n  uniform float uFrameNoise;\n",'')
       .replace('vec2(.06711056,.00583715)))+uFrameNoise);','vec2(.06711056,.00583715))));');
-    const sources=compiles.map(code=>sol0353(taa0360(code).replace(gardienGrain,'').replace(vent0352,vent0351)));
+    // FERRO 0.3.61 : catalogue de matières (variantes fractionnaires des recettes), WebGPU seulement. Hors des blocs
+    // #ifdef déjà retirés, il ne laisse que ses déclarations neutres, les effets d'ensemble des recettes et deux
+    // lignes d'éclairage : on les retire à l'identique.
+    const matieres0361=code=>code
+      .replace("    // FERRO 0.3.61 : catalogue de matières sur les maillages qui le demandent (variantes fractionnaires). Les dérivées\n    // sont prises ici, hors de toute branche ; les lectures se font ensuite avec des gradients explicites.\n    vec4 libEntry=vec4(-1.,1.,0.,1.);float libNear=0.;vec3 libNormal=geometricNormal;\n",'')
+      .replace("      // Effets d'ensemble de la recette (coulures, pied de mur, lichen, mousse, ombre interne du houppier), repris\n      // par les variantes du catalogue par-dessus la couche cuite.\n      vec3 macro=vec3(1.);float macroOcclusion=1.;\n",'')
+      .replace(/\n        macro=[^\n]*/g,'')
+      .replace('    if(library)n=libNormal;\n    else if(recipe>7.5)n=','    if(recipe>7.5)n=')
+      .replace('    if(library&&recipe<4.5)light*=cavity;\n','');
+    const sources=compiles.map(code=>sol0353(matieres0361(taa0360(code)).replace(gardienGrain,'').replace(vent0352,vent0351)));
+    assert(!sources.some(s=>/libEntry|libNormal|libraryEntry|macroOcclusion|\blibrary\b/.test(s)),nom+' : les ajouts 0.3.61 sont retirés des empreintes');
     assert(compiles.some(code=>code.includes('FERRO_GROUND_LIBRARY')),nom+' : le monde porte la bibliothèque de sols 0.3.53');
     assert(!sources.some(s=>/FERRO_GROUND_LIBRARY|naturalGround|groundLibrary|groundFetch|groundScale|uGroundAlbedo|uGroundDetail|uGroundReady|perspective aérienne/.test(s)),nom+' : les ajouts 0.3.53 sont retirés des empreintes');
     assert.equal(sources.filter(s=>blocHorizons0349.test(s)).length,1,nom+' : seul le ciel porte les nouveaux seuils');
