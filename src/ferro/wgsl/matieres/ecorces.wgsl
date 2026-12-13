@@ -233,3 +233,132 @@ fn mEcorceCrevassee(uv : vec2f) -> Ground {
   g.ao = clamp(mix(.26, 1., smoothstep(.05, .62, h)) * (1. - .36 * transCrack * ridgeBody - .16 * flakeEdge), .25, 1.);
   return g;
 }
+
+// ================= ecorces.wgsl — ajouts : k33 palmier, k34 olivier =================
+
+// ---- k33 : partition des cicatrices foliaires (10 rangs × 7 losanges) ----
+struct ecBCicatrice { lx : f32, ly : f32, cx : f32, d : f32, ring : i32, scar : i32, };
+
+fn ecBpalmierCellule(uv : vec2f) -> ecBCicatrice {
+  // ligne de rang ondulée : 8 à 12 cicatrices par mètre, ici 10
+  let rowJ = (vnoise(uv * vec2f(5., 2.), vec2i(5, 2), 21001u) - .5) * .42;
+  let qy = uv.y * 10. + rowJ;
+  let r0 = i32(floor(qy));
+  var s : ecBCicatrice;
+  s.ring = wrapi(r0, 10);
+  s.ly = qy - f32(r0);
+
+  // décalage hélicoïdal d'un rang à l'autre
+  let ph = rnd(s.ring, 0, 21003u);
+  let qx = (uv.x + ph) * 7.;
+  let c0 = i32(floor(qx));
+  s.scar = wrapi(c0, 7);
+  s.lx = qx - f32(c0);
+  s.cx = .5 + (rnd(s.scar, s.ring, 21005u) - .5) * .26;
+  s.d = abs(s.lx - s.cx) / .44 + abs(s.ly - .5) / .40;  // 1 sur le contour du losange
+  return s;
+}
+
+// k33 : stipe de palmier, tuile 1,00 m, v le long du tronc.
+fn mEcorcePalmier(uv : vec2f) -> Ground {
+  let sc = ecBpalmierCellule(uv);
+
+  // contour irrégulier de la base foliaire
+  let edgeN = vnoise(uv * vec2f(44., 20.), vec2i(44, 20), 21007u);
+  let dEdge = sc.d + (edgeN - .5) * .34;
+  let scar = 1. - smoothstep(.86, 1.18, dEdge);
+  let dome = 1. - smoothstep(.0, 1.05, dEdge);
+  let gorge = 1. - scar;
+
+  // filasse : fibres parallèles au tronc, marquées dans les interstices
+  let fib1 = vnoise(uv * vec2f(148., 9.), vec2i(148, 9), 21009u);
+  let fib2 = vnoise(uv * vec2f(62., 5.), vec2i(62, 5), 21011u);
+  let fib3 = vnoise(uv * vec2f(28., 14.), vec2i(28, 14), 21031u) - .5;
+  let bark = matFbm(uv, 6, 3, 21015u);
+  let weather = matFbm(uv, 13, 2, 21017u);
+  let grain = texelRnd(uv, 21019u);
+
+  let rr = rnd(sc.ring, 0, 21021u);
+  let sr = rnd(sc.scar, sc.ring, 21023u);
+  let rz = rnd(sc.scar, sc.ring, 21025u);
+
+  var col = mix(vec3f(.328, .288, .244), vec3f(.432, .396, .346), .25 + .55 * rr + .20 * sr);
+  col = mix(col, vec3f(.482, .462, .428), .48 * weather);            // gris weathered
+  col = mix(col, vec3f(.272, .228, .184), .55 * fib2);               // bases de palmes brunes
+  col *= .90 + .20 * fib1;
+  col = mix(col, vec3f(.205, .176, .148), .58 * gorge);              // gorge sombre
+  col = mix(col, col * 1.20 + vec3f(.010), .45 * dome * scar * rz);  // dos de losange éclairci
+  col *= .96 + .08 * grain;
+
+  var h = .420 - .170 * gorge + .215 * scar * (.32 + .68 * dome)
+        + (.055 + .055 * gorge) * (fib1 - .5) + .035 * (fib2 - .5)
+        + .020 * fib3 + .014 * (bark - .5) + .020 * (rr - .5) + .010 * (grain - .5);
+
+  var g : Ground;
+  g.h = clamp(h, 0., 1.);
+  g.col = clamp(col, vec3f(0.), vec3f(1.));
+  g.rough = clamp(.895 + .045 * (fib1 - .5) + .050 * gorge + .030 * weather, .85, .98);
+  g.ao = clamp(1. - .46 * gorge - .16 * (1. - dome) * scar - .10 * (1. - weather), .34, 1.);
+  return g;
+}
+
+// ---- k34 : warp périodique du fil de l'olivier ----
+fn ecBoliveWarp(uv : vec2f) -> vec2f {
+  let w1 = matFbm(uv, 3, 2, 21101u) - .5;
+  let w2 = matFbm(uv, 4, 2, 21103u) - .5;
+  let w3 = matFbm(uv, 7, 2, 21105u) - .5;
+  return uv + vec2f(w1 + .50 * w3, w2 - .50 * w3) * .17;
+}
+
+// k34 : écorce d'olivier âgé, tuile 0,80 m, v le long du tronc.
+fn mEcorceOlivier(uv : vec2f) -> Ground {
+  let p = ecBoliveWarp(uv);
+
+  // plaques allongées + réseau oblique : applications entières de p, donc exactement périodiques
+  let cA = matVoro(vec2f(p.x * 2., p.y), 6, 21107u);
+  let cB = matVoro(vec2f(p.x * 3. + p.y, p.y * 5. - p.x * 2.), 4, 21109u);
+  let cC = matVoro(p, 19, 21111u);
+
+  // le fil tourne : les fissures obliques dominent par bandes périodiques
+  let wr = vnoise(uv * vec2f(2., 1.), vec2i(2, 1), 21113u);
+  let gA = 1. - smoothstep(.03, .21, cA.f2 - cA.f1);
+  let gB = (1. - smoothstep(.02, .11, cB.f2 - cB.f1)) * (.28 + .72 * wr);
+  let gC = (1. - smoothstep(.01, .06, cC.f2 - cC.f1)) * .55;
+  let crack = clamp(max(max(gA, gB), gC * .85), 0., 1.);
+  let plate = 1. - crack;
+
+  // dôme de plaque et relèvement du bord
+  let dome = 1. - smoothstep(.04, .60, cA.f1);
+  let bourrelet = smoothstep(.28, .46, cA.f1) * (1. - smoothstep(.46, .62, cA.f1));
+
+  let fib = vnoise(uv * vec2f(126., 6.), vec2i(126, 6), 21115u);
+  let fib2 = vnoise(uv * vec2f(56., 3.), vec2i(56, 3), 21117u) - .5;
+  let bark = matFbm(uv, 8, 3, 21119u);
+  let grain = texelRnd(uv, 21121u);
+
+  let cL = matVoro(p, 11, 21133u);
+  let lMask = smoothstep(.40, .75, matFbm(uv, 5, 2, 21125u));
+  let lich = step(.64, rnd(cL.id.x, cL.id.y, 21127u)) * (1. - smoothstep(.06, .27, cL.f1)) * lMask * plate;
+
+  let pv = rnd(cA.id.x, cA.id.y, 21129u);
+  let pg = rnd(cA.id.x, cA.id.y, 21131u);
+
+  var col = mix(vec3f(.412, .408, .378), vec3f(.508, .502, .470), pv);
+  col = mix(col, vec3f(.388, .426, .372), .48 * pg);              // gris-vert
+  col *= .90 + .18 * bark + .08 * fib2;
+  col = mix(col, vec3f(.258, .238, .208), .38 * crack);
+  col = mix(col, vec3f(.142, .132, .124), .78 * crack * crack);   // fissure profonde
+  col = mix(col, vec3f(.628, .646, .606), .58 * lich);            // lichens clairs
+  col *= .965 + .070 * fib + .030 * grain;
+
+  var h = .380 + .300 * dome * (.62 + .38 * pv) + .095 * bourrelet
+        - .340 * crack + .050 * (bark - .5) + .030 * (fib - .5)
+        + .022 * fib2 + .012 * (grain - .5) - .014 * lich;
+
+  var g : Ground;
+  g.h = clamp(h, 0., 1.);
+  g.col = clamp(col, vec3f(0.), vec3f(1.));
+  g.rough = clamp(.885 + .050 * (bark - .5) + .060 * lich + .040 * fib2 + .020 * (grain - .5), .85, .98);
+  g.ao = clamp(1. - .50 * crack - .12 * (1. - plate) - .10 * (1. - dome), .30, 1.);
+  return g;
+}

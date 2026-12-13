@@ -26,13 +26,37 @@
     ['nomexSuit',29.125,21,.15,2,.7,0],
     ['brushedStainless',1.125,22,.40,2,.3,0],
     ['polishedStainless',1.25,23,.60,2,.15,0],
-    // Carbone verni : la trame cuite du carbone (couche 18) sous le vernis brillant de la famille laquée.
+    ['formedConcrete',22.375,24,2.40,3,.9,1],
+    ['limestoneSlabs',22.125,25,2.40,0,1,0],
+    ['granitePavers',21.25,26,1.60,0,1,0],
+    ['redBrick',21.875,27,1.20,3,1,0],
+    ['greyDeckWood',26.125,28,1.20,2,1,0],
+    ['woodPlanks',10.125,29,1.20,2,1,0],
+    ['flakingPaintWood',10.25,30,1.00,2,1,0],
+    ['brushedAluminium',.375,31,.40,2,.3,0],
+    ['rustySteel',23.625,32,1.00,0,1,0],
+    ['chippedPaintSheet',24.125,33,1.00,0,.8,0],
+    ['denim',18.125,34,.15,2,.6,0],
+    ['cottonJersey',18.25,35,.10,2,.5,0],
+    ['woolKnit',18.375,36,.20,2,.9,0],
+    ['grainedLeather',28.125,37,.30,2,.7,0],
+    ['zincRoof',24.375,38,2.00,3,1,0],
+    ['slateRoof',23.875,39,2.00,3,1,0],
+    ['marseilleTiles',23.75,40,2.00,3,1,0],
+    ['palmBark',25.875,41,1.00,1,1,0],
+    ['oliveBark',25.75,42,.80,1,1,0],
+    // Reprises après toutes les couches : carbone verni, la trame cuite du carbone (couche 18) sous le vernis
+    // brillant de la famille laquée.
     ['varnishedCarbon',16.375,18,.12,2,.25,0],
   ].map(([name,id,layer,tile,mode,relief,near])=>Object.freeze({name,id,layer,tile,mode,relief,near})));
   const MATERIALS = Object.freeze({weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,
     organicSoil:25,fibrousBark:26,botanicalFoliage:27,fineLeather:28,wovenFabric:29,
     plateBark:26.25,fissuredBark:26.375,broadLeaves:27.25,pineNeedles:27.375,limeStucco:22.25,
     rubbleMasonry:23.375,ashlarStone:23.125,canalTiles:24.25,limestoneRock:23.25,
+    zincRoof:24.375,slateRoof:23.875,marseilleTiles:23.75,palmBark:25.875,oliveBark:25.75,
+    denim:18.125,cottonJersey:18.25,woolKnit:18.375,grainedLeather:28.125,
+    greyDeckWood:26.125,woodPlanks:10.125,flakingPaintWood:10.25,brushedAluminium:.375,rustySteel:23.625,chippedPaintSheet:24.125,
+    formedConcrete:22.375,limestoneSlabs:22.125,granitePavers:21.25,redBrick:21.875,
     carbonWeave:7.125,alcantara:29.25,harnessWebbing:29.375,nomexSuit:29.125,brushedStainless:1.125,polishedStainless:1.25,varnishedCarbon:16.375,
     tyreRubber:7.25,grainedPlastic:7.375,galvanizedSteel:.25});
   function materialFamily(value){

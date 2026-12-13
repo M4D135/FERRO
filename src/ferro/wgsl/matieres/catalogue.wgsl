@@ -9,7 +9,7 @@
 // tuile en mètres, relief). Une nouvelle matière s'ajoute en fin de liste, ici et là-bas ; MATIERES_COUNT et
 // BAKE.groundLayers (webgpu-renderer.js, 6 + MATIERES_COUNT) suivent. tests/ferro/materials-library.test.mjs vérifie
 // l'accord des trois.
-const MATIERES_COUNT = 18u;
+const MATIERES_COUNT = 37u;
 
 fn matiereTexel(k : u32, uv : vec2f) -> Ground {
   switch k {
@@ -31,6 +31,25 @@ fn matiereTexel(k : u32, uv : vec2f) -> Ground {
     case 15u: { return mCombiNomex(uv); }
     case 16u: { return mInoxBrosse(uv); }
     case 17u: { return mInoxPoli(uv); }
+    case 18u: { return mBetonBanche(uv); }
+    case 19u: { return mDallesCalcaire(uv); }
+    case 20u: { return mPaves(uv); }
+    case 21u: { return mBrique(uv); }
+    case 22u: { return mBoisGris(uv); }
+    case 23u: { return mBoisPlanches(uv); }
+    case 24u: { return mBoisPeintEcaille(uv); }
+    case 25u: { return mAluBrosse(uv); }
+    case 26u: { return mAcierRouille(uv); }
+    case 27u: { return mToleEcaillee(uv); }
+    case 28u: { return mDenim(uv); }
+    case 29u: { return mCotonJersey(uv); }
+    case 30u: { return mLaineTricot(uv); }
+    case 31u: { return mCuirGraine(uv); }
+    case 32u: { return mZinc(uv); }
+    case 33u: { return mArdoise(uv); }
+    case 34u: { return mTuilesPlates(uv); }
+    case 35u: { return mEcorcePalmier(uv); }
+    case 36u: { return mEcorceOlivier(uv); }
     default: { return mNeutre(uv); }
   }
 }
@@ -56,6 +75,25 @@ fn matiereGain(k : u32) -> f32 {
     case 15u: { return 8.; }
     case 16u: { return 3.; }
     case 17u: { return 2.; }
+    case 18u: { return 10.; }
+    case 19u: { return 9.; }
+    case 20u: { return 12.; }
+    case 21u: { return 11.; }
+    case 22u: { return 11.; }
+    case 23u: { return 8.; }
+    case 24u: { return 12.; }
+    case 25u: { return 3.; }
+    case 26u: { return 13.; }
+    case 27u: { return 10.; }
+    case 28u: { return 10.; }
+    case 29u: { return 11.; }
+    case 30u: { return 12.; }
+    case 31u: { return 9.; }
+    case 32u: { return 10.; }
+    case 33u: { return 12.; }
+    case 34u: { return 11.; }
+    case 35u: { return 13.; }
+    case 36u: { return 13.; }
     default: { return 4.; }
   }
 }
