@@ -16,12 +16,13 @@
   // WebGPU seulement. Chaque entrée est une variante fractionnaire d'une recette existante : famille, vent,
   // instanciation, ombres et rendu WebGL2 restent ceux de la recette ; seule la surface vient de la couche cuite.
   // tile : mètres couverts par une tuile de 512 texels. mode : 0 boîte (coordonnées de surface), 1 tronc (objet, v le
-  // long de l'axe), 2 feuillage (objet), 3 toit (monde, v dans la pente vers l'égout), 4 roche (monde, dessus et
-  // côtés). relief : gain de la normale cuite. near : relecture 4,7 fois plus fine de près (matières sans motif réglé).
+  // long de l'axe), 2 feuillage (objet), 3 face (monde : u horizontal, v selon la plus grande pente, vers le bas : la
+  // verticale d'un mur, l'égout d'un toit ; aucune couture ni étirement, quelle que soit l'orientation), 4 roche
+  // (monde, dessus et côtés). relief : gain de la normale cuite. near : relecture 4,7 fois plus fine de près.
   const MATERIAL_LIBRARY=Object.freeze([
     ['plateBark',26.25,6,.90,1,1,0],['fissuredBark',26.375,7,.80,1,1,0],
     ['broadLeaves',27.25,8,.70,2,.8,0],['pineNeedles',27.375,9,.55,2,.8,0],
-    ['limeStucco',22.25,10,2.40,0,.8,1],['rubbleMasonry',23.375,11,3.20,0,1,0],['ashlarStone',23.125,12,3.00,0,1,0],
+    ['limeStucco',22.25,10,2.40,3,.8,1],['rubbleMasonry',23.375,11,3.20,3,1,0],['ashlarStone',23.125,12,3.00,3,1,0],
     ['canalTiles',24.25,13,2.00,3,1,0],['limestoneRock',23.25,14,4.00,4,1,1],
   ].map(([name,id,layer,tile,mode,relief,near])=>Object.freeze({name,id,layer,tile,mode,relief,near})));
   const MATERIALS = Object.freeze({weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,
@@ -1066,9 +1067,10 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
         float w1=k1==0?w.x:k1==1?w.y:w.z,w2=k2==0?w.x:k2==1?w.y:w.z,t2=w2/max(w1+w2,1e-6);
         vec2 p,gx,gy;
         libraryPlane(k1,P,PX,PY,p,gx,gy);
-        bool roof=mode>2.5&&mode<3.5&&axes.y<.97;
-        if(roof){
-          // Toit : u le long du faîtage, v dans la pente, croissant vers l'égout, en mètres le long du rampant.
+        bool aligned=mode>2.5&&mode<3.5&&axes.y<.97;
+        if(aligned){
+          // Face : u horizontal, v selon la plus grande pente, croissant vers le bas (la verticale d'un mur, l'égout
+          // d'un toit), en mètres sur la face. Une face presque horizontale garde le plan xz.
           vec3 down=normalize(vec3(0.,-1.,0.)+geometricNormal*geometricNormal.y),across=cross(down,geometricNormal);
           p=vec2(dot(vWorld,across),dot(vWorld,down));gx=vec2(dot(dwx,across),dot(dwx,down));gy=vec2(dot(dwy,across),dot(dwy,down));
         }
@@ -1076,7 +1078,7 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
         vec4 A,D,A2,D2;
         groundFetch(layer,p,gx,gy,A,D);
         vec3 pert=libraryPerturb(geometricNormal,dwx,dwy,gx,gy,D.xy*2.-1.);
-        if(!roof&&t2>.04){
+        if(!aligned&&t2>.04){
           // Près d'une arête ou sur un fût, le second plan se mêle par la hauteur cuite : pas de couture nette.
           vec2 p2,gx2,gy2;libraryPlane(k2,P,PX,PY,p2,gx2,gy2);p2/=tile;gx2/=tile;gy2/=tile;
           groundFetch(layer,p2+vec2(.5,.25),gx2,gy2,A2,D2);

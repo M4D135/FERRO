@@ -9,12 +9,13 @@
   // WebGPU seulement. Chaque entrée est une variante fractionnaire d'une recette existante : famille, vent,
   // instanciation, ombres et rendu WebGL2 restent ceux de la recette ; seule la surface vient de la couche cuite.
   // tile : mètres couverts par une tuile de 512 texels. mode : 0 boîte (coordonnées de surface), 1 tronc (objet, v le
-  // long de l'axe), 2 feuillage (objet), 3 toit (monde, v dans la pente vers l'égout), 4 roche (monde, dessus et
-  // côtés). relief : gain de la normale cuite. near : relecture 4,7 fois plus fine de près (matières sans motif réglé).
+  // long de l'axe), 2 feuillage (objet), 3 face (monde : u horizontal, v selon la plus grande pente, vers le bas : la
+  // verticale d'un mur, l'égout d'un toit ; aucune couture ni étirement, quelle que soit l'orientation), 4 roche
+  // (monde, dessus et côtés). relief : gain de la normale cuite. near : relecture 4,7 fois plus fine de près.
   const MATERIAL_LIBRARY=Object.freeze([
     ['plateBark',26.25,6,.90,1,1,0],['fissuredBark',26.375,7,.80,1,1,0],
     ['broadLeaves',27.25,8,.70,2,.8,0],['pineNeedles',27.375,9,.55,2,.8,0],
-    ['limeStucco',22.25,10,2.40,0,.8,1],['rubbleMasonry',23.375,11,3.20,0,1,0],['ashlarStone',23.125,12,3.00,0,1,0],
+    ['limeStucco',22.25,10,2.40,3,.8,1],['rubbleMasonry',23.375,11,3.20,3,1,0],['ashlarStone',23.125,12,3.00,3,1,0],
     ['canalTiles',24.25,13,2.00,3,1,0],['limestoneRock',23.25,14,4.00,4,1,1],
   ].map(([name,id,layer,tile,mode,relief,near])=>Object.freeze({name,id,layer,tile,mode,relief,near})));
   const MATERIALS = Object.freeze({weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,
