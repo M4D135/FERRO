@@ -285,14 +285,20 @@ def compile_native(name,path):
 # strict, ses points d'entrée et leur groupe de travail.
 NATIVE_COMPUTE={'bootBake':'src/ferro/wgsl/boot_bake.wgsl'}
 ENTRY=re.compile(r'@compute\s+@workgroup_size\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)\s*fn\s+(\w+)')
+# FERRO 0.3.61 : la cuisson d'amorçage lit aussi le catalogue de matières, un fichier WGSL par famille, joints dans
+# l'ordre alphabétique après boot_bake.wgsl (WGSL résout les fonctions de module quel que soit leur ordre).
+def compute_sources(path):
+ extra=sorted(str(f.relative_to(ROOT)) for f in (ROOT/'src/ferro/wgsl/matieres').glob('*.wgsl')) if name_has_catalogue(path) else []
+ return [path]+extra
+def name_has_catalogue(path):return path.endswith('boot_bake.wgsl')
 def compile_compute(name,path):
- code=(ROOT/path).read_text();entries=[dict(name=m[4],workgroupSize=[int(m[1]),int(m[2]),int(m[3])]) for m in ENTRY.finditer(code)]
+ paths=compute_sources(path);code=''.join((ROOT/f).read_text() for f in paths);entries=[dict(name=m[4],workgroupSize=[int(m[1]),int(m[2]),int(m[3])]) for m in ENTRY.finditer(code)]
  if not entries:raise ValueError(name+': no @compute entry point')
  if re.search(r'@(vertex|fragment)\b',code):raise ValueError(name+': compute program with a render stage')
  work=WORK/(name+'.compute.wgsl');work.write_text(code)
  r=subprocess.run([str(COMPILER),'wgsl-strict',str(work),str(work.with_suffix('.validated.wgsl'))],capture_output=True,text=True)
  if r.returncode:raise RuntimeError(f'{name} native compute WGSL\n'+r.stdout+r.stderr)
- return {'kind':'compute','source':'native','sourcePath':path,'sourceSha256':hashlib.sha256(code.encode()).hexdigest(),'entryPoints':entries,'output':'bake','compute':code}
+ return {'kind':'compute','source':'native','sourcePath':path,**({'catalogue':paths[1:]} if len(paths)>1 else {}),'sourceSha256':hashlib.sha256(code.encode()).hexdigest(),'entryPoints':entries,'output':'bake','compute':code}
 
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--only');args=parser.parse_args()

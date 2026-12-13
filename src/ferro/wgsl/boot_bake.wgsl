@@ -6,7 +6,8 @@
 //   motif_base     16 motifs-mères 128 × 128, niveau 0          groupe 16 × 16 × 1, répartition (8, 8, 16)
 //   material_base  deux couches PBR de FMaterials, ferro-pbr-1  groupe 16 × 16 × 1, répartition (16, 16, 2)
 //   brdf_lut       LUT de BRDF 64 × 64 (split-sum)              groupe 8 × 8 × 4, répartition (8, 8, 1)
-//   ground_base    bibliothèque de sols 512 × 512, six couches     groupe 16 × 16 × 1, répartition (32, 32, 6)
+//   ground_base    bibliothèque 512 × 512 : six sols puis le catalogue de matières (matieres/*.wgsl)
+//                  groupe 16 × 16 × 1, répartition (32, 32, 6 + MATIERES_COUNT)
 //   mip_average    un niveau de mip, moyenne 2 × 2              groupe 8 × 8 × 1, répartition (⌈s/8⌉, ⌈s/8⌉, couches)
 //   mip_srgb       même chose pour une couleur sRGB, moyennée en linéaire
 // motif_base et material_base évaluent une fois chaque texel d'une tuile partagée de 18 × 18 (16 × 16 et un texel de
@@ -573,7 +574,7 @@ fn brdf_lut(@builtin(global_invocation_id) id : vec3u, @builtin(local_invocation
 // coulures, lichens), 3 prairie rase (brins orientés, trèfle, terre nue), 4 gravier (galets jointifs de cinq roches),
 // 5 neige (sastrugi). groundAlbedoT : couleur sRGB, hauteur en alpha. groundDetailT : normale xy codée, rugosité,
 // occlusion. La normale vient des hauteurs voisines de la tuile partagée de 18 × 18, comme motif_base.
-// Groupe 16 × 16 × 1, répartition (32, 32, 6).
+// Groupe 16 × 16 × 1, répartition (32, 32, 6 + MATIERES_COUNT).
 const GROUND_SIZE = 512u;
 @group(0) @binding(7) var groundAlbedoT : texture_storage_2d_array<rgba8unorm, write>;
 @group(0) @binding(8) var groundDetailT : texture_storage_2d_array<rgba8unorm, write>;
@@ -755,7 +756,9 @@ fn gSnow(uv : vec2f) -> Ground {
   return g;
 }
 
+// FERRO 0.3.61 : après les six sols viennent les matières du catalogue (couche 6 + k), cuites par le même passage.
 fn groundTexel(layer : u32, uv : vec2f) -> Ground {
+  if (layer >= 6u) { return matiereTexel(layer - 6u, uv); }
   switch layer {
     case 0u: { return gSand(uv); }
     case 1u: { return gEarth(uv); }
@@ -768,6 +771,7 @@ fn groundTexel(layer : u32, uv : vec2f) -> Ground {
 
 // Relief de chaque couche en pente par texel : hauteur réelle de la matière sur la taille d'un texel de sa tuile.
 fn groundGain(layer : u32) -> f32 {
+  if (layer >= 6u) { return matiereGain(layer - 6u); }
   switch layer {
     case 0u: { return 4.; }
     case 1u: { return 6.; }
