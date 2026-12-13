@@ -31,14 +31,23 @@ test('the bake allocates six soils plus the catalogue, and the engine table only
   const context=loaded('webgpu-shaders.js','renderer.js','webgpu-renderer.js');
   assert.equal(context.FRenderWebGPU.bake.groundLayers,6+count);
   const library=clone(context.FRender.materialLibrary),materials=clone(context.FRender.materials);
-  // La table peut avoir moins d'entrées que le catalogue (matière cuite, pas encore employée), jamais plus.
-  assert(library.length>=1&&library.length<=count);
-  library.forEach((e,k)=>{
-    assert.equal(e.layer,6+k,e.name+' : la couche suit l’ordre du catalogue');
+  // Une entrée par couche cuite, dans l'ordre du catalogue ; la table peut avoir moins de couches nommées que le
+  // catalogue (matière cuite, pas encore employée), jamais plus. 0.3.64 : une finition peut reprendre une couche déjà
+  // nommée sous une autre famille (carbone verni : la trame du carbone sous la laque), après les couches.
+  const premieres=library.filter((e,k)=>!library.slice(0,k).some(f=>f.layer===e.layer));
+  assert(premieres.length>=1&&premieres.length<=count);
+  premieres.forEach((e,k)=>assert.equal(e.layer,6+k,e.name+' : la couche suit l’ordre du catalogue'));
+  assert.deepEqual(library.slice(0,premieres.length),premieres,'les finitions suivent les couches');
+  for(const e of library.slice(premieres.length)){
+    const couche=premieres.find(f=>f.layer===e.layer);
+    assert(couche,e.name+' : finition d’une couche cuite');
+    assert.notEqual(Math.floor(e.id+.5),Math.floor(couche.id+.5),e.name+' : une finition change de famille');
+  }
+  library.forEach(e=>{
     const recipe=Math.floor(e.id+.5);
     // 0.3.61 : recettes 21 à 29 (décor) ; métal 0, mat 7, bois 10, laque 16, peinture 17 et tissu 18 (véhicules,
-    // figurines, menuiseries).
-    assert((recipe>=21&&recipe<=29||[0,7,10,16,17,18].includes(recipe))&&e.id!==recipe,e.name+' : variante fractionnaire d’une famille ouverte au catalogue');
+    // figurines, menuiseries). 0.3.64 : métal 1 (inox brossé et poli).
+    assert((recipe>=21&&recipe<=29||[0,1,7,10,16,17,18].includes(recipe))&&e.id!==recipe,e.name+' : variante fractionnaire d’une famille ouverte au catalogue');
     assert.equal(e.id*8,Math.round(e.id*8),e.name+' : identifiant exact en binaire (multiple de 1/8)');
     assert(e.tile>0&&e.tile<=8,e.name+' : tuile en mètres');
     assert([0,1,2,3,4].includes(e.mode),e.name+' : mode de projection');

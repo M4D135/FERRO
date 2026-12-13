@@ -94,3 +94,46 @@ fn mAcierGalvanise(uv : vec2f) -> Ground {
   g.ao = clamp(1. - .09 * (1. - cr.bord) - .20 * coule - .22 * pine - .05 * rouilleB, .58, 1.);
   return g;
 }
+
+// =============================================================================
+//  k16 mInoxBrosse : inox brossé des carrosseries de luxe (fini satiné).
+//      tuile 0,40 m — 1 texel ≈ 0,78 mm. u suit le brossage, v le travers.
+//  k17 mInoxPoli : inox poli miroir des pièces d'apparat (échappements, arceau, jantes, joncs).
+//      tuile 0,60 m — 1 texel ≈ 1,17 mm.
+//  Demande de David du 13/12/2026 (« inox partout, deluxe »). Graines : 11100u … 11199u.
+//  La rugosité cuite descend sous 0,30 : renderer.js laisse briller les familles métal 0 et 1 du catalogue.
+// =============================================================================
+fn mInoxBrosse(uv : vec2f) -> Ground {
+  var g : Ground;
+  // Traits de brossage le long de u : trois familles de stries longues (1,7 à 4 mm de pas), d'intensité irrégulière.
+  let b1 = vnoise(uv * vec2f(3., 230.), vec2i(3, 230), 11101u);
+  let b2 = vnoise(uv * vec2f(5., 157.), vec2i(5, 157), 11103u);
+  let b3 = vnoise(uv * vec2f(9., 97.), vec2i(9, 97), 11105u);
+  let brosse = b1 * .45 + b2 * .35 + b3 * .20;
+  // Ondulation de tôle : zones de ~13 cm à peine plus claires ou plus sombres.
+  let tole = matFbm(uv, 3, 2, 11107u);
+  // Rares rayures plus profondes, toujours dans le sens du brossage, par tronçons.
+  let r = vnoise(uv * vec2f(2., 61.), vec2i(2, 61), 11109u);
+  let rayure = smoothstep(.86, .93, r) * smoothstep(.35, .75, vnoise(uv * vec2f(7., 61.), vec2i(7, 61), 11111u));
+  var col = vec3f(.640, .652, .672) * (.965 + .07 * brosse) * (.975 + .05 * (tole - .5));
+  col = mix(col, vec3f(.560, .570, .588), rayure * .35);
+  g.col = clamp(col, vec3f(0.), vec3f(1.));
+  g.rough = clamp(.15 + .09 * brosse + .03 * tole + .06 * rayure, .10, .32);
+  g.h = clamp(.5 + .05 * (brosse - .5) - .05 * rayure, 0., 1.);
+  g.ao = 1. - .04 * rayure;
+  return g;
+}
+
+fn mInoxPoli(uv : vec2f) -> Ground {
+  var g : Ground;
+  // Voile de polissage très doux (zones de ~10 cm), micro-voile et passes de lustrage croisées à peine visibles.
+  let voile = matFbm(uv, 6, 3, 11121u);
+  let micro = vnoise(uv * vec2f(150., 150.), vec2i(150, 150), 11123u);
+  let lustre = vnoise(uv * vec2f(4., 40.), vec2i(4, 40), 11125u) * .6 + vnoise(uv * vec2f(40., 4.), vec2i(40, 4), 11127u) * .4;
+  let col = vec3f(.705, .715, .735) * (.985 + .03 * (voile - .5) + .012 * (micro - .5));
+  g.col = clamp(col, vec3f(0.), vec3f(1.));
+  g.rough = clamp(.055 + .03 * voile + .012 * lustre, .04, .12);
+  g.h = clamp(.5 + .008 * (micro - .5) + .01 * (voile - .5), 0., 1.);
+  g.ao = 1.;
+  return g;
+}

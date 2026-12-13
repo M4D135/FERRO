@@ -251,10 +251,12 @@ fn mCarbone(uv : vec2f) -> Ground {
   let tone = mix(0.86 + 0.26 * rnd(iv, 5, 9523u), 0.86 + 0.26 * rnd(iu, 3, 9525u), over);
   var col = vec3f(0.0500, 0.0520, 0.0570) * tone;
   col *= 1.0 + 0.30 * fib;                                                       // stries fibres
-  col *= 1.0 + 0.16 * (matFbm(uv + vec2f(0.23, 0.41), 6, 3, 9527u) - 0.5);      // marbrure résine
+  col *= 1.0 + 0.08 * (matFbm(uv + vec2f(0.23, 0.41), 6, 3, 9527u) - 0.5);      // marbrure résine
   col *= 1.0 - 0.10 * bend;                                                      // résine qui coule
-  col = mix(col, vec3f(0.100, 0.099, 0.096), bub * 0.60);
-  col = mix(col, vec3f(0.125, 0.123, 0.116) * (0.85 + 0.30 * texelRnd(uv, 9529u)), dust * 0.55);
+  // Relu en jeu (Claude, 13/12/2026) : sur une matière aussi sombre, la couleur relative grossit tout écart ;
+  // poussières et bulles à 0,55 et 0,60 faisaient un camouflage gris sur les dérives. Elles restent dans le reflet.
+  col = mix(col, vec3f(0.080, 0.079, 0.077), bub * 0.30);
+  col = mix(col, vec3f(0.070, 0.069, 0.066) * (0.90 + 0.20 * texelRnd(uv, 9529u)), dust * 0.12);
 
   // --- hauteur : très peu marquée, la résine lisse tout -------------------------------
   var h = 0.500 + 0.050 * mix(crownT, crownW, over) - 0.026 * bend;
@@ -268,7 +270,7 @@ fn mCarbone(uv : vec2f) -> Ground {
   g.col = clamp(col, vec3f(0.022), vec3f(0.150));
   g.h = clamp(h, 0.0, 1.0);
   var rough = mix(0.355, 0.245, over);          // la chaîne est plus luisante que la trame
-  rough += 0.055 * fib + 0.045 * bend + 0.140 * dust + 0.070 * bub;
+  rough += 0.055 * fib + 0.045 * bend + 0.060 * dust + 0.070 * bub;
   rough += 0.030 * (matFbm(uv + vec2f(0.66, 0.52), 24, 2, 9533u) - 0.5);
   g.rough = clamp(rough, 0.21, 0.47);
   g.ao = clamp(0.80 + 1.20 * (g.h - 0.500) - 0.14 * dust - 0.10 * bend, 0.60, 1.0);
