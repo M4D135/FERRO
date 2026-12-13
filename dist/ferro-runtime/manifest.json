@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.61",
+  "version": "0.3.62",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -191,22 +191,22 @@
       "id": "render",
       "path": "src/ferro/renderer.js",
       "packagePath": "modules/renderer.js",
-      "bytes": 396485,
-      "sha256": "33da889d5641c3b44e42fe6718153793a50bc11d35bbca088b87834fdf7f28db"
+      "bytes": 396841,
+      "sha256": "19b907c21d9782cc2f23b9e4fb71ee8f883b8ea2ce9544b14cedbe0d4aed0e0d"
     },
     {
       "id": "webgpu-shaders",
       "path": "src/ferro/webgpu-shaders.js",
       "packagePath": "modules/webgpu-shaders.js",
-      "bytes": 1720972,
-      "sha256": "12c08060af16d5e99a4df4db171d610a865cfe58f7864b39220d4ac7fff0b7ed"
+      "bytes": 1727879,
+      "sha256": "dbe0edc9b47912c7a56111b5727d210a4e1dcf1fdf486a5108bca1bfd918290c"
     },
     {
       "id": "webgpu",
       "path": "src/ferro/webgpu-renderer.js",
       "packagePath": "modules/webgpu-renderer.js",
       "bytes": 123686,
-      "sha256": "e4e7cd895ef63c76b5ce2524b455ca01ad489c8ce5a6e0cf285f4b322e132b4e"
+      "sha256": "4d26dab905c17133433466b889b317e9f76c094d456969a6b5712f2d5f61bbc0"
     },
     {
       "id": "backends",
@@ -331,8 +331,8 @@
       "id": "render-shared",
       "path": "src/ferro/render-shared.js",
       "packagePath": "modules/render-shared.js",
-      "bytes": 87621,
-      "sha256": "1a2704fd2c914f67441e1398aef77e46c548a2d941e2ea65f434f96540d51735"
+      "bytes": 87809,
+      "sha256": "7eb6eb229fcc0bfa8122523a0af196d2bc63bf51e80b20505209c82e70ff83be"
     },
     {
       "id": "imuse",
@@ -423,31 +423,31 @@
       "path": "src/ferro/engine.js",
       "packagePath": "modules/engine.js",
       "bytes": 2173,
-      "sha256": "3a7152830f835e65fe9a5cfa805bb8104d15293b79ce58489fd8fea0e985c205"
+      "sha256": "61f028212184fab2d1a5b357977e38d0bd2de666dc885dd0fad2b201ab8514f2"
     },
     {
       "id": "ferro-runtime.js",
       "packagePath": "ferro-runtime.js",
-      "bytes": 14759201,
-      "sha256": "1f6df390de8b26fdccde6d916dd4405846fa42b79bc429b863602355f7aaeeec"
+      "bytes": 14766464,
+      "sha256": "d5c3cad7e7e9195ba16ad31a9ff577e4621d4122a5b8e8d340ec4602838772ff"
     },
     {
       "id": "ferro-music.js",
       "packagePath": "ferro-music.js",
       "bytes": 72066,
-      "sha256": "3eb92f7b5b7686c2565269a83d17c5f2ae77beb0491f586e43c00377680317ce"
+      "sha256": "29335224a36623a7f1d65c5f187f260de2cbf74d52cb3ca8410bbeba24f65609"
     },
     {
       "id": "ferro-simulation.js",
       "packagePath": "ferro-simulation.js",
       "bytes": 65457,
-      "sha256": "90b26630d24e44d5aafa89252e5c1d1bdaf7aac6ec28c4c8c1842ec0d5656534"
+      "sha256": "3b19932d7f77f18bc20f42a7e1fff0457c5dfcffa9905bb3489468b340504b77"
     },
     {
       "id": "ferro-render-extras.js",
       "packagePath": "ferro-render-extras.js",
       "bytes": 40734,
-      "sha256": "41e3beb733bd8a4ae61b907cdb211696ea4b0e2283043460f1149f83f491d766"
+      "sha256": "26fec0476f272de141e79ae0480f90cc461507e0bd7493ffbe6185e61fbf4ea0"
     },
     {
       "id": "check-ferro-lock.py",

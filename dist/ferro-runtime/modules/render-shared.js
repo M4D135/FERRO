@@ -17,11 +17,15 @@
     ['broadLeaves',27.25,8,.70,2,.8,0],['pineNeedles',27.375,9,.55,2,.8,0],
     ['limeStucco',22.25,10,4.00,3,.8,1],['rubbleMasonry',23.375,11,3.20,3,1,0],['ashlarStone',23.125,12,3.00,3,1,0],
     ['canalTiles',24.25,13,2.00,3,1,0],['limestoneRock',23.25,14,4.00,4,1,1],
+    ['tyreRubber',7.25,15,.30,2,.8,0],
+    ['grainedPlastic',7.375,16,.25,2,.7,0],
+    ['galvanizedSteel',.25,17,.80,0,.4,0],
   ].map(([name,id,layer,tile,mode,relief,near])=>Object.freeze({name,id,layer,tile,mode,relief,near})));
   const MATERIALS = Object.freeze({weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,
     organicSoil:25,fibrousBark:26,botanicalFoliage:27,fineLeather:28,wovenFabric:29,
     plateBark:26.25,fissuredBark:26.375,broadLeaves:27.25,pineNeedles:27.375,limeStucco:22.25,
-    rubbleMasonry:23.375,ashlarStone:23.125,canalTiles:24.25,limestoneRock:23.25});
+    rubbleMasonry:23.375,ashlarStone:23.125,canalTiles:24.25,limestoneRock:23.25,
+    tyreRubber:7.25,grainedPlastic:7.375,galvanizedSteel:.25});
   function materialFamily(value){
     const recipe=Math.floor(value+.5);
     return recipe===21?14:recipe===22?3:recipe===23?9:recipe===24?16:recipe===25?8:recipe===26?10:recipe===27?11:recipe===28?7:recipe===29?18:value;

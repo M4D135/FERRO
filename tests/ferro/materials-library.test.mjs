@@ -36,7 +36,9 @@ test('the bake allocates six soils plus the catalogue, and the engine table only
   library.forEach((e,k)=>{
     assert.equal(e.layer,6+k,e.name+' : la couche suit l’ordre du catalogue');
     const recipe=Math.floor(e.id+.5);
-    assert(recipe>=21&&recipe<=29&&e.id!==recipe,e.name+' : variante fractionnaire d’une recette 21 à 29');
+    // 0.3.61 : recettes 21 à 29 (décor) ; métal 0, mat 7, bois 10, laque 16, peinture 17 et tissu 18 (véhicules,
+    // figurines, menuiseries).
+    assert((recipe>=21&&recipe<=29||[0,7,10,16,17,18].includes(recipe))&&e.id!==recipe,e.name+' : variante fractionnaire d’une famille ouverte au catalogue');
     assert.equal(e.id*8,Math.round(e.id*8),e.name+' : identifiant exact en binaire (multiple de 1/8)');
     assert(e.tile>0&&e.tile<=8,e.name+' : tuile en mètres');
     assert([0,1,2,3,4].includes(e.mode),e.name+' : mode de projection');
@@ -46,8 +48,9 @@ test('the bake allocates six soils plus the catalogue, and the engine table only
   });
   assert.equal(new Set(library.map(e=>e.id)).size,library.length,'identifiants uniques');
   assert.equal(new Set(library.map(e=>e.name)).size,library.length,'noms uniques');
-  // Les variantes ne réutilisent aucune valeur fractionnaire déjà réservée par le moteur (nappes du terrain, piste).
-  for(const reserved of [8.125,14.125,14.25,21.125,25.125])assert(!library.some(e=>e.id===reserved),String(reserved));
+  // Les variantes ne réutilisent aucune valeur fractionnaire déjà réservée par le moteur (nappes du terrain, piste,
+  // métal vernis, peinture et halo des véhicules).
+  for(const reserved of [8.125,14.125,14.25,16.125,16.25,17.125,21.125,25.125])assert(!library.some(e=>e.id===reserved),String(reserved));
 });
 
 test('both render entry points publish the same material names',()=>{

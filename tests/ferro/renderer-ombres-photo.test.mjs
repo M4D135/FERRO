@@ -426,10 +426,12 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
     // lignes d'éclairage : on les retire à l'identique.
     const matieres0361=code=>code
       .replace("    // FERRO 0.3.61 : catalogue de matières sur les maillages qui le demandent (variantes fractionnaires). Les dérivées\n    // sont prises ici, hors de toute branche ; les lectures se font ensuite avec des gradients explicites.\n    vec4 libEntry=vec4(-1.,1.,0.,1.);float libNear=0.;vec3 libNormal=geometricNormal;\n",'')
-      .replace("      // Effets d'ensemble de la recette (coulures, pied de mur, lichen, mousse, ombre interne du houppier), repris\n      // par les variantes du catalogue par-dessus la couche cuite.\n      vec3 macro=vec3(1.);float macroOcclusion=1.;\n",'')
+      .replace("    // Effets d'ensemble de la recette (coulures, pied de mur, lichen, mousse, ombre interne du houppier), repris\n    // par les variantes du catalogue par-dessus la couche cuite.\n    vec3 macro=vec3(1.);float macroOcclusion=1.;\n",'')
       .replace(/\n        macro=[^\n]*/g,'')
       .replace('    if(library)n=libNormal;\n    else if(recipe>7.5)n=','    if(recipe>7.5)n=')
-      .replace('    if(library&&recipe<4.5)light*=cavity;\n','');
+      .replace('    if(library&&recipe<4.5)light*=cavity;\n','')
+      .replace('if(recipe<.5&&!library&&!lightSoil','if(recipe<.5&&!lightSoil')
+      .replace('if(vObject>.5&&m<2.5&&!library){','if(vObject>.5&&m<2.5){');
     const sources=compiles.map(code=>sol0353(matieres0361(taa0360(code)).replace(gardienGrain,'').replace(vent0352,vent0351)));
     assert(!sources.some(s=>/libEntry|libNormal|libraryEntry|macroOcclusion|\blibrary\b/.test(s)),nom+' : les ajouts 0.3.61 sont retirés des empreintes');
     assert(compiles.some(code=>code.includes('FERRO_GROUND_LIBRARY')),nom+' : le monde porte la bibliothèque de sols 0.3.53');

@@ -24,11 +24,15 @@
     ['broadLeaves',27.25,8,.70,2,.8,0],['pineNeedles',27.375,9,.55,2,.8,0],
     ['limeStucco',22.25,10,4.00,3,.8,1],['rubbleMasonry',23.375,11,3.20,3,1,0],['ashlarStone',23.125,12,3.00,3,1,0],
     ['canalTiles',24.25,13,2.00,3,1,0],['limestoneRock',23.25,14,4.00,4,1,1],
+    ['tyreRubber',7.25,15,.30,2,.8,0],
+    ['grainedPlastic',7.375,16,.25,2,.7,0],
+    ['galvanizedSteel',.25,17,.80,0,.4,0],
   ].map(([name,id,layer,tile,mode,relief,near])=>Object.freeze({name,id,layer,tile,mode,relief,near})));
   const MATERIALS = Object.freeze({weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,
     organicSoil:25,fibrousBark:26,botanicalFoliage:27,fineLeather:28,wovenFabric:29,
     plateBark:26.25,fissuredBark:26.375,broadLeaves:27.25,pineNeedles:27.375,limeStucco:22.25,
-    rubbleMasonry:23.375,ashlarStone:23.125,canalTiles:24.25,limestoneRock:23.25});
+    rubbleMasonry:23.375,ashlarStone:23.125,canalTiles:24.25,limestoneRock:23.25,
+    tyreRubber:7.25,grainedPlastic:7.375,galvanizedSteel:.25});
   function materialFamily(value){
     const recipe=Math.floor(value+.5);
     return recipe===21?14:recipe===22?3:recipe===23?9:recipe===24?16:recipe===25?8:recipe===26?10:recipe===27?11:recipe===28?7:recipe===29?18:value;
@@ -845,7 +849,7 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
 #ifdef FERRO_GROUND_LIBRARY
     vec3 dwx=dFdx(vWorld),dwy=dFdy(vWorld);
     vec3 libLocal=vLocal*vDimensions,dlx=dFdx(libLocal),dly=dFdy(libLocal),dsx=dFdx(vSurface),dsy=dFdy(vSurface);
-    bool library=recipe>.5&&!smoothTerrainTint&&uGroundReady>.5&&libraryEntry(vMaterial,libEntry,libNear);
+    bool library=!smoothTerrainTint&&uGroundReady>.5&&libraryEntry(vMaterial,libEntry,libNear);
 #else
     bool library=false;
 #endif
@@ -866,6 +870,9 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
     // Architectural joints belong to the building, not to moving armour or the weapon.
     float architectural=1.-clamp(vObject,0.,1.);
     float panel=m<7.5&&recipe<.5?grid(uv*.55,.007)*architectural:0.;
+    // Effets d'ensemble de la recette (coulures, pied de mur, lichen, mousse, ombre interne du houppier), repris
+    // par les variantes du catalogue par-dessus la couche cuite.
+    vec3 macro=vec3(1.);float macroOcclusion=1.;
     if(recipe>.5){
       // Original, bounded recipes: broad ageing, medium surface structure and
       // filtered grain share the same coordinates and seedless world field.
@@ -887,9 +894,6 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
 #endif
       if(trackAsphalt||fovea<.65)aggregate=surfaceNoise(uv,83.,foveaSpan);
       vec3 tint=vColor.w>.5?tintRGB:vec3(.5);
-      // Effets d'ensemble de la recette (coulures, pied de mur, lichen, mousse, ombre interne du houppier), repris
-      // par les variantes du catalogue par-dessus la couche cuite.
-      vec3 macro=vec3(1.);float macroOcclusion=1.;
       if(recipe<1.5){
         if(vColor.w<.5)tint=vec3(.18,.18,.19);
         float repair=smoothstep(.48,.69,patches);
@@ -1051,54 +1055,6 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
           cavity=.978+weave*.014+twill*.008;
         }
       }
-#ifdef FERRO_GROUND_LIBRARY
-      if(library){
-        // La couche cuite donne la couleur relative, la hauteur, la normale, la rugosité et l'occlusion. La teinte de
-        // l'hôte fixe le pigment moyen : la couleur cuite est divisée par la moyenne de la couche (dernier mip).
-        float layer=libEntry.x,tile=libEntry.y,mode=libEntry.z;
-        vec3 P=vSurface,PX=dsx,PY=dsy,axes=an;
-        if(mode>.5&&mode<2.5){P=libLocal;PX=dlx;PY=dly;axes=abs(normalize(vFaceNormal/max(vDimensions,vec3(.0001))));}
-        else if(mode>2.5){P=vWorld;PX=dwx;PY=dwy;axes=abs(geometricNormal);}
-        // Le tronc n'a pas de dessus : ses deux plans sont les côtés, v le long de l'axe.
-        if(mode>.5&&mode<1.5)axes.y=0.;
-        vec3 w=axes*axes;w*=w;
-        int k1=w.x>w.y?(w.x>w.z?0:2):(w.y>w.z?1:2);
-        int k2=k1==0?(w.y>w.z?1:2):k1==1?(w.x>w.z?0:2):(w.x>w.y?0:1);
-        float w1=k1==0?w.x:k1==1?w.y:w.z,w2=k2==0?w.x:k2==1?w.y:w.z,t2=w2/max(w1+w2,1e-6);
-        vec2 p,gx,gy;
-        libraryPlane(k1,P,PX,PY,p,gx,gy);
-        bool aligned=mode>2.5&&mode<3.5&&axes.y<.97;
-        if(aligned){
-          // Face : u horizontal, v selon la plus grande pente, croissant vers le bas (la verticale d'un mur, l'égout
-          // d'un toit), en mètres sur la face. Une face presque horizontale garde le plan xz.
-          vec3 down=normalize(vec3(0.,-1.,0.)+geometricNormal*geometricNormal.y),across=cross(down,geometricNormal);
-          p=vec2(dot(vWorld,across),dot(vWorld,down));gx=vec2(dot(dwx,across),dot(dwx,down));gy=vec2(dot(dwy,across),dot(dwy,down));
-        }
-        p/=tile;gx/=tile;gy/=tile;
-        vec4 A,D,A2,D2;
-        groundFetch(layer,p,gx,gy,A,D);
-        vec3 pert=libraryPerturb(geometricNormal,dwx,dwy,gx,gy,D.xy*2.-1.);
-        if(!aligned&&t2>.04){
-          // Près d'une arête ou sur un fût, le second plan se mêle par la hauteur cuite : pas de couture nette.
-          vec2 p2,gx2,gy2;libraryPlane(k2,P,PX,PY,p2,gx2,gy2);p2/=tile;gx2/=tile;gy2/=tile;
-          groundFetch(layer,p2+vec2(.5,.25),gx2,gy2,A2,D2);
-          float t=groundHeightBlend(A.a,A2.a,t2);
-          pert=mix(pert,libraryPerturb(geometricNormal,dwx,dwy,gx2,gy2,D2.xy*2.-1.),t);
-          A=mix(A,A2,t);D=mix(D,D2,t);
-        }
-        float nearW=libNear*(1.-smoothstep(4.,10.,length(uEye-vWorld)))*(1.-fovea);
-        if(nearW>.02){
-          groundFetch(layer,p*4.7+vec2(.37,.61),gx*4.7,gy*4.7,A2,D2);
-          A.rgb*=mix(1.,.80+.40*A2.a,nearW*.55);
-          pert+=libraryPerturb(geometricNormal,dwx,dwy,gx,gy,D2.xy*2.-1.)*.45*nearW;
-        }
-        vec3 libMean=textureLod(uGroundAlbedo,vec3(.5,.5,layer),9.).rgb;
-        base=A.rgb*(vColor.w>.5?tintRGB:libMean)/max(libMean,vec3(.02))*macro;
-        roughness=clamp(D.z,.30,.99);metalness=0.;
-        cavity=mix(1.,D.w,.85)*macroOcclusion;recipeHeight=0.;
-        libNormal=normalize(geometricNormal+pert*1.1*libEntry.w);
-      }
-#endif
     } else if (m<.5) {
       base*=.82+grain*.27+broad*.17;
       base*=1.-panel*.38;
@@ -1296,6 +1252,56 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       base=(vColor.w>.5?tintRGB:vec3(.5))*(.9+grain*.14);
       roughness=.92;metalness=0.;
     }
+#ifdef FERRO_GROUND_LIBRARY
+    // FERRO 0.3.61 : la couche du catalogue s'applique après la chaîne des matières, à toute famille qui la demande
+    // (recettes 21 à 29, mais aussi métal, gomme, plastique ou tissu) ; hors recette, le métal garde sa métallicité.
+    if(library){
+      // La couche cuite donne la couleur relative, la hauteur, la normale, la rugosité et l'occlusion. La teinte de
+      // l'hôte fixe le pigment moyen : la couleur cuite est divisée par la moyenne de la couche (dernier mip).
+      float layer=libEntry.x,tile=libEntry.y,mode=libEntry.z;
+      vec3 P=vSurface,PX=dsx,PY=dsy,axes=an;
+      if(mode>.5&&mode<2.5){P=libLocal;PX=dlx;PY=dly;axes=abs(normalize(vFaceNormal/max(vDimensions,vec3(.0001))));}
+      else if(mode>2.5){P=vWorld;PX=dwx;PY=dwy;axes=abs(geometricNormal);}
+      // Le tronc n'a pas de dessus : ses deux plans sont les côtés, v le long de l'axe.
+      if(mode>.5&&mode<1.5)axes.y=0.;
+      vec3 w=axes*axes;w*=w;
+      int k1=w.x>w.y?(w.x>w.z?0:2):(w.y>w.z?1:2);
+      int k2=k1==0?(w.y>w.z?1:2):k1==1?(w.x>w.z?0:2):(w.x>w.y?0:1);
+      float w1=k1==0?w.x:k1==1?w.y:w.z,w2=k2==0?w.x:k2==1?w.y:w.z,t2=w2/max(w1+w2,1e-6);
+      vec2 p,gx,gy;
+      libraryPlane(k1,P,PX,PY,p,gx,gy);
+      bool aligned=mode>2.5&&mode<3.5&&axes.y<.97;
+      if(aligned){
+        // Face : u horizontal, v selon la plus grande pente, croissant vers le bas (la verticale d'un mur, l'égout
+        // d'un toit), en mètres sur la face. Une face presque horizontale garde le plan xz.
+        vec3 down=normalize(vec3(0.,-1.,0.)+geometricNormal*geometricNormal.y),across=cross(down,geometricNormal);
+        p=vec2(dot(vWorld,across),dot(vWorld,down));gx=vec2(dot(dwx,across),dot(dwx,down));gy=vec2(dot(dwy,across),dot(dwy,down));
+      }
+      p/=tile;gx/=tile;gy/=tile;
+      vec4 A,D,A2,D2;
+      groundFetch(layer,p,gx,gy,A,D);
+      vec3 pert=libraryPerturb(geometricNormal,dwx,dwy,gx,gy,D.xy*2.-1.);
+      if(!aligned&&t2>.04){
+        // Près d'une arête ou sur un fût, le second plan se mêle par la hauteur cuite : pas de couture nette.
+        vec2 p2,gx2,gy2;libraryPlane(k2,P,PX,PY,p2,gx2,gy2);p2/=tile;gx2/=tile;gy2/=tile;
+        groundFetch(layer,p2+vec2(.5,.25),gx2,gy2,A2,D2);
+        float t=groundHeightBlend(A.a,A2.a,t2);
+        pert=mix(pert,libraryPerturb(geometricNormal,dwx,dwy,gx2,gy2,D2.xy*2.-1.),t);
+        A=mix(A,A2,t);D=mix(D,D2,t);
+      }
+      float nearW=libNear*(1.-smoothstep(4.,10.,length(uEye-vWorld)))*(1.-fovea);
+      if(nearW>.02){
+        groundFetch(layer,p*4.7+vec2(.37,.61),gx*4.7,gy*4.7,A2,D2);
+        A.rgb*=mix(1.,.80+.40*A2.a,nearW*.55);
+        pert+=libraryPerturb(geometricNormal,dwx,dwy,gx,gy,D2.xy*2.-1.)*.45*nearW;
+      }
+      vec3 libMean=textureLod(uGroundAlbedo,vec3(.5,.5,layer),9.).rgb;
+      base=A.rgb*(vColor.w>.5?tintRGB:libMean)/max(libMean,vec3(.02))*macro;
+      roughness=clamp(D.z,.30,.99);if(recipe>.5)metalness=0.;
+      cavity=mix(1.,D.w,.85)*macroOcclusion;recipeHeight=0.;
+      libNormal=normalize(geometricNormal+pert*1.1*libEntry.w);
+    }
+#endif
     if(m>19.05&&m<19.15){
       // Individually modeled glass on the nearby Marseille facades.
       float home=hash(floor(vAnchor.xz*7.)+floor(vAnchor.y*3.));
@@ -1303,11 +1309,11 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       roughness=.13;metalness=.35;
       windowGlow=mix(vec3(1.,.58,.25),vec3(.92,.87,.66),step(.78,home))*night*occupied*1.7;
     }
-    if(recipe<.5&&!lightSoil&&vColor.w>.5&&m<12.5&&!(m>11.5&&vAnchor.y<0.)){
+    if(recipe<.5&&!library&&!lightSoil&&vColor.w>.5&&m<12.5&&!(m>11.5&&vAnchor.y<0.)){
       vec3 tint=tintRGB*(.88+grain*.2)*(1.-panel*.12)*(m<3.5?.65:1.);
       base=m>7.5?base*.35+tint*.65:tint;
     }
-    if(vObject>.5&&m<2.5){
+    if(vObject>.5&&m<2.5&&!library){
       // Local edge wear survives instance tinting and follows the moving plate.
       // It cannot bring the architecture's world-space panel grid onto a gun.
       vec2 localUV=an.y>.65?vLocal.xz:(an.x>an.z?vLocal.zy:vLocal.xy);
