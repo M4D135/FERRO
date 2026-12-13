@@ -12,12 +12,12 @@
     {
       "id": "render",
       "path": "src/ferro/renderer.js",
-      "sha256": "cd57143cf1ba01b7f019f412cb0a7358e3704dfd3b0620e1cbe105dccf56fb83"
+      "sha256": "33da889d5641c3b44e42fe6718153793a50bc11d35bbca088b87834fdf7f28db"
     },
     {
       "id": "webgpu-shaders",
       "path": "src/ferro/webgpu-shaders.js",
-      "sha256": "dafb7f07a35a8f6cf16b76a945c1036ea78c0d1716938114fb2bd19a6f78866d"
+      "sha256": "12c08060af16d5e99a4df4db171d610a865cfe58f7864b39220d4ac7fff0b7ed"
     },
     {
       "id": "webgpu",
@@ -112,7 +112,7 @@
     {
       "id": "render-shared",
       "path": "src/ferro/render-shared.js",
-      "sha256": "d8aecd818a46e93c8c5b7c65a26f79aa3bc7a3f95bcc77278b27c33f5d7d0633"
+      "sha256": "1a2704fd2c914f67441e1398aef77e46c548a2d941e2ea65f434f96540d51735"
     },
     {
       "id": "imuse",

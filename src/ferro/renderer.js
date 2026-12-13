@@ -22,7 +22,7 @@
   const MATERIAL_LIBRARY=Object.freeze([
     ['plateBark',26.25,6,.90,1,1,0],['fissuredBark',26.375,7,.80,1,1,0],
     ['broadLeaves',27.25,8,.70,2,.8,0],['pineNeedles',27.375,9,.55,2,.8,0],
-    ['limeStucco',22.25,10,2.40,3,.8,1],['rubbleMasonry',23.375,11,3.20,3,1,0],['ashlarStone',23.125,12,3.00,3,1,0],
+    ['limeStucco',22.25,10,4.00,3,.8,1],['rubbleMasonry',23.375,11,3.20,3,1,0],['ashlarStone',23.125,12,3.00,3,1,0],
     ['canalTiles',24.25,13,2.00,3,1,0],['limestoneRock',23.25,14,4.00,4,1,1],
   ].map(([name,id,layer,tile,mode,relief,near])=>Object.freeze({name,id,layer,tile,mode,relief,near})));
   const MATERIALS = Object.freeze({weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,

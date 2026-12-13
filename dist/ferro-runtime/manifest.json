@@ -192,14 +192,14 @@
       "path": "src/ferro/renderer.js",
       "packagePath": "modules/renderer.js",
       "bytes": 396485,
-      "sha256": "cd57143cf1ba01b7f019f412cb0a7358e3704dfd3b0620e1cbe105dccf56fb83"
+      "sha256": "33da889d5641c3b44e42fe6718153793a50bc11d35bbca088b87834fdf7f28db"
     },
     {
       "id": "webgpu-shaders",
       "path": "src/ferro/webgpu-shaders.js",
       "packagePath": "modules/webgpu-shaders.js",
-      "bytes": 1719458,
-      "sha256": "dafb7f07a35a8f6cf16b76a945c1036ea78c0d1716938114fb2bd19a6f78866d"
+      "bytes": 1720972,
+      "sha256": "12c08060af16d5e99a4df4db171d610a865cfe58f7864b39220d4ac7fff0b7ed"
     },
     {
       "id": "webgpu",
@@ -332,7 +332,7 @@
       "path": "src/ferro/render-shared.js",
       "packagePath": "modules/render-shared.js",
       "bytes": 87621,
-      "sha256": "d8aecd818a46e93c8c5b7c65a26f79aa3bc7a3f95bcc77278b27c33f5d7d0633"
+      "sha256": "1a2704fd2c914f67441e1398aef77e46c548a2d941e2ea65f434f96540d51735"
     },
     {
       "id": "imuse",
@@ -428,8 +428,8 @@
     {
       "id": "ferro-runtime.js",
       "packagePath": "ferro-runtime.js",
-      "bytes": 14757687,
-      "sha256": "11a741ffb9efb68de4d21504b5740542dce59643e9dc7bea79b064546de37750"
+      "bytes": 14759201,
+      "sha256": "1f6df390de8b26fdccde6d916dd4405846fa42b79bc429b863602355f7aaeeec"
     },
     {
       "id": "ferro-music.js",

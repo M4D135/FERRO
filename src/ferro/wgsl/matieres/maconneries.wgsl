@@ -14,7 +14,29 @@ fn maTalocheArc(uv : vec2f, n : i32, seed : u32) -> f32 {
   return groove * env;
 }
 
-// k4 : enduit de façade à la chaux, taloché fin (Marseille), tuile 2,40 m (1 texel ≈ 4,7 mm).
+// Coulures de façade : une traînée par colonne tirée au sort (n colonnes par tuile), nette en haut, éteinte vers le bas
+// (v croît vers le bas), large de 4 à 14 cm pour une tuile de 4 m. Périodique de période 1 dans les deux sens.
+fn maCoulures(uv : vec2f, n : i32, seed : u32) -> f32 {
+  let x = uv.x * f32(n);
+  let i = i32(floor(x));
+  var s = 0.;
+  for (var k = -1; k <= 1; k++) {
+    let c = wrapi(i + k, n);
+    let r0 = rnd(c, 0, seed);
+    if (r0 < .45) { continue; }
+    let cx = f32(i + k) + .5 + (rnd(c, 1, seed) - .5) * .6;
+    let w = .12 + .30 * rnd(c, 2, seed);
+    let across = 1. - smoothstep(w * .35, w, abs(x - cx));
+    let len = .25 + .45 * rnd(c, 4, seed);
+    let dv = fract(uv.y - rnd(c, 3, seed));
+    let along = select(0., (1. - dv / len) * smoothstep(0., .03, dv), dv < len);
+    s = max(s, across * along * (.55 + .45 * r0));
+  }
+  return s;
+}
+
+// k4 : enduit de façade à la chaux, taloché fin (Marseille), tuile 4,00 m (1 texel ≈ 7,8 mm ; le détail rapproché relit
+// la tuile 4,7 fois plus fine). Coulures et reprises marquées : ce qui reste lisible d'une façade vue de la route.
 fn mEnduit(uv : vec2f) -> Ground {
   let mottleRaw = matFbm(uv, 4, 4, 4051u);
   let w = (vec2f(mottleRaw, vnoise(uv * 5., vec2i(5, 5), 4002u)) - .5) * .085
@@ -59,6 +81,13 @@ fn mEnduit(uv : vec2f) -> Ground {
 
   let dirtSpot = smoothstep(.76, .90, vnoise(uv * 36., vec2i(36, 36), 4053u) * vnoise(uv * 128., vec2i(128, 128), 4055u));
   col *= 1. - .13 * dirtSpot - .22 * craze - .32 * pore;
+
+  // Vu de la route, une façade se lit par ses coulures (bandes verticales de 10 à 30 cm sur 1 à 2 m, v vers le bas)
+  // et par ses grandes reprises de ton (± 6 %), pas par son grain.
+  let coulure = maCoulures(uv, 24, 4061u) * (.7 + .3 * vnoise(uv * vec2f(24., 40.), vec2i(24, 40), 4063u));
+  let ton = vnoise(uv * 3., vec2i(3, 3), 4065u) - .5;
+  col *= (1. + .10 * ton) * (1. - .22 * coulure);
+  col = mix(col, col * vec3f(.92, .95, .90), .6 * coulure);
 
   var g : Ground;
   let h = .50 + .16 * ondul + .09 * arcs * mix(1., .35, repMask) + .14 * sandGrain + .06 * sandPip
