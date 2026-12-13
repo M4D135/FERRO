@@ -1,0 +1,130 @@
+{
+  "date": "2026-12-12",
+  "candidate": {
+    "version": "0.3.55",
+    "commit": "e90ded63001fc01b97e848de2d6043417603a3b2",
+    "runtimeModified": false
+  },
+  "canonicalBaseline": {
+    "version": "0.3.52",
+    "commit": "6cb49bcab2a4da0fad4dd1058907da38dc7d6318"
+  },
+  "host": {
+    "repository": "M4D135/emprise",
+    "commit": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
+    "engineVersion": "0.3.3",
+    "moduleCount": 34,
+    "referenceTag": "v0.3.3",
+    "referenceCommit": "7ced617209c510810e284de6e93744674625ef74",
+    "referenceModuleHashesMatch": true,
+    "pinnedFilesVerifiedAgainstCurrentTree": 8,
+    "version": "0.6.8",
+    "privateBuildSourceBlobsVerified": 2,
+    "privateImplementationCopiedForPublication": false
+  },
+  "coreSuiteInitial": {
+    "passed": 265,
+    "failed": 1,
+    "total": 266,
+    "environmentBlock": "Chromium launcher exists but /usr/lib/chromium/chromium is missing",
+    "date": "2026-12-12",
+    "scope": "Historical full run before adding the installer tests; not the current suite total."
+  },
+  "targetedTestsAfterFix": {
+    "installer": 8,
+    "packageAndCommonApi": 7,
+    "passed": 15,
+    "failed": 0
+  },
+  "packagePropagation": {
+    "version": "0.3.55",
+    "modules": 35,
+    "allCanonicalHashesMatch": true
+  },
+  "empriseComparisons": {
+    "0.3.52_to_0.3.55": {
+      "originalPassed": 5,
+      "originalFailed": 2,
+      "corePassed": true,
+      "noNewFailures": true,
+      "allHostTestsPassed": false,
+      "currentCandidateContractsPassed": true,
+      "currentCandidatePassedTests": 6
+    },
+    "0.3.3_to_0.3.55": {
+      "originalPassed": 5,
+      "originalFailed": 2,
+      "corePassed": true,
+      "noNewFailures": false,
+      "allHostTestsPassed": false,
+      "currentCandidateContractsPassed": true,
+      "currentCandidatePassedTests": 6
+    }
+  },
+  "fullHostMigrationValidated": false,
+  "hardwareGpuMeasured": false,
+  "completeCityExercised": false,
+  "pushed": false,
+  "deployed": false,
+  "limitations": [
+    "Original overlay and WebGPU contracts remain failing, with different baseline/candidate failures from installed host 0.3.3.",
+    "No complete EMPRISE checkout/gameplay qualification.",
+    "Initial selected Chromium binary missing; later extracted Chrome 159 launch blocked by environment (internal Unix socket)."
+  ],
+  "finalBuildPassed": true,
+  "subsequentBrowserCheck": {
+    "reportedBy": "root / parcours_reference",
+    "browser": "Chrome 159 extracted in scratch",
+    "outcome": "launch blocked by environment: internal Unix socket refused before CDP",
+    "rerunOfFullSuite": false
+  },
+  "rebuiltDistribution": {
+    "archive": "dist/FERRO-0.3.55.zip",
+    "bytes": 6750045,
+    "sha256": "04268444b818541c24501d0c6741cf1f5469c32a5eeca56cbb1e19774ac87d99",
+    "change": "Installer and package manifest only; canonical runtime module hashes unchanged."
+  },
+  "targetedCurrentRenderTests": {
+    "date": "2026-12-12",
+    "overlay": 3,
+    "webgpuPassesAndUploads": 3,
+    "passed": 6,
+    "failed": 0,
+    "instrumentedGpuBoundary": true,
+    "nativeShadersExecuted": false
+  },
+  "targetedCurrentTotal": {
+    "installer": 8,
+    "packageAndCommonApi": 7,
+    "currentEmpriseRendering": 6,
+    "totalPassed": 21
+  },
+  "privateCheckoutOption": {
+    "available": true,
+    "readOnly": true,
+    "checks": "Pinned source blobs, public module order, all locked module hashes",
+    "testInput": "Reconstructed pinned contract and canonical 34-module fixture, not a complete checkout",
+    "validFixturePassed": true,
+    "modifiedBuildRejected": true
+  },
+  "opacityWorkflowCaller": {
+    "baselineVersion": "0.3.15",
+    "baselineCommit": "7de089805ba04465d48684085a79a84fa6160b26",
+    "candidateCommit": "8042516cd10061814419191d22580445ccb0b721",
+    "fullTrackedCheckout": 502,
+    "prepareExitCode": 0,
+    "qualifierExitCode": 1,
+    "noNewFailures": false,
+    "currentCandidateContractsPassed": true,
+    "scope": "Exact preparation and EMPRISE commands exercised; all other workflow gates unchanged and not rerun.",
+    "proof": "workflow-opacity/execution.json"
+  },
+  "standardSuiteCurrentHostWrapper": {
+    "passed": true,
+    "wrapperTests": 1,
+    "currentRenderingContractsAlreadyCounted": 6,
+    "realInstallerAndLockCheck": true,
+    "corePassed": true,
+    "mainQualificationWorkflowModified": false
+  }
+}

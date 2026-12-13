@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). La version actuelle est la **0.3.52**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Le candidat de cette branche est la **0.3.55** ; la référence `main` vérifiée le 12 décembre 2026 est la **0.3.52**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -37,7 +37,7 @@ python3 tools/build.py
 node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
 ```
 
-Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.44.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
+Ouvrir `dist/ferro-editor.html` pour utiliser l'atelier hors ligne. Le moteur distribuable est `dist/FERRO-0.3.55.zip` ; les modules et bundles se trouvent dans `dist/ferro-runtime/`. Les tests navigateur facultatifs utilisent Chrome sur Mac par un tube CDP, sans serveur ni port d'écoute :
 
 ```sh
 python3 tests/ferro-runtime-browser.py
@@ -57,7 +57,54 @@ python3 tools/install-ferro.py point-de-rupture /chemin/vers/point-de-rupture/Je
 python3 tools/check-ferro-lock.py /chemin/vers/le/jeu
 ```
 
-Les 34 modules de `src/ferro/` sont la référence. Chaque jeu sélectionne les modules nécessaires à son build et conserve ses règles, réglages et styles dans ses adaptateurs. `FERRO.lock.json` contrôle les empreintes des copies. Les corrections du moteur se font ici, puis se propagent après validation sur EMPRISE et les jeux concernés.
+Les 35 modules de `src/ferro/` sont la référence. Chaque jeu sélectionne les modules nécessaires à son build et conserve ses règles, réglages et styles dans ses adaptateurs. `FERRO.lock.json` contrôle les empreintes des copies. Les corrections du moteur se font ici, puis se propagent après validation sur EMPRISE et les jeux concernés.
+
+## Qualification d’intégration du 12 décembre 2026
+
+Le candidat 0.3.55 vérifie **35/35 SHA-256** après installation depuis les sources et depuis le
+package. L’installateur prépare et contrôle toute la référence avant d’écrire dans l’hôte ; une
+source absente ou corrompue ne laisse plus les premiers modules déjà remplacés avec l’ancien
+verrou. La régénération locale du verrou canonique reste disponible avec
+`python3 tools/install-ferro.py emprise "$PWD"`.
+
+Les contrôles ciblés actuels passent : **8 tests d’installation, 7 tests du package/API commune
+et 6 contrats actuels de rendu EMPRISE**, soit **8 + 7 + 6 = 21 réussis**. Les six compléments exécutent les
+renderers complets avec des interfaces GPU instrumentées : projection et packing de l’arme,
+mises à jour des instances, profondeur préservée pour le SSR, chaîne HDR et uniformes lus à la
+soumission, uploads par chunk, doublons et deltas. Ils ne mesurent pas de FPS et n’exécutent pas
+les shaders sur un GPU.
+
+Le point d’entrée `tests/ferro/emprise-current.test.mjs` les exécute aussi dans la suite Node
+habituelle : il installe les 35 modules dans un hôte temporaire, contrôle son verrou, charge
+son cœur puis lance les six mêmes contrats. Son test enveloppant ne s’ajoute pas au total des
+21 contrôles distincts ci-dessus.
+
+La suite générale **initiale du 12 décembre, avant ajout des tests d’outillage**, avait
+**265 réussites sur 266** : le seul échec était le lancement d’un Chromium absent. Chrome extrait
+ensuite reste bloqué par l’environnement sur un socket interne. Ce résultat historique n’est
+pas le total de la suite actuelle.
+
+Le snapshot identifié d’EMPRISE conserve cinq anciens contrats verts et deux anciens harnais
+rouges, laissés intacts. Leurs journaux sont identiques entre FERRO 0.3.52 et 0.3.55 ; le témoin
+0.3.3 installé dans EMPRISE échoue différemment. Les compléments actuels sont verts, mais la
+migration complète du jeu attend encore une exécution réelle de ses scènes et shaders.
+
+Le workflow spécialisé `qualification-opacity.yml` prépare désormais un checkout canonique
+complet de son témoin inchangé `7de0898` (0.3.15). Les deux commandes concernées ont été
+exécutées : préparation réussie, puis comparaison historiquement rouge car les anciens
+harnais échouent différemment entre 0.3.15 et 0.3.55. Aucun seuil ni garde n’a été assoupli ;
+les [preuves de cette correction d’appel](docs/qualification-hotes-20261212/workflow-opacity/)
+ne constituent pas une exécution complète de GitHub Actions.
+
+```sh
+python3 tools/qualification-opacity-emprise.py \
+  --baseline /chemin/ferro-0.3.52 \
+  --output /chemin/temporaire/qualification-emprise
+```
+
+`--host-checkout /chemin/prive/emprise` permet de vérifier en lecture seule le contrat réel et
+tous ses modules verrouillés. La fixture publique ne contient que l’ordre des modules publics
+et les identifiants des blobs privés contrôlés. [Rapport, résultats et limites](docs/qualification-hotes-20261212/RAPPORT.md).
 
 ## Origine et validation
 

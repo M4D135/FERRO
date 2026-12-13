@@ -41,16 +41,23 @@ jobs:
           key: ${{ runner.os }}-naga30-${{ hashFiles('tools/webgpu-compiler/Cargo.lock', 'tools/webgpu-compiler/src/main.rs') }}
       - name: Prepare exact baseline and provenance
         run: |
-          mkdir -p build/qualification-opacity build/opacity-baseline/src/ferro
+          mkdir -p build/qualification-opacity
+          # The host qualifier now installs and verifies the whole canonical engine.
+          # A four-renderer-file snapshot cannot provide its tools or SHA256 lock.
+          git -c core.sparseCheckout=false -c core.sparseCheckoutCone=false worktree add --detach build/opacity-baseline "$BASELINE_REF"
           python3 - <<'PY'
-          import hashlib, json, os, pathlib, subprocess
+          import json, os, pathlib, subprocess
           root = pathlib.Path('.')
           ref = os.environ['BASELINE_REF']
-          modules = ['renderer.js', 'backends.js', 'webgpu-shaders.js', 'webgpu-renderer.js']
-          for name in modules:
-              data = subprocess.check_output(['git', 'show', ref + ':src/ferro/' + name])
-              (root / 'build/opacity-baseline/src/ferro' / name).write_bytes(data)
+          baseline = root / 'build/opacity-baseline'
+          baseline_commit = subprocess.check_output(['git', '-C', str(baseline), 'rev-parse', 'HEAD'], text=True).strip()
+          assert baseline_commit == subprocess.check_output(['git', 'rev-parse', ref + '^{commit}'], text=True).strip()
+          tracked = subprocess.check_output(['git', '-C', str(baseline), 'ls-files', '-z'], text=True).split('\0')
+          tracked = [path for path in tracked if path]
+          assert all(os.path.lexists(baseline / path) for path in tracked), 'Incomplete canonical baseline checkout'
           report = {'baseline': ref, 'candidate': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+                    'baselineCommit': baseline_commit, 'baselineTrackedFiles': len(tracked),
+                    'baselineTree': subprocess.check_output(['git', '-C', str(baseline), 'rev-parse', 'HEAD^{tree}'], text=True).strip(),
                     'tree': subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}'], text=True).strip(),
                     'scope': 'Naga-generated WGSL, canonical contracts, real Mesa GLSL pixels and pinned EMPRISE render hooks; no gameplay/FPS claim.'}
           (root / 'build/qualification-opacity/source.json').write_text(json.dumps(report, indent=2) + '\n')

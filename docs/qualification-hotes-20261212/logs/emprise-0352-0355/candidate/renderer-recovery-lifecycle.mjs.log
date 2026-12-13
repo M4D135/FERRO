@@ -1,0 +1,1 @@
+PASS actual device recovery: old renderer, human atlas and crowd released before fallback allocation; same session/state; concurrent recovery coalesced; retired callbacks ignored; failed allocation/disposal leave no old renderer; transitions remain paused.

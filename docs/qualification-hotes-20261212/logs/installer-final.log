@@ -1,0 +1,16 @@
+✔ a late missing reference file leaves every host file and its lock untouched (69.130311ms)
+✔ a corrupt canonical module is refused instead of being blessed by a new host lock (43.518882ms)
+✔ a manifest/lock version disagreement leaves the host untouched (32.636024ms)
+✔ a missing helper is detected before any module is overwritten (45.264643ms)
+✔ source checkout installation preserves host rules and mapped canonical hashes (36.385176ms)
+✔ a distributed package installs and verifies the same module bytes (52.936193ms)
+✔ a damaged package helper leaves all host files untouched (32.035096ms)
+✔ canonical self-install refreshes its lock before a subsequent external propagation (65.946045ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 507.024328

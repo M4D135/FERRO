@@ -21,5 +21,6 @@
     "tests/shadow-bias.mjs": "bd8c0ae164c921a509aef70df9356db7da62a4a3",
     "tests/webgpu-renderer.mjs": "fe3fb0b12467dd838ac189cad9743629dfdc1d85"
   },
-  "scope": "Original EMPRISE renderer lifecycle/backend/overlay/shadow hooks in an isolated host. No EMPRISE main mutation and no complete city/gameplay claim."
+  "scope": "Original EMPRISE renderer lifecycle/backend/overlay/shadow hooks in an isolated host. No EMPRISE main mutation and no complete city/gameplay claim.",
+  "hostBuildContract": "BUILD-CONTRACT.json"
 }

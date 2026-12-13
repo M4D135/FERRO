@@ -460,8 +460,8 @@
       "id": "install-ferro.py",
       "path": "tools/install-ferro.py",
       "packagePath": "tools/install-ferro.py",
-      "bytes": 2491,
-      "sha256": "47d166c4376396930f67987cbc522505753a8b9d0a4263dd7034d83b30c4afce"
+      "bytes": 5275,
+      "sha256": "9d9d9c989e1cd203c9fb0321371e20c24f198405aac5b7a0ae1a588d950ecff8"
     },
     {
       "id": "physx-LICENSE",

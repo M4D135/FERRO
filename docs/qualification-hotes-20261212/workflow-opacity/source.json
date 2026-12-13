@@ -1,0 +1,9 @@
+{
+  "baseline": "7de089805ba04465d48684085a79a84fa6160b26",
+  "candidate": "8042516cd10061814419191d22580445ccb0b721",
+  "baselineCommit": "7de089805ba04465d48684085a79a84fa6160b26",
+  "baselineTrackedFiles": 502,
+  "baselineTree": "403c9c99102559ae2a15c9cba953b4f7ce0756a4",
+  "tree": "8107b83593d7699d4101f833145f74311ebfc1e4",
+  "scope": "Naga-generated WGSL, canonical contracts, real Mesa GLSL pixels and pinned EMPRISE render hooks; no gameplay/FPS claim."
+}

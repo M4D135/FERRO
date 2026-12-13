@@ -1,0 +1,10 @@
+{
+  "version": "0.3.52",
+  "hostManifestVersion": "0.3.3",
+  "installedModules": 35,
+  "loadedCoreModules": 22,
+  "deterministicRecipe": true,
+  "capsuleCollision": true,
+  "restoredPhysicsFrames": 60,
+  "scope": "EMPRISE build order and real installed APIs; no complete city or GPU claim"
+}

@@ -1,0 +1,28 @@
+TAP version 13
+# Subtest: WebGPU: submitted bloom passes form the complete resolution chain and retain independent uniform data
+ok 1 - WebGPU: submitted bloom passes form the complete resolution chain and retain independent uniform data
+  ---
+  duration_ms: 43.391993
+  type: 'test'
+  ...
+# Subtest: WebGPU: unchanged chunks do not upload, edits replace their real instance bytes, duplicates and deltas stay correct
+ok 2 - WebGPU: unchanged chunks do not upload, edits replace their real instance bytes, duplicates and deltas stay correct
+  ---
+  duration_ms: 16.912222
+  type: 'test'
+  ...
+# Subtest: WebGPU: leaving revisioned mode rebuilds content snapshots once, then detects unversioned edits
+ok 3 - WebGPU: leaving revisioned mode rebuilds content snapshots once, then detects unversioned edits
+  ---
+  duration_ms: 12.794968
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 166.104108

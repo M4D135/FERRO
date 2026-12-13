@@ -1,0 +1,1 @@
+PASS: loss/error handoff at 24 microtask timings, including asynchronous scene installation.
