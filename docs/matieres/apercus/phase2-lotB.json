@@ -1,0 +1,115 @@
+{
+ "fichiers": [
+  "boot_bake.wgsl",
+  "matieres/catalogue.wgsl",
+  "matieres/ecorces.wgsl",
+  "matieres/feuillages.wgsl",
+  "matieres/maconneries.wgsl",
+  "matieres/metaux.wgsl",
+  "matieres/textiles.wgsl",
+  "matieres/toitures.wgsl",
+  "matieres/vehicules.wgsl"
+ ],
+ "stats": [
+  {
+   "couche": 15,
+   "nom": "mGommePneu",
+   "couleur": [
+    14,
+    13,
+    13
+   ],
+   "hauteur": 0.5,
+   "hMin": 0,
+   "hMax": 0.67,
+   "rugosite": 0.8,
+   "occlusion": 0.99
+  },
+  {
+   "couche": 16,
+   "nom": "mPlastiqueGraine",
+   "couleur": [
+    16,
+    16,
+    17
+   ],
+   "hauteur": 0.52,
+   "hMin": 0,
+   "hMax": 0.64,
+   "rugosite": 0.78,
+   "occlusion": 0.79
+  },
+  {
+   "couche": 17,
+   "nom": "mAcierGalvanise",
+   "couleur": [
+    150,
+    152,
+    155
+   ],
+   "hauteur": 0.51,
+   "hMin": 0,
+   "hMax": 0.57,
+   "rugosite": 0.5,
+   "occlusion": 0.93
+  },
+  {
+   "couche": 18,
+   "nom": "mCarbone",
+   "couleur": [
+    13,
+    14,
+    15
+   ],
+   "hauteur": 0.53,
+   "hMin": 0,
+   "hMax": 0.57,
+   "rugosite": 0.32,
+   "occlusion": 0.82
+  },
+  {
+   "couche": 19,
+   "nom": "mAlcantara",
+   "couleur": [
+    123,
+    122,
+    121
+   ],
+   "hauteur": 0.5,
+   "hMin": 0,
+   "hMax": 0.6,
+   "rugosite": 0.95,
+   "occlusion": 0.89
+  },
+  {
+   "couche": 20,
+   "nom": "mSangle",
+   "couleur": [
+    128,
+    128,
+    126
+   ],
+   "hauteur": 0.57,
+   "hMin": 0,
+   "hMax": 0.71,
+   "rugosite": 0.57,
+   "occlusion": 0.88
+  },
+  {
+   "couche": 21,
+   "nom": "mCombiNomex",
+   "couleur": [
+    127,
+    126,
+    125
+   ],
+   "hauteur": 0.53,
+   "hMin": 0,
+   "hMax": 0.71,
+   "rugosite": 0.87,
+   "occlusion": 0.84
+  }
+ ],
+ "ms": 103.09999999403954,
+ "erreurs": []
+}

@@ -89,8 +89,9 @@ fn mGommePneu(uv : vec2f) -> Ground {
   // Albédo très sombre : 0,035 à 0,07, dépôts de frein jusqu'à 0,12.
   var col = mix(vec3f(.0352, .0342, .0372), vec3f(.0500, .0470, .0505), mold);
   col = mix(col, vec3f(.0645, .0600, .0578), bouleCoeur * .55);
-  col = mix(col, vec3f(.128, .122, .115), depot * .78);
-  col = mix(col, vec3f(.132, .128, .122), haze * .30);
+  // Relu en jeu (Claude, 13/12/2026) : dépôts et voile plus discrets, le pneu restait poussiéreux de près.
+  col = mix(col, vec3f(.128, .122, .115), depot * .42);
+  col = mix(col, vec3f(.132, .128, .122), haze * .12);
   col = col * (1. + .055 * (moldFine - .5) + .030 * strie);
   col = mix(col, col * .70, coupure * .85);
   col = mix(col, vec3f(.058, .054, .051), eclip * .55);
@@ -178,5 +179,98 @@ fn mPlastiqueGraine(uv : vec2f) -> Ground {
 
   g.col = clamp(col, vec3f(0.), vec3f(1.));
   g.ao = clamp(1. - .42 * creuxProfond - .10 * dust - .22 * rayure - .05 * disq, .40, 1.);
+  return g;
+}
+
+// ============================================================================================
+//  AJOUT en fin de vehicules.wgsl — k12  mCarbone : composite carbone sergé 2 × 2
+//  (fond plat, ailerons, dérives, bras de suspension).
+//  Tuile 0,12 m → 60 mèches de 2 mm par sens (entier), 8 fibres par mèche, résine lisse.
+//  Graines réservées : 9503u … 9533u.
+// ============================================================================================
+
+// Bombé lissé d'une mèche sur sa largeur ; t = position traversante dans [0, 1[.
+fn veC_crown(t : f32) -> f32 {
+  let rise = smoothstep(0.02, 0.30, t);
+  let fall = 1.0 - smoothstep(0.70, 0.98, t);
+  return rise * fall * (0.82 + 0.18 * (1.0 - abs(2.0 * t - 1.0)));
+}
+
+// Sergé 2/2 lissé : 1 quand la mèche passe au-dessus. d = phase en mèches, période 4.
+fn veC_twill(d : f32) -> f32 {
+  let w = d - floor(d * 0.25) * 4.0;
+  return smoothstep(1.80, 2.20, w) * (1.0 - smoothstep(3.60, 4.00, w));
+}
+
+// Stries de fibres parallèles à la mèche ; q = coordonnée traversante comptée en fibres.
+fn veC_fibers(q : f32, seed : u32) -> f32 {
+  let i = i32(floor(q));
+  let t = q - f32(i);
+  let iW = wrapi(i, 480);                       // 60 mèches × 8 fibres
+  let rA = rnd(iW, 17, seed);
+  let rB = rnd(iW, 41, seed + 5u);
+  let core = 1.0 - abs(2.0 * t - 1.0);
+  return mix(rB, rA, core) - 0.5;
+}
+
+fn mCarbone(uv : vec2f) -> Ground {
+  // --- réseau : 60 mèches de 2 mm par sens --------------------------------------------
+  let qU = uv.x * 60.0;
+  let qV = uv.y * 60.0;
+  let iu = wrapi(i32(floor(qU)), 60);
+  let iv = wrapi(i32(floor(qV)), 60);
+  let fu = qU - f32(iu);
+  let fv = qV - f32(iv);
+
+  // --- sergé 2/2 : bande diagonale de deux mèches, décalée d'un rang par rang ---------
+  let over = veC_twill(qV - qU);               // 1 = mèche de chaîne (le long de u) dessus
+  let bend = 1.0 - abs(2.0 * over - 1.0);      // cresture là où la mèche passe dessous
+
+  // --- pose : mèches jamais parfaitement droites, alignement léger--------------------
+  let poseW = matFbm(uv + vec2f(0.37, 0.11), 15, 2, 9503u) - 0.5;
+  let poseT = matFbm(uv + vec2f(0.71, 0.83),  9, 2, 9505u) - 0.5;
+
+  // --- bombé des mèches, presque noyé sous la résine ----------------------------------
+  let crownW = veC_crown(fv + 0.11 * poseW);
+  let crownT = veC_crown(fu + 0.11 * poseT);
+
+  // --- fibres : stries fines dans le sens de chaque mèche -----------------------------
+  let driftW = matFbm(uv + vec2f(0.19, 0.63), 30, 2, 9507u) - 0.5;
+  let driftT = matFbm(uv + vec2f(0.53, 0.29), 30, 2, 9509u) - 0.5;
+  let fibW = veC_fibers(qV * 8.0 + 0.55 * driftW, 9511u);
+  let fibT = veC_fibers(qU * 8.0 + 0.55 * driftT, 9513u);
+  let fib = mix(fibT, fibW, over);
+
+  // --- résine : bulles rares et poussières --------------------------------------------
+  let vc = matVoro(uv, 150, 9515u);
+  let bub = step(0.9930, rnd(vc.id.x, vc.id.y, 9517u)) * (1.0 - smoothstep(0.05, 0.24, vc.f1));
+  let dust = smoothstep(0.58, 0.84, matFbm(uv + vec2f(0.44, 0.07), 10, 3, 9519u))
+           * (0.55 + 0.45 * texelRnd(uv, 9521u));
+
+  // --- albédo (0,03 … 0,09) -----------------------------------------------------------
+  let tone = mix(0.86 + 0.26 * rnd(iv, 5, 9523u), 0.86 + 0.26 * rnd(iu, 3, 9525u), over);
+  var col = vec3f(0.0500, 0.0520, 0.0570) * tone;
+  col *= 1.0 + 0.30 * fib;                                                       // stries fibres
+  col *= 1.0 + 0.16 * (matFbm(uv + vec2f(0.23, 0.41), 6, 3, 9527u) - 0.5);      // marbrure résine
+  col *= 1.0 - 0.10 * bend;                                                      // résine qui coule
+  col = mix(col, vec3f(0.100, 0.099, 0.096), bub * 0.60);
+  col = mix(col, vec3f(0.125, 0.123, 0.116) * (0.85 + 0.30 * texelRnd(uv, 9529u)), dust * 0.55);
+
+  // --- hauteur : très peu marquée, la résine lisse tout -------------------------------
+  var h = 0.500 + 0.050 * mix(crownT, crownW, over) - 0.026 * bend;
+  h += 0.014 * poseW;
+  h += 0.010 * fib;
+  h += 0.012 * bub;
+  h += 0.004 * dust;
+  h += 0.020 * (matFbm(uv, 4, 2, 9531u) - 0.5);                                  // bombardé du panneau
+
+  var g : Ground;
+  g.col = clamp(col, vec3f(0.022), vec3f(0.150));
+  g.h = clamp(h, 0.0, 1.0);
+  var rough = mix(0.355, 0.245, over);          // la chaîne est plus luisante que la trame
+  rough += 0.055 * fib + 0.045 * bend + 0.140 * dust + 0.070 * bub;
+  rough += 0.030 * (matFbm(uv + vec2f(0.66, 0.52), 24, 2, 9533u) - 0.5);
+  g.rough = clamp(rough, 0.21, 0.47);
+  g.ao = clamp(0.80 + 1.20 * (g.h - 0.500) - 0.14 * dust - 0.10 * bend, 0.60, 1.0);
   return g;
 }

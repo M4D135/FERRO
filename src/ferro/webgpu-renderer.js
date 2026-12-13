@@ -21,7 +21,7 @@ const CLEAR_LINEAR=Object.freeze([...[.035,.06,.073].map(d=>{const x=Math.pow(d,
 // - pour une banque de FMaterials (recette ferro-pbr-1), ses deux couches PBR 256×256 et leurs 9 niveaux.
 // Les octets de ces couches égalent ceux des canvas de materials.js à un pas près.
 const PBR_RECIPE='ferro-pbr-1',SLOPE_GAIN=4;
-const BAKE=Object.freeze({motifs:16,motifSize:128,motifLevels:8,lutSize:64,pbrSize:256,pbrLayers:2,pbrLevels:9,groundSize:512,groundLayers:18,groundLevels:10});
+const BAKE=Object.freeze({motifs:16,motifSize:128,motifLevels:8,lutSize:64,pbrSize:256,pbrLayers:2,pbrLevels:9,groundSize:512,groundLayers:22,groundLevels:10});
 const bakeBytes=(size,levels,layers,texel)=>{let n=0;for(let m=0;m<levels;m++)n+=Math.max(1,size>>m)**2;return n*layers*texel;};
 async function bootBake(device,{pbr=false,timestamps=false,label='FERRO'}={}){
  const program=G.FRenderWebGPUShaders?.programs?.bootBake;

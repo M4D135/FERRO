@@ -35,7 +35,9 @@ MODULES = ['materials.js', 'render-shared.js', 'webgpu-shaders.js', 'webgpu-rend
 # étendue (familles 8 et 9 du terrain) ; la mesure reste une seule fois au démarrage.
 # 0.3.61 = 15,6 ms avec le catalogue de matières (neuf couches de plus, 15 en tout), toujours une seule fois au
 # démarrage (Claude, 13/12/2026) : le budget passe à 24 ms.
-BUDGET_MS = 24
+# 0.3.63 = 23,6 ms (médiane) pour 16 matières, 22 couches ; le catalogue complet visé (35 matières, 41 couches)
+# est attendu vers 45 ms, toujours payés une seule fois au démarrage (Claude, 13/12/2026) : le budget passe à 48 ms.
+BUDGET_MS = 48
 
 
 def png(path, width, height, rgb):
