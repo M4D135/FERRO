@@ -1,0 +1,140 @@
+{
+ "fichiers": [
+  "boot_bake.wgsl",
+  "matieres/catalogue.wgsl",
+  "matieres/ecorces.wgsl",
+  "matieres/feuillages.wgsl",
+  "matieres/maconneries.wgsl",
+  "matieres/toitures.wgsl"
+ ],
+ "stats": [
+  {
+   "couche": 6,
+   "nom": "mEcorcePlaques",
+   "couleur": [
+    163,
+    162,
+    129
+   ],
+   "hauteur": 0.45,
+   "hMin": 0,
+   "hMax": 0.82,
+   "rugosite": 0.81,
+   "occlusion": 0.98
+  },
+  {
+   "couche": 7,
+   "nom": "mEcorceCrevassee",
+   "couleur": [
+    105,
+    88,
+    77
+   ],
+   "hauteur": 0.4,
+   "hMin": 0,
+   "hMax": 0.8,
+   "rugosite": 0.93,
+   "occlusion": 0.69
+  },
+  {
+   "couche": 8,
+   "nom": "mFeuilles",
+   "couleur": [
+    83,
+    110,
+    42
+   ],
+   "hauteur": 0.55,
+   "hMin": 0,
+   "hMax": 0.98,
+   "rugosite": 0.64,
+   "occlusion": 0.73
+  },
+  {
+   "couche": 9,
+   "nom": "mAiguilles",
+   "couleur": [
+    57,
+    85,
+    40
+   ],
+   "hauteur": 0.57,
+   "hMin": 0,
+   "hMax": 0.93,
+   "rugosite": 0.7,
+   "occlusion": 0.73
+  },
+  {
+   "couche": 10,
+   "nom": "mEnduit",
+   "couleur": [
+    204,
+    194,
+    173
+   ],
+   "hauteur": 0.51,
+   "hMin": 0,
+   "hMax": 0.74,
+   "rugosite": 0.9,
+   "occlusion": 0.98
+  },
+  {
+   "couche": 11,
+   "nom": "mMoellons",
+   "couleur": [
+    175,
+    166,
+    146
+   ],
+   "hauteur": 0.52,
+   "hMin": 0,
+   "hMax": 0.85,
+   "rugosite": 0.87,
+   "occlusion": 0.84
+  },
+  {
+   "couche": 12,
+   "nom": "mPierreTaille",
+   "couleur": [
+    192,
+    185,
+    166
+   ],
+   "hauteur": 0.7,
+   "hMin": 0,
+   "hMax": 0.81,
+   "rugosite": 0.85,
+   "occlusion": 0.97
+  },
+  {
+   "couche": 13,
+   "nom": "mTuilesCanal",
+   "couleur": [
+    148,
+    89,
+    60
+   ],
+   "hauteur": 0.59,
+   "hMin": 0,
+   "hMax": 1,
+   "rugosite": 0.85,
+   "occlusion": 0.74
+  },
+  {
+   "couche": 14,
+   "nom": "mRocheCalcaire",
+   "couleur": [
+    180,
+    177,
+    167
+   ],
+   "hauteur": 0.55,
+   "hMin": 0,
+   "hMax": 0.8,
+   "rugosite": 0.82,
+   "occlusion": 0.92
+  }
+ ],
+ "ms": 1239.5999999940395,
+ "erreurs": []
+}

@@ -29,15 +29,15 @@ fn matiereTexel(k : u32, uv : vec2f) -> Ground {
 // Relief en pente par texel : hauteur réelle de la matière (0..1 de h) rapportée à la taille d'un texel de sa tuile.
 fn matiereGain(k : u32) -> f32 {
   switch k {
-    case 0u: { return 6.; }
-    case 1u: { return 12.; }
+    case 0u: { return 5.; }
+    case 1u: { return 13.; }
     case 2u: { return 7.; }
     case 3u: { return 6.; }
-    case 4u: { return 3.; }
+    case 4u: { return 4.5; }
     case 5u: { return 10.; }
-    case 6u: { return 7.; }
-    case 7u: { return 11.; }
-    case 8u: { return 12.; }
+    case 6u: { return 6.5; }
+    case 7u: { return 13.; }
+    case 8u: { return 13.; }
     default: { return 4.; }
   }
 }
