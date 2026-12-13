@@ -33,7 +33,9 @@ MODULES = ['materials.js', 'render-shared.js', 'webgpu-shaders.js', 'webgpu-rend
 # Cuisson mesurée sur vrai GPU Mac : 0.3.52 = 0,27 ms, 0.3.54 = 4,6 ms, une seule fois au
 # démarrage (Claude, 11/12/2026) — le budget passe de 0,3 à 6 ms pour la bibliothèque de sols
 # étendue (familles 8 et 9 du terrain) ; la mesure reste une seule fois au démarrage.
-BUDGET_MS = 6
+# 0.3.61 = 15,6 ms avec le catalogue de matières (neuf couches de plus, 15 en tout), toujours une seule fois au
+# démarrage (Claude, 13/12/2026) : le budget passe à 24 ms.
+BUDGET_MS = 24
 
 
 def png(path, width, height, rgb):

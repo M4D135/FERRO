@@ -12,8 +12,23 @@
   const FOV_MIN = 10;
   // Optional surface recipes. Existing material IDs keep their original appearance;
   // hosts opt in per mesh (or terrain vertex), without another draw pass or texture.
+  // FERRO 0.3.61 : catalogue de matières cuit au démarrage avec les sols (boot_bake.wgsl, couches 6 et suivantes),
+  // WebGPU seulement. Chaque entrée est une variante fractionnaire d'une recette existante : famille, vent,
+  // instanciation, ombres et rendu WebGL2 restent ceux de la recette ; seule la surface vient de la couche cuite.
+  // tile : mètres couverts par une tuile de 512 texels. mode : 0 boîte (coordonnées de surface), 1 tronc (objet, v le
+  // long de l'axe), 2 feuillage (objet), 3 face (monde : u horizontal, v selon la plus grande pente, vers le bas : la
+  // verticale d'un mur, l'égout d'un toit ; aucune couture ni étirement, quelle que soit l'orientation), 4 roche
+  // (monde, dessus et côtés). relief : gain de la normale cuite. near : relecture 4,7 fois plus fine de près.
+  const MATERIAL_LIBRARY=Object.freeze([
+    ['plateBark',26.25,6,.90,1,1,0],['fissuredBark',26.375,7,.80,1,1,0],
+    ['broadLeaves',27.25,8,.70,2,.8,0],['pineNeedles',27.375,9,.55,2,.8,0],
+    ['limeStucco',22.25,10,2.40,3,.8,1],['rubbleMasonry',23.375,11,3.20,3,1,0],['ashlarStone',23.125,12,3.00,3,1,0],
+    ['canalTiles',24.25,13,2.00,3,1,0],['limestoneRock',23.25,14,4.00,4,1,1],
+  ].map(([name,id,layer,tile,mode,relief,near])=>Object.freeze({name,id,layer,tile,mode,relief,near})));
   const MATERIALS = Object.freeze({weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,
-    organicSoil:25,fibrousBark:26,botanicalFoliage:27,fineLeather:28,wovenFabric:29});
+    organicSoil:25,fibrousBark:26,botanicalFoliage:27,fineLeather:28,wovenFabric:29,
+    plateBark:26.25,fissuredBark:26.375,broadLeaves:27.25,pineNeedles:27.375,limeStucco:22.25,
+    rubbleMasonry:23.375,ashlarStone:23.125,canalTiles:24.25,limestoneRock:23.25});
   function materialFamily(value){
     const recipe=Math.floor(value+.5);
     return recipe===21?14:recipe===22?3:recipe===23?9:recipe===24?16:recipe===25?8:recipe===26?10:recipe===27?11:recipe===28?7:recipe===29?18:value;
@@ -575,6 +590,14 @@
     }
 `;
   const SURFACE_NOISE_RESULT='    return .5+(noise(uv*frequency)-.5)*detail;';
+  const glslNumber=v=>Number.isInteger(v)?v+'.':String(v);
+  const MATERIAL_LIBRARY_GLSL=`  // Généré depuis MATERIAL_LIBRARY : variante → (couche, tuile en m, mode, relief) et relecture fine.
+  bool libraryEntry(float v,out vec4 entry,out float near){
+    entry=vec4(-1.,1.,0.,1.);near=0.;
+${MATERIAL_LIBRARY.map(e=>`    if(abs(v-${glslNumber(e.id)})<.001){entry=vec4(${[e.layer,e.tile,e.mode,e.relief].map(glslNumber).join(',')});near=${glslNumber(e.near)};return true;}`).join('\n')}
+    return false;
+  }
+`;
   const BASE_FRAG = `#version 300 es
   precision highp float;
   in vec3 vWorld;
@@ -681,6 +704,20 @@ ${SURFACE_NOISE_RESULT}
   float groundHeightBlend(float ha,float hb,float t){
     float a=ha+(1.-t)*1.15,b=hb+t*1.15,top=max(a,b)-.22;
     float xa=max(a-top,0.),xb=max(b-top,0.);return xb/(xa+xb+1e-4);
+  }
+${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z → xy) d'un point et de ses dérivées d'écran. Sur les faces
+  // verticales, v croît vers le bas, comme les lignes de la planche d'aperçu.
+  void libraryPlane(int k,vec3 P,vec3 PX,vec3 PY,out vec2 p,out vec2 gx,out vec2 gy){
+    if(k==0){p=vec2(P.z,-P.y);gx=vec2(PX.z,-PX.y);gy=vec2(PY.z,-PY.y);}
+    else if(k==1){p=P.xz;gx=PX.xz;gy=PY.xz;}
+    else{p=vec2(P.x,-P.y);gx=vec2(PX.x,-PX.y);gy=vec2(PY.x,-PY.y);}
+  }
+  // Pente cuite q portée dans le monde par le repère tangent du placage, tiré des dérivées d'écran (cotangentes) :
+  // vaut en objet comme en monde, miroirs compris. Seule la direction de T et B compte.
+  vec3 libraryPerturb(vec3 N,vec3 dpx,vec3 dpy,vec2 dux,vec2 duy,vec2 q){
+    vec3 a=cross(dpy,N),b=cross(N,dpx);
+    vec3 T=a*dux.x+b*duy.x,B=a*dux.y+b*duy.y;
+    return (T*q.x+B*q.y)*inversesqrt(max(max(dot(T,T),dot(B,B)),1e-30));
   }
 #endif
   vec2 soilBlades(vec2 uv,float pixelSpan){
@@ -802,6 +839,16 @@ ${SURFACE_NOISE_RESULT}
     bool terrainUV=smoothTerrainTint&&(lightSoil||roadGrain||roadPaint||vMaterial==25.125||trackAsphalt);
     vec2 uv=terrainUV?vWorld.xz:(an.y>.65?vSurface.xz:(an.x>an.z?vSurface.zy:vSurface.xy));
     float recipe=vMaterial>20.5&&vMaterial<29.5?floor(vMaterial+.5)-20.:0.;
+    // FERRO 0.3.61 : catalogue de matières sur les maillages qui le demandent (variantes fractionnaires). Les dérivées
+    // sont prises ici, hors de toute branche ; les lectures se font ensuite avec des gradients explicites.
+    vec4 libEntry=vec4(-1.,1.,0.,1.);float libNear=0.;vec3 libNormal=geometricNormal;
+#ifdef FERRO_GROUND_LIBRARY
+    vec3 dwx=dFdx(vWorld),dwy=dFdy(vWorld);
+    vec3 libLocal=vLocal*vDimensions,dlx=dFdx(libLocal),dly=dFdy(libLocal),dsx=dFdx(vSurface),dsy=dFdy(vSurface);
+    bool library=recipe>.5&&!smoothTerrainTint&&uGroundReady>.5&&libraryEntry(vMaterial,libEntry,libNear);
+#else
+    bool library=false;
+#endif
     // FERRO 0.3.53 : terre, sable, herbe, roche et sols du terrain sont des diélectriques mats : ni éclat solaire
     // ajouté, ni reflet d'écran, ni ciel renforcé (seules les flaques gardent leur miroir).
     bool naturalGround=recipe>2.5&&recipe<3.5||recipe>4.5&&recipe<5.5||smoothTerrainTint&&recipe<.5&&!roadGrain&&!roadPaint;
@@ -840,6 +887,9 @@ ${SURFACE_NOISE_RESULT}
 #endif
       if(trackAsphalt||fovea<.65)aggregate=surfaceNoise(uv,83.,foveaSpan);
       vec3 tint=vColor.w>.5?tintRGB:vec3(.5);
+      // Effets d'ensemble de la recette (coulures, pied de mur, lichen, mousse, ombre interne du houppier), repris
+      // par les variantes du catalogue par-dessus la couche cuite.
+      vec3 macro=vec3(1.);float macroOcclusion=1.;
       if(recipe<1.5){
         if(vColor.w<.5)tint=vec3(.18,.18,.19);
         float repair=smoothstep(.48,.69,patches);
@@ -868,6 +918,7 @@ ${SURFACE_NOISE_RESULT}
         float stain=smoothstep(.48,.72,run)*(.07+.15*foot);
         base=tint*(.84+.20*patches+.10*(aggregate-.5))*(1.-stain);
         base=mix(base,base*vec3(.80,.82,.73),foot*structure*.12);
+        macro=(1.-stain)*mix(vec3(1.),vec3(.80,.82,.73),foot*structure*.12)*(.94+.12*(patches-.5));
         roughness=.88+.08*(structure-.5);metalness=0.;
         recipeHeight=(structure-.5)*.005+(aggregate-.5)*.0014;
       }else if(recipe<3.5){
@@ -877,6 +928,7 @@ ${SURFACE_NOISE_RESULT}
         float lichen=smoothstep(.60,.78,patches+.12*structure)*max(geometricNormal.y,0.)*clamp(vOutdoor,0.,1.);
         base=tint*(.77+.28*patches+.12*strata+.10*(aggregate-.5));
         base=mix(base,base*vec3(.76,.89,.62),lichen*.42);
+        macro=mix(vec3(1.),vec3(.76,.89,.62),lichen*.42)*(.92+.16*(patches-.5));
         roughness=.87+.10*structure;metalness=0.;
         recipeHeight=(structure-.5)*.016+(aggregate-.5)*.003;
       }else if(recipe<4.5){
@@ -888,6 +940,7 @@ ${SURFACE_NOISE_RESULT}
         base=mix(base,vec3(.23,.25,.25)*(.8+.25*patches),chip);
         roughness=mix(.34+.08*patches,.62,chip);metalness=mix(.08,.72,chip);
         recipeHeight=(aggregate-.5)*.0007-chip*.0015;
+        macro=vec3(.92+.16*(patches-.5));
       }else if(recipe<5.5){
         // Preserve the host's biome/season pigment. Bright neutral snow keeps
         // its supplied white; sand and volcanic ground do not acquire green.
@@ -929,6 +982,7 @@ ${SURFACE_NOISE_RESULT}
         float collar=1.-smoothstep(.03,.24,clamp(vLocal.y+.5,0.,1.));
         base=tint*(.70+.46*fibres+.12*(fine-.5))*(1.-split*.20);
         base=mix(base,base*vec3(.76,.91,.59),collar*patches*.22);
+        macro=mix(vec3(1.),vec3(.76,.91,.59),collar*patches*.22);
         roughness=.93+.04*structure;metalness=0.;
         recipeHeight=(fibres-.5)*.018+(fine-.5)*.003;
         cavity=1.-split*.16-collar*.06;
@@ -951,6 +1005,7 @@ ${SURFACE_NOISE_RESULT}
         recipeHeight=(tissue-.5)*.0012+veins*.0005;
         cavity=.79+.21*top;
         leafTransmission=(.26+.16*pigment)*(.65+.35*top);
+        macro=mix(vec3(.88,.94,.82),vec3(1.05,1.03,.90),pigment)*(.83+.17*top);macroOcclusion=.79+.21*top;
       }else{
         // Upholstery is measured in object metres, even on a static mesh which
         // did not opt into surface:'object'. Translation/rotation never resample
@@ -996,6 +1051,54 @@ ${SURFACE_NOISE_RESULT}
           cavity=.978+weave*.014+twill*.008;
         }
       }
+#ifdef FERRO_GROUND_LIBRARY
+      if(library){
+        // La couche cuite donne la couleur relative, la hauteur, la normale, la rugosité et l'occlusion. La teinte de
+        // l'hôte fixe le pigment moyen : la couleur cuite est divisée par la moyenne de la couche (dernier mip).
+        float layer=libEntry.x,tile=libEntry.y,mode=libEntry.z;
+        vec3 P=vSurface,PX=dsx,PY=dsy,axes=an;
+        if(mode>.5&&mode<2.5){P=libLocal;PX=dlx;PY=dly;axes=abs(normalize(vFaceNormal/max(vDimensions,vec3(.0001))));}
+        else if(mode>2.5){P=vWorld;PX=dwx;PY=dwy;axes=abs(geometricNormal);}
+        // Le tronc n'a pas de dessus : ses deux plans sont les côtés, v le long de l'axe.
+        if(mode>.5&&mode<1.5)axes.y=0.;
+        vec3 w=axes*axes;w*=w;
+        int k1=w.x>w.y?(w.x>w.z?0:2):(w.y>w.z?1:2);
+        int k2=k1==0?(w.y>w.z?1:2):k1==1?(w.x>w.z?0:2):(w.x>w.y?0:1);
+        float w1=k1==0?w.x:k1==1?w.y:w.z,w2=k2==0?w.x:k2==1?w.y:w.z,t2=w2/max(w1+w2,1e-6);
+        vec2 p,gx,gy;
+        libraryPlane(k1,P,PX,PY,p,gx,gy);
+        bool aligned=mode>2.5&&mode<3.5&&axes.y<.97;
+        if(aligned){
+          // Face : u horizontal, v selon la plus grande pente, croissant vers le bas (la verticale d'un mur, l'égout
+          // d'un toit), en mètres sur la face. Une face presque horizontale garde le plan xz.
+          vec3 down=normalize(vec3(0.,-1.,0.)+geometricNormal*geometricNormal.y),across=cross(down,geometricNormal);
+          p=vec2(dot(vWorld,across),dot(vWorld,down));gx=vec2(dot(dwx,across),dot(dwx,down));gy=vec2(dot(dwy,across),dot(dwy,down));
+        }
+        p/=tile;gx/=tile;gy/=tile;
+        vec4 A,D,A2,D2;
+        groundFetch(layer,p,gx,gy,A,D);
+        vec3 pert=libraryPerturb(geometricNormal,dwx,dwy,gx,gy,D.xy*2.-1.);
+        if(!aligned&&t2>.04){
+          // Près d'une arête ou sur un fût, le second plan se mêle par la hauteur cuite : pas de couture nette.
+          vec2 p2,gx2,gy2;libraryPlane(k2,P,PX,PY,p2,gx2,gy2);p2/=tile;gx2/=tile;gy2/=tile;
+          groundFetch(layer,p2+vec2(.5,.25),gx2,gy2,A2,D2);
+          float t=groundHeightBlend(A.a,A2.a,t2);
+          pert=mix(pert,libraryPerturb(geometricNormal,dwx,dwy,gx2,gy2,D2.xy*2.-1.),t);
+          A=mix(A,A2,t);D=mix(D,D2,t);
+        }
+        float nearW=libNear*(1.-smoothstep(4.,10.,length(uEye-vWorld)))*(1.-fovea);
+        if(nearW>.02){
+          groundFetch(layer,p*4.7+vec2(.37,.61),gx*4.7,gy*4.7,A2,D2);
+          A.rgb*=mix(1.,.80+.40*A2.a,nearW*.55);
+          pert+=libraryPerturb(geometricNormal,dwx,dwy,gx,gy,D2.xy*2.-1.)*.45*nearW;
+        }
+        vec3 libMean=textureLod(uGroundAlbedo,vec3(.5,.5,layer),9.).rgb;
+        base=A.rgb*(vColor.w>.5?tintRGB:libMean)/max(libMean,vec3(.02))*macro;
+        roughness=clamp(D.z,.30,.99);metalness=0.;
+        cavity=mix(1.,D.w,.85)*macroOcclusion;recipeHeight=0.;
+        libNormal=normalize(geometricNormal+pert*1.1*libEntry.w);
+      }
+#endif
     } else if (m<.5) {
       base*=.82+grain*.27+broad*.17;
       base*=1.-panel*.38;
@@ -1223,7 +1326,8 @@ ${SURFACE_NOISE_RESULT}
       float tread=(1.-smoothstep(.26,.34,abs(fract(treadUV.x)-.5)))*(1.-smoothstep(.08,.16,abs(fract(treadUV.y)-.5)));
       height=(1.-grid(uv*.5,.007)*architectural)*.006+tread*.0018*fineDetail;
     }
-    if(recipe>7.5)n=microReliefNormal(n,recipeHeight);
+    if(library)n=libNormal;
+    else if(recipe>7.5)n=microReliefNormal(n,recipeHeight);
     else if(recipe>.5)n=reliefNormal(n,recipeHeight);
     else{
       if(m<3.5)n=reliefNormal(n,height);
@@ -1234,7 +1338,6 @@ ${SURFACE_NOISE_RESULT}
     // FERRO 0.3.53 : sols naturels du terrain lus dans la bibliothèque cuite, avec relief, rugosité et occlusion. La
     // teinte de l'hôte (biome, saison) choisit les deux couches plates et colore ; la pente amène éboulis et roche.
 #ifdef FERRO_GROUND_LIBRARY
-    vec3 dwx=dFdx(vWorld),dwy=dFdy(vWorld);
     // 0.3.54 : toutes les familles sol (8) et pierre (9) du terrain, recettes 25/23 comprises : plus de bande lisse.
     bool groundLibrary=uGroundReady>.5&&smoothTerrainTint&&m>7.5&&m<9.5;
     if(groundLibrary){
@@ -1381,6 +1484,7 @@ ${SURFACE_NOISE_RESULT}
     light=mix(light,uAmbient*(.72+.28*max(n.y,0.)),outdoors);
     if(recipe>4.5)light*=cavity;
     if(groundLibrary&&recipe<4.5)light*=cavity;
+    if(library&&recipe<4.5)light*=cavity;
     vec3 f0=mix(vec3(.04),clamp(base,vec3(.025),vec3(.92)),metalness);
     vec3 specular=vec3(0.);
     for(int i=0;i<12;i++) {
@@ -5526,6 +5630,6 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       effectPart:'',fxFire:false,fxSmoke:false,fxSpark:false,fxPriority:undefined,ground:undefined,
       innerRatio:undefined,region:undefined,windResponsive:false,groundCover:false,groundShear:0,fog:undefined,lit:false};
   }
-  globalThis.FRender={create,foliageTriangles,forme,shared,mesh,materials:MATERIALS};
+  globalThis.FRender={create,foliageTriangles,forme,shared,mesh,materials:MATERIALS,materialLibrary:MATERIAL_LIBRARY};
   if(typeof window!=='undefined')window.FRender=globalThis.FRender;
 })();
