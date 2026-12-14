@@ -6557,20 +6557,24 @@ async function create(canvas,options={}){
  }
  // Phase opaque : les groupes masqués sont différés dans une file réutilisée ; flushMasked les trace ensuite seuls sur
  // le pipeline masqué de la même passe. Hors phase, tout se trace sur le pipeline courant, comme avant 0.3.38.
- let maskPhase=false,maskDrawing=false,maskCount=0;const maskPool=[];
- function deferMasked(kind,a,b,c,d){const r=maskPool[maskCount]||(maskPool[maskCount]={kind:0,a:null,b:null,c:null,d:null});r.kind=kind;r.a=a;r.b=b;r.c=c;r.d=d;maskCount++;}
- function beginOpaque(){maskPhase=true;maskCount=0;}
- function flushMasked(pass,name,variant){
-  maskPhase=false;if(!maskCount)return;
+ let maskPhase=false,maskDrawing=false,maskCount=0,maskDistance=0;const maskPool=[];
+ // 0.3.70 : un groupe différé garde son champ de vision (sans lui, tous les arbres du lot étaient tracés) et sa distance.
+ const nearestMask=(a,b)=>a.distance-b.distance||a.order-b.order;
+ function deferMasked(kind,a,b,c,d,intersects=null){const r=maskPool[maskCount]||(maskPool[maskCount]={kind:0,a:null,b:null,c:null,d:null,intersects:null,distance:0,order:0});r.kind=kind;r.a=a;r.b=b;r.c=c;r.d=d;r.intersects=intersects;r.distance=maskDistance;r.order=maskCount;maskCount++;}
+ function beginOpaque(){maskPhase=true;maskCount=0;maskDistance=0;}
+ function flushMasked(pass,name,variant,transitions){
+  maskPhase=false;transitions?.();if(!maskCount)return;
+  // Du plus proche au plus lointain : la profondeur déjà écrite écarte les feuillages cachés avant leur éclairage.
+  if(name==='world'&&maskCount>1){const tail=maskPool.splice(maskCount);maskPool.sort(nearestMask);for(const r of tail)maskPool.push(r);}
   const main=pipeline(name,{...variant,masked:true}),before=stats.drawCalls;maskDrawing=true;pass.setPipeline(main);
   try{
    for(let i=0;i<maskCount;i++){
     const r=maskPool[i];
-    if(r.kind===0)renderBatch(pass,r.a,r.b,r.c,r.d);
+    if(r.kind===0)renderBatch(pass,r.a,r.b,r.c,r.d,false,r.intersects);
     else if(r.kind===1)renderGroundCover(pass,r.a,r.b,r.c,r.d);
     else if(r.kind===2){pass.setPipeline(pipeline(name,{...variant,nappe:r.a.rigid?'rigid':true,masked:true}));drawNappe(pass,r.a);pass.setPipeline(main);}
     else warmCoverSubsets(pass,r.a,r.b);
-    r.a=r.b=r.c=r.d=null;
+    r.a=r.b=r.c=r.d=r.intersects=null;
    }
   }finally{maskDrawing=false;maskCount=0;stats.maskedDrawCalls+=stats.drawCalls-before;}
  }
@@ -6653,7 +6657,7 @@ async function create(canvas,options={}){
    pass.drawIndexed(shape.count,count,shape.offset/4,0,base+first);
    stats.drawCalls++;stats.triangles+=shape.count/3*count;if(!shadow)stats.instances+=count;
   }
-  if(deferred)deferMasked(0,batch,storage,shadow,excludeNear);
+  if(deferred)deferMasked(0,batch,storage,shadow,excludeNear,intersects);
  }
  // Les prairies rejettent leurs brins éteints : elles passent toujours au pipeline masqué.
  function renderGroundCover(pass,plan,near,far,shadow,geometryBound=false){
@@ -6946,12 +6950,12 @@ async function create(canvas,options={}){
    const model=!slot.far||entry.near?slot.near:slot.far;
    if(model){
     lotInterior.p=entry.bounds.p;lotInterior.radius=-entry.bounds.radius;
-    const clipped=intersects&&!intersects(lotInterior);
+    const clipped=intersects&&!intersects(lotInterior);maskDistance=entry.distance;
     renderBatch(pass,model.batch,model,!!accept,false,true,clipped?intersects:null);
     slot.used=lotView.frame;count++;
    }
   }
-  stats.lotDistanceTests=lotView.distanceTests;return count;
+  maskDistance=0;stats.lotDistanceTests=lotView.distanceTests;return count;
  }
  function freeTargets(){
   if(!targets)return;
@@ -7321,8 +7325,7 @@ async function create(canvas,options={}){
   if(backgroundIndex.entries.length){const before=stats.drawCalls;pass.setPipeline(pipeline('world',{background:true,masked:true}));pass.setBindGroup(0,mainUniforms);renderStatic(pass,backgroundIndex.entries,4);stats.backgroundDrawCalls=stats.drawCalls-before;}
   pass.setPipeline(pipeline('world'));pass.setBindGroup(0,mainUniforms);beginOpaque();renderStatic(pass,shown,0);if(camera.chunked)drawChunks(pass,c=>S.visible(c,eye,axes,horizontal,1/f,Math.min(far,c.range),colourRadii));
   renderNappes(pass,eye,axes,horizontal,1/f,far,mainUniforms,colourRadii,fx.masqueNappes);stats.lotsVisibles=warm?renderLotsWarm(pass,false):renderLots(pass,eye,axes,horizontal,1/f,far,null,colourRadii,fx.masqueLots);renderBatch(pass,dynamicBatch,dynamicSlot);if(crowd)renderBatch(pass,crowd,crowdSlot);for(const entry of pdrLots)renderBatch(pass,entry.batch,entry);
-  flushMasked(pass,'world');
-  flushLod(pass,worldValues,worldTextures,mainUniforms);
+  flushMasked(pass,'world',undefined,()=>flushLod(pass,worldValues,worldTextures,mainUniforms));
   if(typeof fx.foule?.gpuColor==='function'){
    const env=environment||S.indoor;Object.assign(crowdView,{oeil:eye,avant:forward,droite:right,haut:up,fov,tangente:1/f,focale:canvas.height*f*.5,largeur:canvas.width,hauteur:canvas.height,near,far,temps:t,qualite:quality,msaa:gpu.samples>1?gpu.samples:0,soleil:env.sunDirection,couleurSoleil:env.sunColor,ambiance:env.ambient,brouillard:env.fog,densiteBrouillard:env.fogDensity,cielHaut:env.skyTop,cielBas:env.skyBottom});
    Object.assign(crowdView.ombre,{textureView:stats.shadows?shadowTarget.view:whiteDepth.view,active:!!(stats.shadows&&environment),plein:sunOnly,texel:shadowTexel});crowdView.lumieres.nombre=selected.length;countCrowd(fx.foule.gpuColor(pass,crowdView));

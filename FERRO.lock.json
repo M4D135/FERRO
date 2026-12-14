@@ -22,7 +22,7 @@
     {
       "id": "webgpu",
       "path": "src/ferro/webgpu-renderer.js",
-      "sha256": "43157525d6d50332897fca98d75a336323a68d67e48867ebc4cd51da0493f0bf"
+      "sha256": "a3bfc576d518cbaf0f9428b2f5ac843515d95a373cf51324877ab8f329d0d239"
     },
     {
       "id": "backends",
