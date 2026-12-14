@@ -1234,9 +1234,11 @@
     return {centre:[rx*a+ux*b+fx*d,uy*b+fy*d,rz*a+uz*b+fz*d],etendue:Math.max(a1-a0,b1-b0)/2+m,lift:d-d0+m,profondeur:d1-d0+m+dessous};
   }
   const weatherUnit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0; // BITUME : borne partagée sans fermeture par image.
+  // Déplacement maximal d'un sommet d'arbre par grand vent, en mètres.
+  const GALE_REACH=3.4;
   function bitumeWeather(env,value,time,out){
     const base=env||PDR_INDOOR,w=value??[0,.4,0,0],unit=weatherUnit;
-    out=out||{values:new Float32Array(4),skyTop:new Float32Array(3),skyBottom:new Float32Array(3),fog:new Float32Array(3),sunColor:new Float32Array(3),ambient:new Float32Array(3),cloudOffset:new Float32Array(2)};
+    out=out||{values:new Float32Array(4),skyTop:new Float32Array(3),skyBottom:new Float32Array(3),fog:new Float32Array(3),sunColor:new Float32Array(3),ambient:new Float32Array(3),cloudOffset:new Float32Array(2),gale:new Float32Array(4)};
     const vector=Array.isArray(w)||ArrayBuffer.isView(w),rain=unit(vector?w[2]:w.pluie),cloud=unit(vector?w[1]:w.nuage),flash=unit(vector?w[3]:w.eclair),wet=unit(vector?w[0]:(w.mouille??rain));
     out.values[0]=wet;out.values[1]=cloud;out.values[2]=rain;out.values[3]=flash;
     const shadeCloud=vector?0:cloud,shadeRain=vector?0:rain,shadeFlash=vector?0:flash,dim=1-shadeCloud*.42-shadeRain*.20;
@@ -1248,7 +1250,12 @@
     out.fogDensity=base.fogDensity*(1+shadeRain*.9+shadeCloud*.2);
     const vx=Number.isFinite(w.ventX)?w.ventX:0,vz=Number.isFinite(w.ventZ)?w.ventZ:0;
     out.wind=Math.min(2,(base.wind||0)*(1+shadeRain*.8)+Math.hypot(vx,vz)*.08);
-    out.cloudOffset[0]=time*(.0018+vx*.00015);out.cloudOffset[1]=vector?0:time*(.0005+vz*.00015);
+    // La dérive (intégrale du vent) tient les nuages d'un seul mouvement quand les rafales changent de force.
+    const dx=Number.isFinite(w.deriveX)?w.deriveX:time*vx,dz=Number.isFinite(w.deriveZ)?w.deriveZ:time*vz;
+    out.cloudOffset[0]=time*.0018+dx*.00015;out.cloudOffset[1]=vector?0:time*.0005+dz*.00015;
+    // Grand vent : direction constante de la séance et force de 0 à 1 ; jamais le vecteur instantané, qui ferait sauter les fronts.
+    const g=vector?null:w.grandVent,gx=g?Number(g[0])||0:0,gz=g?Number(g[1])||0:0,n=Math.hypot(gx,gz);
+    out.gale=out.gale||new Float32Array(4);out.gale[0]=n>0?gx/n:0;out.gale[1]=n>0?gz/n:0;out.gale[2]=n>0?unit(g[2]):0;
     return out;
   }
   // Ciel L(mu) = horizon + (zenith-horizon)*mu^.55 au-dessus, sol diffus en dessous.

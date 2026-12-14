@@ -46,7 +46,7 @@ function computeWindDisplacement(aPosition, iScale, iPositionW, uWindTime, uWind
 describe('FERRO 0.3.52 Tree Wind Hierarchy Tests', () => {
   test('1. Source Code Verification: Range 25.5..27.5 and Culling Guards', () => {
     assert.ok(rendererSrc.includes('iPosition.w>25.5&&iPosition.w<27.5'), 'renderer.js must animate materials 26 and 27');
-    assert.ok(rendererSrc.includes('material>25.5&&material<27.5 ? .95 : 0'), 'sunLotPlan must reserve .95 m wind margin for 26..27');
+    assert.ok(rendererSrc.includes('material>25.5&&material<27.5 ? GALE_REACH : 0') && rendererSrc.includes('const GALE_REACH=3.4;'), 'sunLotPlan must reserve the gale margin for 26..27');
     assert.ok(renderSharedSrc.includes('25.5&&') && renderSharedSrc.includes('<27.5'), 'render-shared.js culling guards must cover 26..27');
     const ctx = { globalThis: {} };
     vm.runInNewContext(webgpuShadersSrc, ctx);
@@ -87,5 +87,46 @@ describe('FERRO 0.3.52 Tree Wind Hierarchy Tests', () => {
         assert.ok(Math.hypot(...d27) < 0.95, `foliage displacement ${Math.hypot(...d27)} must stay under 0.95 m`);
       }
     }
+  });
+
+  // Miroir du grand vent (0.3.73), extrait du source : le shader et le calcul ne peuvent pas diverger en silence.
+  test('3. Gale: directional lean, travelling gusts, fixed foot and GALE_REACH bound', () => {
+    const corps = rendererSrc.match(/if\(uWindGale\.z>0\.\)\{\n\s+float gale=uWindGale\.z,surge=galeGust\(phasePosition\)[\s\S]*?\n      \}/);
+    assert.ok(corps, 'bloc du grand vent présent dans renderer.js');
+    const gust = (x, z, t, [dx, dz]) => { const al = x * dx + z * dz, ac = -x * dz + z * dx;
+      return Math.max(0, Math.min(1, .5 + .34 * Math.sin(al * .052 - t * .95 + 1.4 * Math.sin(ac * .031 + t * .11)) + .22 * Math.sin(al * .121 - t * 2.1 + ac * .067))); };
+    for (const c of ['al*.052-t*.95', '.121-t*2.1']) assert.ok(rendererSrc.includes(c.replaceAll('al', 'along').replaceAll('-t*', '-time*')), c);
+    const gale = (a, s, anchor, t, dir, force) => {
+      const root = Math.max(0, Math.min(1, a[1] + .5)), reach = Math.max(0, Math.min(1, Math.hypot(a[0], a[2]) * 2)), [px, , pz] = anchor;
+      const surge = gust(px, pz, t, dir), h = Math.max(.25, Math.min(16, Math.abs(s[1])));
+      const lean = root * root * h * force * (.030 + .100 * surge + .020 * Math.sin(t * 2.4 + px * .61 + pz * .47));
+      const whip = root * reach * force * Math.max(.25, Math.min(6, Math.min(Math.abs(s[0]), Math.abs(s[1]))));
+      const bp = t * 1.95 + a[0] * 3.7 - a[2] * 2.9 + px * 1.31 + pz * .89 + root * 2.1;
+      const shake = .6 * Math.sin(t * 5.1 + bp * 1.7) + .4 * Math.sin(t * 8.3 + bp * 2.9), k = lean + whip * (.030 * surge + .014 * shake);
+      return [dir[0] * k - dir[1] * whip * .010 * shake, whip * (.016 * shake - .010 * surge) - lean * lean / (h * 1.5), dir[1] * k + dir[0] * whip * .010 * shake];
+    };
+    const dir = [Math.cos(.3), Math.sin(.3)], echelle = [12, 22, 12];
+    let max = 0, sous = Infinity, cime = -Infinity;
+    for (let t = 0; t < 40; t += .37) for (const p of [[.5, .5, .5], [-.5, .5, .3], [0, .5, 0], [.4, 0, -.4]]) {
+      const ancre = [t * 13.7, 0, -t * 4.1], d = gale(p, echelle, ancre, t, dir, 1), w = computeWindDisplacement(p, echelle, 27, [2, t], 1, ancre);
+      max = Math.max(max, Math.hypot(d[0] + w[0], d[1] + w[1], d[2] + w[2]));
+      const long = d[0] * dir[0] + d[2] * dir[1]; if (p[0] === 0) { sous = Math.min(sous, long); cime = Math.max(cime, long); }
+    }
+    assert.ok(max < 3.4, `déplacement total ${max.toFixed(2)} m sous la marge des ombres`);
+    assert.ok(sous > .1, `la cime reste toujours sous le vent (${sous.toFixed(2)} m)`);
+    assert.ok(cime > 1.6 && cime - sous > 1, `les rafales se voient : ${sous.toFixed(2)} à ${cime.toFixed(2)} m`);
+    assert.ok(Math.hypot(...gale([.3, -.5, .2], echelle, [5, 0, 9], 3, dir, 1)) === 0, 'le pied ne bouge pas');
+    assert.ok(Math.hypot(...gale([.3, .5, .2], echelle, [5, 0, 9], 3, dir, 0)) === 0, 'force nulle : image inchangée');
+    // Le front se déplace dans le sens du vent à 18 m/s : même rafale 18,27 m plus loin une seconde après (front principal).
+    const onde = (x, t) => Math.sin(x * .052 - t * .95); assert.ok(Math.abs(onde(0, 0) - onde(.95 / .052, 1)) < 1e-9);
+  });
+
+  test('4. Weather frame: gale direction is normalized, bounded and optional', () => {
+    const ctx = vm.createContext({}); vm.runInContext(renderSharedSrc, ctx);
+    const S = ctx.FRender.shared; assert.ok(S && S.bitumeWeather, 'bitumeWeather partagé');
+    assert.deepEqual([...S.bitumeWeather(null, { pluie: 0 }, 3).gale], [0, 0, 0, 0]);
+    const g = S.bitumeWeather(null, { grandVent: [3, 4, 7] }, 3).gale; assert.ok(Math.abs(g[0] - .6) < 1e-6 && Math.abs(g[1] - .8) < 1e-6 && g[2] === 1);
+    const a = S.bitumeWeather(null, { ventX: 30, ventZ: 5, deriveX: 100, deriveZ: 10 }, 50).cloudOffset, b = S.bitumeWeather(null, { ventX: 5, ventZ: 0, deriveX: 100, deriveZ: 10 }, 50).cloudOffset;
+    assert.deepEqual([...a], [...b], 'la dérive, pas la vitesse instantanée, place les nuages');
   });
 });

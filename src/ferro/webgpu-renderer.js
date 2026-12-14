@@ -310,7 +310,7 @@ async function create(canvas,options={}){
  const bloomKnee=config.bloom.map(d=>{const x=Math.pow(Math.min(d,.999),2.2);return .76*x/(1-x);});
  function toneSettings(fx){const name=Object.hasOwn(TONEMAPS,fx.tonemap)?fx.tonemap:config.tonemap,user=Number.isFinite(fx.exposure)&&fx.exposure>0?Math.min(16,fx.exposure):config.exposure;return {name,index:TONEMAPS[name],exposure:TONE_EXPOSURE[name]*user};}
  function bind(name,slot,values,textureValues={}){
-  if(name==='world'||name==='depth'){values.uWindStrength=vegetationState.strength;values.uGroundCoverEye=vegetationState.eye;values.uGroundCoverDensity=vegetationState.density;values.uGroundCoverRange=vegetationState.range;}
+  if(name==='world'||name==='depth'){values.uWindStrength=vegetationState.strength;if(values.uWindTime)values.uWindGale=weatherFrame?.gale;values.uGroundCoverEye=vegetationState.eye;values.uGroundCoverDensity=vegetationState.density;values.uGroundCoverRange=vegetationState.range;}
   const p=programs.get(name),d=p.descriptor,key=name+':'+slot;let b=bindings.get(key);
   if(!b){
    const data=new ArrayBuffer(d.uniforms.byteLength),uniform=buffer(data,GPUBufferUsage.UNIFORM,key);
@@ -432,8 +432,9 @@ async function create(canvas,options={}){
    const flags=v[at+11],m=v[at+3];
    if((flags&24)||flags>=32||(m>10.5&&m<12.5)){r[j]=Infinity;continue;}
    // FERRO's tree vertex path clamps wind amplitude to four. The sum of
-   // trunk sway, branch motion and leaf flutter stays inside a 2 m sphere.
-   const wind=m>25.5&&m<27.5?2:0;
+   // trunk sway, branch motion and leaf flutter stays inside a 2 m sphere,
+   // and inside GALE_REACH (3.4 m) when a gale leans the tree.
+   const wind=m>25.5&&m<27.5?3.4:0;
    const pad=.06+.000003*(Math.abs(v[at])+Math.abs(v[at+1])+Math.abs(v[at+2]));
    r[j]=Math.hypot(v[at+4]*half[0],v[at+5]*half[1],v[at+6]*half[2])*1.00001+wind+pad;
   }

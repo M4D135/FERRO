@@ -508,6 +508,13 @@
   #endif
   uniform vec2 uWindTime;
   uniform float uWindStrength;
+  // Grand vent (0.3.73) : xy direction unitaire, z force de 0 à 1, w réservé. Force nulle : l'image d'avant, à l'octet près.
+  uniform vec4 uWindGale;
+  // Rafale de 0 à 1 : deux fronts de 121 m et 52 m de long, poussés à 18 m/s dans le sens du vent, ourlés en travers.
+  float galeGust(vec2 p){
+    float along=dot(p,uWindGale.xy),across=dot(p,vec2(-uWindGale.y,uWindGale.x)),time=uWindTime.y;
+    return clamp(.5+.34*sin(along*.052-time*.95+1.4*sin(across*.031+time*.11))+.22*sin(along*.121-time*2.1+across*.067),0.,1.);
+  }
   uniform vec3 uGroundCoverEye;
   uniform vec4 uGroundCoverDensity;
   uniform vec2 uGroundCoverRange;
@@ -586,10 +593,16 @@
       vec2 movement=vec2(.8*sway+.45*gust,.55*crossFlow+.28*gust)*root*root*.20;
       movement+=vec2(.75,-.65)*flutter*root*root*root*.035;
       vWorld.xz+=movement*height*strength;
+      if(uWindGale.z>0.){
+        float gale=uWindGale.z*root*root,surge=galeGust(windPosition.xz);
+        vWorld.xz+=uWindGale.xy*height*gale*(.26+.40*surge+.05*flutter);
+        vWorld.y-=height*gale*uWindGale.z*(.06+.16*surge*surge);
+      }
     }else if(iPosition.w>10.5&&iPosition.w<11.5){
       float phase=uWindTime.y*.85+anchor.x*.37+anchor.z*.21;
       float bend=(aPosition.y+.5)*uWindTime.x*.055;
       vWorld.x+=sin(phase)*bend;vWorld.z+=cos(phase*.73)*bend*.6;
+      if(uWindGale.z>0.)vWorld.xz+=uWindGale.xy*(aPosition.y+.5)*uWindGale.z*min(abs(iScale.y),6.)*(.05+.11*galeGust(anchor.xz));
     }else if(iPosition.w>25.5&&iPosition.w<27.5){
       // Hierarchical tree wind: fibrousBark (26) and botanicalFoliage (27) share trunk
       // sway and radial branch oscillation in colour and shadow passes; leaves add flutter.
@@ -607,6 +620,16 @@
         float flutter=sin(uWindTime.y*5.2+anchor.x*1.9+anchor.z*.43+dot(aPosition,vec3(9.1,6.4,-7.7)))
           *root*(.25+.75*reach)*windAmp*.013*min(abs(iScale.y),2.2);
         vWorld.x+=flutter;vWorld.z-=flutter*.6;vWorld.y+=flutter*.25;
+      }
+      // Grand vent : le fût se couche sous le vent et revient entre deux rafales, sans s'allonger ; les branches
+      // filent sous le vent et battent. Le tout reste sous 3,4 m, marge des ombres et du tri (GALE_REACH).
+      if(uWindGale.z>0.){
+        float gale=uWindGale.z,surge=galeGust(phasePosition),height=clamp(abs(iScale.y),.25,16.);
+        float lean=root*root*height*gale*(.030+.100*surge+.020*sin(uWindTime.y*2.4+phasePosition.x*.61+phasePosition.y*.47));
+        float whip=root*reach*gale*clamp(min(abs(iScale.x),abs(iScale.y)),.25,6.);
+        float shake=.6*sin(uWindTime.y*5.1+branchPhase*1.7)+.4*sin(uWindTime.y*8.3+branchPhase*2.9);
+        vWorld.xz+=uWindGale.xy*(lean+whip*(.030*surge+.014*shake))+vec2(-uWindGale.y,uWindGale.x)*whip*.010*shake;
+        vWorld.y+=whip*(.016*shake-.010*surge)-lean*lean/(height*1.5);
       }
     }
     if(windResponsive&&uLocalWindCount>0)vWorld.xz+=localVegetationWind(windPosition,clamp(aPosition.y+.5,0.,1.),abs(iScale.y));
@@ -3528,9 +3551,11 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
   // BITUME : adapter le contrat météo historique au vec4 EMPRISE [humidité, nuages, pluie, éclair].
   // Les tableaux restent stables : ni allocation par couleur, ni mutation de l’environnement de base.
   const weatherUnit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0; // BITUME : borne partagée sans fermeture par image.
+  // Déplacement maximal d'un sommet d'arbre par grand vent, en mètres.
+  const GALE_REACH=3.4;
   function bitumeWeather(env,value,time,out){
     const base=env||PDR_INDOOR,w=value??[0,.4,0,0],unit=weatherUnit;
-    out=out||{values:new Float32Array(4),skyTop:new Float32Array(3),skyBottom:new Float32Array(3),fog:new Float32Array(3),sunColor:new Float32Array(3),ambient:new Float32Array(3),cloudOffset:new Float32Array(2)};
+    out=out||{values:new Float32Array(4),skyTop:new Float32Array(3),skyBottom:new Float32Array(3),fog:new Float32Array(3),sunColor:new Float32Array(3),ambient:new Float32Array(3),cloudOffset:new Float32Array(2),gale:new Float32Array(4)};
     const vector=Array.isArray(w)||ArrayBuffer.isView(w),rain=unit(vector?w[2]:w.pluie),cloud=unit(vector?w[1]:w.nuage),flash=unit(vector?w[3]:w.eclair),wet=unit(vector?w[0]:(w.mouille??rain));
     out.values[0]=wet;out.values[1]=cloud;out.values[2]=rain;out.values[3]=flash;
     const shadeCloud=vector?0:cloud,shadeRain=vector?0:rain,shadeFlash=vector?0:flash,dim=1-shadeCloud*.42-shadeRain*.20;
@@ -3542,7 +3567,12 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
     out.fogDensity=base.fogDensity*(1+shadeRain*.9+shadeCloud*.2);
     const vx=Number.isFinite(w.ventX)?w.ventX:0,vz=Number.isFinite(w.ventZ)?w.ventZ:0;
     out.wind=Math.min(2,(base.wind||0)*(1+shadeRain*.8)+Math.hypot(vx,vz)*.08);
-    out.cloudOffset[0]=time*(.0018+vx*.00015);out.cloudOffset[1]=vector?0:time*(.0005+vz*.00015);
+    // La dérive (intégrale du vent) tient les nuages d'un seul mouvement quand les rafales changent de force.
+    const dx=Number.isFinite(w.deriveX)?w.deriveX:time*vx,dz=Number.isFinite(w.deriveZ)?w.deriveZ:time*vz;
+    out.cloudOffset[0]=time*.0018+dx*.00015;out.cloudOffset[1]=vector?0:time*.0005+dz*.00015;
+    // Grand vent : direction constante de la séance et force de 0 à 1 ; jamais le vecteur instantané, qui ferait sauter les fronts.
+    const g=vector?null:w.grandVent,gx=g?Number(g[0])||0:0,gz=g?Number(g[1])||0:0,n=Math.hypot(gx,gz);
+    out.gale=out.gale||new Float32Array(4);out.gale[0]=n>0?gx/n:0;out.gale[1]=n>0?gz/n:0;out.gale[2]=n>0?unit(g[2]):0;
     return out;
   }
   // Ciel L(mu) = horizon + (zenith-horizon)*mu^.55 au-dessus, sol diffus en dessous.
@@ -3904,6 +3934,8 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
     const localWind=localWindState(),windFrame=localWind.frame,vegetation=vegetationFrame(),vegetationState=vegetation.frame;
     function bindLocalWind(locations){
       gl.uniform1f(locations.uWindStrength,vegetationState.strength);
+      // Envoyé seulement par grand vent, puis une fois pour l'éteindre : sans lui, aucun appel GL de plus.
+      if(weather.gale[2]>0||locations.galeActive){gl.uniform4fv(locations.uWindGale,weather.gale);locations.galeActive=weather.gale[2]>0;}
       if(vegetationState.enabled||locations.groundCoverActive){
         gl.uniform3fv(locations.uGroundCoverEye,vegetationState.eye);gl.uniform4fv(locations.uGroundCoverDensity,vegetationState.density);gl.uniform2fv(locations.uGroundCoverRange,vegetationState.range);
         locations.groundCoverActive=vegetationState.enabled;
@@ -4150,7 +4182,7 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
         [ssrProgram,program,depthProgram,postProgram,skyProgram,fxProgram]=linked;
       }catch(error){fskyProgram=null;throw error;}
       ssrUniforms={};for(const name of ['uColor','uDepth','uReceiverTiles','uReceiverMask','uProjection','uPixel','uFovea'])ssrUniforms[name]=gl.getUniformLocation(ssrProgram,name);
-      uniforms={};for(const name of ['uViewProjection','uWindTime','uWindStrength','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion','uSeaOrigin','uSeaMotion','uEye','uForward','uLightPosition','uLightColor','uLightRange','uLightDirection','uLightCone','uWeather','uCloudOffset','uPbrAlbedo','uPbrNormal','uPbrRough','uPbrReady','uLightCount','uResolution','uEffects','uShadowMap','uShadowMatrix','uShadowSettings','uTorchPosition','uSunDirection','uSunColor','uAmbient','uSkySH0','uSkySH1','uSkySH2','uFogColor','uSkyTop','uSkyBottom','uEnvironment','uNightHour','uPhoto','uFovea','uOverlayMode','uSeaMode','uSceneProbe','uProbeReady','uProbeOrigin']) uniforms[name]=gl.getUniformLocation(program,name);
+      uniforms={};for(const name of ['uViewProjection','uWindTime','uWindStrength','uWindGale','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion','uSeaOrigin','uSeaMotion','uEye','uForward','uLightPosition','uLightColor','uLightRange','uLightDirection','uLightCone','uWeather','uCloudOffset','uPbrAlbedo','uPbrNormal','uPbrRough','uPbrReady','uLightCount','uResolution','uEffects','uShadowMap','uShadowMatrix','uShadowSettings','uTorchPosition','uSunDirection','uSunColor','uAmbient','uSkySH0','uSkySH1','uSkySH2','uFogColor','uSkyTop','uSkyBottom','uEnvironment','uNightHour','uPhoto','uFovea','uOverlayMode','uSeaMode','uSceneProbe','uProbeReady','uProbeOrigin']) uniforms[name]=gl.getUniformLocation(program,name);
       postUniforms={};for(const name of ['uScene','uBloom','uReflection','uReflections','uTexel','uPass'])postUniforms[name]=gl.getUniformLocation(postProgram,name);
       skyUniforms={};for(const name of ['uSkyRight','uSkyUp','uSkyForward','uSkyTop','uSkyBottom','uSkyFog','uSunDirection','uSunColor','uSkyFov','uSkyMotion','uWeather','uCloudOffset','uSkyNight'])skyUniforms[name]=gl.getUniformLocation(skyProgram,name);
       fxUniforms={};for(const name of ['uViewProjection','uWindTime','uEye','uAmbient','uSkyTop','uSkyBottom','uFogColor','uEnvironment','uTime'])fxUniforms[name]=gl.getUniformLocation(fxProgram,name);
@@ -4160,7 +4192,7 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
         depthDrawOrigin=gl.getUniformLocation(depthProgram,'uDrawOrigin');
       }
       depthMatrix=gl.getUniformLocation(depthProgram,'uViewProjection');depthWind=gl.getUniformLocation(depthProgram,'uWindTime');
-      depthLocalWind={};for(const name of ['uWindStrength','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion'])depthLocalWind[name]=gl.getUniformLocation(depthProgram,name);
+      depthLocalWind={};for(const name of ['uWindStrength','uWindGale','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion'])depthLocalWind[name]=gl.getUniformLocation(depthProgram,name);
       vao=gl.createVertexArray();gl.bindVertexArray(vao);
       vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,source.vertices,gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);
@@ -4596,8 +4628,9 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
           if((rows[at+11]&24)||(material>11.5&&material<12.5)){unbounded=true;break;}
           const sx=half[0]*rows[at+4],sy=half[1]*rows[at+5],sz=half[2]*rows[at+6];
           // The depth vertex program caps wind at 2. Foliage bends by (.5+y)*wind*.055
-          // in X and at most .6 of that in Z. Materials 26 and 27 remain within .95 m.
-          const wind=material>10.5&&material<11.5 ? .14*(half[1]+.5) : material>25.5&&material<27.5 ? .95 : 0;
+          // in X and at most .6 of that in Z. Materials 26 and 27 remain within .95 m,
+          // and within GALE_REACH when a gale leans them.
+          const wind=material>10.5&&material<11.5 ? (.14+.16*6)*(half[1]+.5) : material>25.5&&material<27.5 ? GALE_REACH : 0;
           const r=Math.sqrt(sx*sx+sy*sy+sz*sz)*1.00001+wind+.003+.000002*(1+Math.abs(x)+Math.abs(y)+Math.abs(z));
           if(!Number.isFinite(r+x+y+z)){unbounded=true;break;}
           xmin=Math.min(xmin,x-r);xmax=Math.max(xmax,x+r);ymin=Math.min(ymin,y-r);ymax=Math.max(ymax,y+r);zmin=Math.min(zmin,z-r);zmax=Math.max(zmax,z+r);
@@ -5589,7 +5622,7 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
       gl.bindFramebuffer(gl.FRAMEBUFFER,photoFar.framebuffer);gl.viewport(0,0,size,size);gl.disable(gl.SCISSOR_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(depthProgram);gl.bindVertexArray(vao);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.1,2);
       gl.uniformMatrix4fv(depthMatrix,false,photoFarMatrix);gl.uniform2f(depthWind,0,0);
-      gl.uniform1f(depthLocalWind.uWindStrength,0);gl.uniform1i(depthLocalWind.uLocalWindCount,0);depthLocalWind.localWindActive=true;
+      gl.uniform1f(depthLocalWind.uWindStrength,0);if(depthLocalWind.galeActive){gl.uniform4f(depthLocalWind.uWindGale,0,0,0,0);depthLocalWind.galeActive=false;}gl.uniform1i(depthLocalWind.uLocalWindCount,0);depthLocalWind.localWindActive=true;
       // La carte globale ne demande que les silhouettes. Un seul tampon temporaire
       // suffit pour les lots froids, sans retenir leurs couleurs ni leurs LOD proches.
       let silhouette=null,packSilhouette=null;
