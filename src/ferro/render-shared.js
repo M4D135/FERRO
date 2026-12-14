@@ -13,7 +13,7 @@
   // verticale d'un mur, l'égout d'un toit ; aucune couture ni étirement, quelle que soit l'orientation), 4 roche
   // (monde, dessus et côtés). relief : gain de la normale cuite. near : relecture 4,7 fois plus fine de près.
   const MATERIAL_LIBRARY=Object.freeze([
-    ['plateBark',26.25,6,.90,1,1,0],['fissuredBark',26.375,7,.80,1,1,0],
+    ['plateBark',26.25,6,.90,1,1.5,1],['fissuredBark',26.375,7,.80,1,2,1],
     ['broadLeaves',27.25,8,.70,2,.8,0],['pineNeedles',27.375,9,.55,2,.8,0],
     ['limeStucco',22.25,10,4.00,3,.8,1],['rubbleMasonry',23.375,11,3.20,3,1,0],['ashlarStone',23.125,12,3.00,3,1,0],
     ['canalTiles',24.25,13,2.00,3,1,0],['limestoneRock',23.25,14,4.00,4,1,1],
@@ -1239,13 +1239,13 @@
   function bitumeWeather(env,value,time,out){
     const base=env||PDR_INDOOR,w=value??[0,.4,0,0],unit=weatherUnit;
     out=out||{values:new Float32Array(4),skyTop:new Float32Array(3),skyBottom:new Float32Array(3),fog:new Float32Array(3),sunColor:new Float32Array(3),ambient:new Float32Array(3),cloudOffset:new Float32Array(2),gale:new Float32Array(4)};
-    const vector=Array.isArray(w)||ArrayBuffer.isView(w),rain=unit(vector?w[2]:w.pluie),cloud=unit(vector?w[1]:w.nuage),flash=unit(vector?w[3]:w.eclair),wet=unit(vector?w[0]:(w.mouille??rain));
+    const vector=Array.isArray(w)||ArrayBuffer.isView(w),rain=unit(vector?w[2]:w.pluie),cloud=unit(vector?w[1]:w.nuage),flash=unit(vector?w[3]:w.eclair),storm=vector?0:unit(w.orage),wet=unit(vector?w[0]:(w.mouille??rain));
     out.values[0]=wet;out.values[1]=cloud;out.values[2]=rain;out.values[3]=flash;
-    const shadeCloud=vector?0:cloud,shadeRain=vector?0:rain,shadeFlash=vector?0:flash,dim=1-shadeCloud*.42-shadeRain*.20;
+    const shadeCloud=vector?0:cloud,shadeRain=vector?0:rain,shadeFlash=vector?0:flash,dim=(1-shadeCloud*.42-shadeRain*.20)*(1-storm*.34),low=1-storm*.46; // 0.3.74 : ciel d'orage, plus sombre encore à l'horizon.
     for(let i=0;i<3;i++){
-      out.skyTop[i]=base.skyTop[i]*dim+shadeFlash*.20;out.skyBottom[i]=base.skyBottom[i]*(dim*.8+.2)+shadeFlash*.30;
-      out.fog[i]=base.fog[i]*(1+shadeRain*.25)+shadeFlash*.15;
-      out.sunColor[i]=base.sunColor[i]*(1-shadeCloud*.85)*(1-shadeRain*.4);out.ambient[i]=base.ambient[i]*(1-shadeCloud*.25)+shadeFlash*.40;
+      out.skyTop[i]=base.skyTop[i]*dim+shadeFlash*.20;out.skyBottom[i]=base.skyBottom[i]*(dim*.8+.2)*low+shadeFlash*.30;
+      out.fog[i]=base.fog[i]*(1+shadeRain*.25)*low+shadeFlash*.15;
+      out.sunColor[i]=base.sunColor[i]*(1-shadeCloud*.85)*(1-shadeRain*.4);out.ambient[i]=base.ambient[i]*(1-shadeCloud*.25)*(1-storm*.30)+shadeFlash*.40;
     }
     out.fogDensity=base.fogDensity*(1+shadeRain*.9+shadeCloud*.2);
     const vx=Number.isFinite(w.ventX)?w.ventX:0,vz=Number.isFinite(w.ventZ)?w.ventZ:0;
@@ -1256,6 +1256,9 @@
     // Grand vent : direction constante de la séance et force de 0 à 1 ; jamais le vecteur instantané, qui ferait sauter les fronts.
     const g=vector?null:w.grandVent,gx=g?Number(g[0])||0:0,gz=g?Number(g[1])||0:0,n=Math.hypot(gx,gz);
     out.gale=out.gale||new Float32Array(4);out.gale[0]=n>0?gx/n:0;out.gale[1]=n>0?gz/n:0;out.gale[2]=n>0?unit(g[2]):0;
+    // Éclair localisé : [x, y, z, éclat], direction vers son entrée dans les nuages.
+    const b=vector?null:w.foudre,bx=b?Number(b[0])||0:0,by=b?Number(b[1])||0:0,bz=b?Number(b[2])||0:0,bn=Math.hypot(bx,by,bz);
+    out.bolt=out.bolt||new Float32Array(4);out.bolt[0]=bn>0?bx/bn:0;out.bolt[1]=bn>0?by/bn:1;out.bolt[2]=bn>0?bz/bn:0;out.bolt[3]=bn>0?Math.max(0,Math.min(4,Number(b[3])||0)):0;
     return out;
   }
   // Ciel L(mu) = horizon + (zenith-horizon)*mu^.55 au-dessus, sol diffus en dessous.

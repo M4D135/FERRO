@@ -20,7 +20,7 @@
   // verticale d'un mur, l'égout d'un toit ; aucune couture ni étirement, quelle que soit l'orientation), 4 roche
   // (monde, dessus et côtés). relief : gain de la normale cuite. near : relecture 4,7 fois plus fine de près.
   const MATERIAL_LIBRARY=Object.freeze([
-    ['plateBark',26.25,6,.90,1,1,0],['fissuredBark',26.375,7,.80,1,1,0],
+    ['plateBark',26.25,6,.90,1,1.5,1],['fissuredBark',26.375,7,.80,1,2,1],
     ['broadLeaves',27.25,8,.70,2,.8,0],['pineNeedles',27.375,9,.55,2,.8,0],
     ['limeStucco',22.25,10,4.00,3,.8,1],['rubbleMasonry',23.375,11,3.20,3,1,0],['ashlarStone',23.125,12,3.00,3,1,0],
     ['canalTiles',24.25,13,2.00,3,1,0],['limestoneRock',23.25,14,4.00,4,1,1],
@@ -694,11 +694,21 @@
       float above=smoothstep(skyline-soft,skyline+soft,reflected.y);
       float facing=max(dot(reflected,uSunDirection),0.),low=exp(-max(reflected.y,0.)*3.2);
       vec3 coatSky=mix(uSkyTop,uSkyBottom,low)*(.62+.22*low)+uSunColor*(.07*pow(facing,7.)+.30*pow(facing,140.))*sunlight;
+      if(uBolt.w>0.)coatSky+=boltGlow(reflected);
       vec3 coatGround=mix(mix(uAmbient*.10,uAmbient*vec3(.30,.26,.16)*(.5+crowns),trees*smoothstep(0.,.06,reflected.y)),uAmbient*.30,smoothstep(.02,-.30,reflected.y));
       vec3 coatEnv=mix(inside,mix(coatGround,coatSky,above),outdoors);
       vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor;
       color=color*(1.-fresnel)+coatEnv*fresnel+solar*(mix(.54,.07,duskSky)*flakes);
     }
+`;
+  // FERRO 0.3.74 : éclair localisé. uBolt.xyz va vers son entrée dans les nuages, uBolt.w est son éclat. Le halo s'étire vers le
+  // bas, le long du canal : serré et blanc près de lui, large et bleu autour. La même fonction éclaire ciel, brume et reflets.
+  const BOLT_GLSL = `  uniform vec4 uBolt;
+  vec3 boltGlow(vec3 ray){
+    vec3 q=ray-uBolt.xyz;if(q.y<0.)q.y*=.35;
+    float r=dot(q,q);
+    return uBolt.w*(vec3(1.,1.,1.05)*(.95/(1.+r*210.))+vec3(.55,.70,1.)*(.42/(1.+r*20.)+.13/(1.+r*2.6)));
+  }
 `;
   // FERRO 0.3.69 : sous la pluie, une surface lisse renvoie l'horizon découpé par ce qui la borde, pas une teinte. Les échappées
   // de ciel entre les arbres deviennent des traînées verticales, dorées vers le soleil, brisées par le grain. L'hôte donne la
@@ -732,6 +742,7 @@
       float pool=.30+1.25*smoothstep(.34,.70,noise(vWorld.xz*vec2(2.9,3.3)+vec2(4.7,8.1)));
       vec3 gold=softSky*(.55+.80*gap)+uSunColor*vec3(1.,.84,.58)*(.016*pow(facing,5.)+.30*pow(facing,22.)+.75*pow(facing,90.))*gap*stone*pool;
       vec3 horizon=mix(softSky*.40,mix(sky*.62,gold,max(canopy,exp(-height*6.))),open);
+      if(uBolt.w>0.)horizon+=boltGlow(mirror)*(.35+.65*stone)*pool;
       float sheen=trackAsphalt?(.34+.66*puddle)*(.55+.45*noise(vWorld.xz*vec2(5.3,5.9))):.30+.70*up;
       float film=rainSkin*sheen*(.035+.965*pow(1.-nv,trackAsphalt?3.:5.));
       color=mix(color*(trackAsphalt?1.-.52*rainSkin:1.),horizon,clamp(film,0.,.92));
@@ -779,7 +790,7 @@ ${MATERIAL_LIBRARY.map(e=>`    if(abs(v-${glslNumber(e.id)})<.001){entry=vec4(${
   ${OPAQUE_OPACITY_FRAGMENT}${LEAF_CUT_FRAGMENT}
   uniform vec3 uEye;
   uniform vec4 uWeather;uniform vec2 uCloudOffset;
-  uniform highp sampler2DArray uPbrAlbedo;uniform highp sampler2DArray uPbrNormal;uniform highp sampler2DArray uPbrRough;uniform float uPbrReady;
+${BOLT_GLSL}  uniform highp sampler2DArray uPbrAlbedo;uniform highp sampler2DArray uPbrNormal;uniform highp sampler2DArray uPbrRough;uniform float uPbrReady;
 #ifdef FERRO_GROUND_LIBRARY
   uniform highp sampler2DArray uGroundAlbedo;uniform highp sampler2DArray uGroundDetail;uniform float uGroundReady;
 #endif
@@ -1466,6 +1477,8 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       if(recipe>.5)metalness=0.;
       cavity=mix(1.,D.w,.85)*macroOcclusion;recipeHeight=0.;
       libNormal=normalize(geometricNormal+pert*1.1*libEntry.w);
+      // 0.3.74 : une écorce n'est jamais satinée, quelle que soit la couche.
+      if(recipe>5.5&&recipe<6.5)roughness=max(roughness,.90);
     }
 #endif
     if(m>19.05&&m<19.15){
@@ -1666,7 +1679,7 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       float exposed=clamp(vOutdoor,0.,1.)*uEnvironment.x;
       float wet=clamp(uWeather.x,0.,1.)*exposed*(.24+.76*max(geometricNormal.y,0.));
       base*=1.-wet*(recipe<5.5?.26*(1.-soilSnow*.85):recipe<6.5?.21:.12);
-      roughness=mix(roughness,recipe<5.5?mix(.49,.84,soilSnow):recipe<6.5?.54:.32,wet*.78);
+      roughness=mix(roughness,recipe<5.5?mix(.49,.84,soilSnow):recipe<6.5?.76:.32,wet*.78);
       n=normalize(mix(n,geometricNormal,wet*.30));
     }else if(recipe>7.5){
       // Leather and fireproof woven fabric darken subtly in rain without turning
@@ -1740,6 +1753,12 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       specular+=vec3(1.,.48,.12)*muzzlePower*metalHighlight(n,view,muzzleDirection,roughness,f0);
     }
     if(vOverlay>.5&&uOverlayMode<.5)light+=vec3(.18,.22,.25);
+    if(uBolt.w>0.){
+      // Lumière rasante et froide du côté de l'éclair ; le feuillage mince la laisse traverser.
+      float struck=max(dot(n,uBolt.xyz),0.)+(m>10.5&&m<11.5?.45*max(dot(-n,uBolt.xyz),0.):0.);
+      light+=vec3(.74,.85,1.)*uBolt.w*outdoors*(.06+.80*struck);
+      specular+=vec3(.82,.90,1.)*uBolt.w*outdoors*metalHighlight(n,view,uBolt.xyz,roughness,f0)*1.3;
+    }
     vec3 color=base*light+specular;
     // Analytic environment reflection: the biome's sky/ground hemisphere and
     // a soft indoor ceiling. This is intentionally not a scene-mirror pass.
@@ -1756,6 +1775,7 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       sky=mix(sky,cloudColor,cloud*.66);
       sky+=uSunColor*pow(sun,mix(48.,10.,roughness))*.16;
     }
+    if(uBolt.w>0.)sky+=boltGlow(reflected)*.8;
     vec3 outside=mix(uAmbient*.20,sky,smoothstep(-.16,.18,reflected.y));
     vec3 inside=mix(vec3(.02,.03,.035),vec3(.18,.24,.27),smoothstep(-.45,.75,reflected.y));
     vec3 environmentReflection=mix(inside,outside,outdoors);
@@ -1779,6 +1799,8 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
       // 0.3.67 : un triangle de feuillage vaut des dizaines de feuilles en désordre ; l'éclat plein le blanchissait d'un bloc.
       if(recipe>6.5&&recipe<7.5)glint*=.05;
       if(naturalGround)glint*=.04;
+      // 0.3.74 : sur un fût, l'éclat solaire ajouté dessinait une bande blanche de haut en bas (David, 14/12).
+      if(recipe>5.5&&recipe<6.5)glint*=.03;
       color+=uSunColor*glint*sunlight*mix(1.5,.34,duskSky);
       if(recipe>8.5)color+=base*(uAmbient*.42+uSunColor*sunlight*.16)*pow(1.-nv,3.6)*.22;
       vec3 groundBounce=mix(vec3(.10,.085,.06),uAmbient*.5,.5);
@@ -1791,6 +1813,7 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
     float fog=1.-exp(-distanceToEye*mix(.014+.008*exp(-max(vWorld.y,0.)*.7),uEnvironment.y,outdoors));
     if(vOverlay>.5) fog=0.;
     color=mix(color,fogColor,min(fog,.86));
+    if(uBolt.w>0.&&vOverlay<.5)color+=boltGlow(-view)*min(fog*.8,.60)*outdoors;
     // FERRO 0.3.53 : perspective aérienne. L'air diffuse la couleur du ciel bas et éteint le contraste au loin,
     // davantage dans les vallées que sur les crêtes (hauteur d'échelle 1 200 m), avec un halo chaud vers le soleil :
     // les reliefs lointains se détachent en plans successifs.
@@ -1942,7 +1965,7 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
   uniform vec3 uSunColor;
   uniform vec2 uSkyFov;
   uniform vec2 uSkyMotion;uniform vec4 uWeather;uniform vec2 uCloudOffset;uniform float uSkyNight;
-  out vec4 fragColor;
+${BOLT_GLSL}  out vec4 fragColor;
   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float noise(vec2 p){
     vec2 a=floor(p),b=fract(p);b=b*b*(3.-2.*b);
@@ -1973,6 +1996,11 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
       color+=sunTint*(pow(sun,14.)*.06+pow(sun,90.)*.20+pow(sun,3200.)*1.8)*dusk*clouds;
     }
     color+=vec3(.65,.72,.90)*uWeather.w;
+    if(uBolt.w>0.){
+      // L'éclair allume les nuages de l'intérieur : leurs plis se découpent autour de lui, en clair et en sombre.
+      float billow=smoothstep(.30,.72,cloud(ray.xz/max(.13,ray.y+.18)*3.1+uCloudOffset*1.4));
+      color+=boltGlow(ray)*mix(1.,.28+1.55*billow,clamp(uWeather.y,0.,1.)*smoothstep(-.02,.10,ray.y));
+    }
     // The geographic coastline supplies real silhouettes; keep the open sea horizon clear.
     float night=max(uSkyNight,1.-smoothstep(.025,.16,max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b)));
     if(night>0.&&ray.y>.08){
@@ -3567,13 +3595,13 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
   function bitumeWeather(env,value,time,out){
     const base=env||PDR_INDOOR,w=value??[0,.4,0,0],unit=weatherUnit;
     out=out||{values:new Float32Array(4),skyTop:new Float32Array(3),skyBottom:new Float32Array(3),fog:new Float32Array(3),sunColor:new Float32Array(3),ambient:new Float32Array(3),cloudOffset:new Float32Array(2),gale:new Float32Array(4)};
-    const vector=Array.isArray(w)||ArrayBuffer.isView(w),rain=unit(vector?w[2]:w.pluie),cloud=unit(vector?w[1]:w.nuage),flash=unit(vector?w[3]:w.eclair),wet=unit(vector?w[0]:(w.mouille??rain));
+    const vector=Array.isArray(w)||ArrayBuffer.isView(w),rain=unit(vector?w[2]:w.pluie),cloud=unit(vector?w[1]:w.nuage),flash=unit(vector?w[3]:w.eclair),storm=vector?0:unit(w.orage),wet=unit(vector?w[0]:(w.mouille??rain));
     out.values[0]=wet;out.values[1]=cloud;out.values[2]=rain;out.values[3]=flash;
-    const shadeCloud=vector?0:cloud,shadeRain=vector?0:rain,shadeFlash=vector?0:flash,dim=1-shadeCloud*.42-shadeRain*.20;
+    const shadeCloud=vector?0:cloud,shadeRain=vector?0:rain,shadeFlash=vector?0:flash,dim=(1-shadeCloud*.42-shadeRain*.20)*(1-storm*.34),low=1-storm*.46; // 0.3.74 : ciel d'orage, plus sombre encore à l'horizon.
     for(let i=0;i<3;i++){
-      out.skyTop[i]=base.skyTop[i]*dim+shadeFlash*.20;out.skyBottom[i]=base.skyBottom[i]*(dim*.8+.2)+shadeFlash*.30;
-      out.fog[i]=base.fog[i]*(1+shadeRain*.25)+shadeFlash*.15;
-      out.sunColor[i]=base.sunColor[i]*(1-shadeCloud*.85)*(1-shadeRain*.4);out.ambient[i]=base.ambient[i]*(1-shadeCloud*.25)+shadeFlash*.40;
+      out.skyTop[i]=base.skyTop[i]*dim+shadeFlash*.20;out.skyBottom[i]=base.skyBottom[i]*(dim*.8+.2)*low+shadeFlash*.30;
+      out.fog[i]=base.fog[i]*(1+shadeRain*.25)*low+shadeFlash*.15;
+      out.sunColor[i]=base.sunColor[i]*(1-shadeCloud*.85)*(1-shadeRain*.4);out.ambient[i]=base.ambient[i]*(1-shadeCloud*.25)*(1-storm*.30)+shadeFlash*.40;
     }
     out.fogDensity=base.fogDensity*(1+shadeRain*.9+shadeCloud*.2);
     const vx=Number.isFinite(w.ventX)?w.ventX:0,vz=Number.isFinite(w.ventZ)?w.ventZ:0;
@@ -3584,6 +3612,9 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
     // Grand vent : direction constante de la séance et force de 0 à 1 ; jamais le vecteur instantané, qui ferait sauter les fronts.
     const g=vector?null:w.grandVent,gx=g?Number(g[0])||0:0,gz=g?Number(g[1])||0:0,n=Math.hypot(gx,gz);
     out.gale=out.gale||new Float32Array(4);out.gale[0]=n>0?gx/n:0;out.gale[1]=n>0?gz/n:0;out.gale[2]=n>0?unit(g[2]):0;
+    // Éclair localisé : [x, y, z, éclat], direction vers son entrée dans les nuages.
+    const b=vector?null:w.foudre,bx=b?Number(b[0])||0:0,by=b?Number(b[1])||0:0,bz=b?Number(b[2])||0:0,bn=Math.hypot(bx,by,bz);
+    out.bolt=out.bolt||new Float32Array(4);out.bolt[0]=bn>0?bx/bn:0;out.bolt[1]=bn>0?by/bn:1;out.bolt[2]=bn>0?bz/bn:0;out.bolt[3]=bn>0?Math.max(0,Math.min(4,Number(b[3])||0)):0;
     return out;
   }
   // Ciel L(mu) = horizon + (zenith-horizon)*mu^.55 au-dessus, sol diffus en dessous.
@@ -4193,9 +4224,9 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
         [ssrProgram,program,depthProgram,postProgram,skyProgram,fxProgram]=linked;
       }catch(error){fskyProgram=null;throw error;}
       ssrUniforms={};for(const name of ['uColor','uDepth','uReceiverTiles','uReceiverMask','uProjection','uPixel','uFovea'])ssrUniforms[name]=gl.getUniformLocation(ssrProgram,name);
-      uniforms={};for(const name of ['uViewProjection','uWindTime','uWindStrength','uWindGale','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion','uSeaOrigin','uSeaMotion','uEye','uForward','uLightPosition','uLightColor','uLightRange','uLightDirection','uLightCone','uWeather','uCloudOffset','uPbrAlbedo','uPbrNormal','uPbrRough','uPbrReady','uLightCount','uResolution','uEffects','uShadowMap','uShadowMatrix','uShadowSettings','uTorchPosition','uSunDirection','uSunColor','uAmbient','uSkySH0','uSkySH1','uSkySH2','uFogColor','uSkyTop','uSkyBottom','uEnvironment','uNightHour','uPhoto','uFovea','uOverlayMode','uSeaMode','uSceneProbe','uProbeReady','uProbeOrigin']) uniforms[name]=gl.getUniformLocation(program,name);
+      uniforms={};for(const name of ['uViewProjection','uWindTime','uWindStrength','uWindGale','uGroundCoverEye','uGroundCoverDensity','uGroundCoverRange','uLocalWindCount','uLocalWindPosition','uLocalWindMotion','uSeaOrigin','uSeaMotion','uEye','uForward','uLightPosition','uLightColor','uLightRange','uLightDirection','uLightCone','uWeather','uBolt','uCloudOffset','uPbrAlbedo','uPbrNormal','uPbrRough','uPbrReady','uLightCount','uResolution','uEffects','uShadowMap','uShadowMatrix','uShadowSettings','uTorchPosition','uSunDirection','uSunColor','uAmbient','uSkySH0','uSkySH1','uSkySH2','uFogColor','uSkyTop','uSkyBottom','uEnvironment','uNightHour','uPhoto','uFovea','uOverlayMode','uSeaMode','uSceneProbe','uProbeReady','uProbeOrigin']) uniforms[name]=gl.getUniformLocation(program,name);
       postUniforms={};for(const name of ['uScene','uBloom','uReflection','uReflections','uTexel','uPass'])postUniforms[name]=gl.getUniformLocation(postProgram,name);
-      skyUniforms={};for(const name of ['uSkyRight','uSkyUp','uSkyForward','uSkyTop','uSkyBottom','uSkyFog','uSunDirection','uSunColor','uSkyFov','uSkyMotion','uWeather','uCloudOffset','uSkyNight'])skyUniforms[name]=gl.getUniformLocation(skyProgram,name);
+      skyUniforms={};for(const name of ['uSkyRight','uSkyUp','uSkyForward','uSkyTop','uSkyBottom','uSkyFog','uSunDirection','uSunColor','uSkyFov','uSkyMotion','uWeather','uBolt','uCloudOffset','uSkyNight'])skyUniforms[name]=gl.getUniformLocation(skyProgram,name);
       fxUniforms={};for(const name of ['uViewProjection','uWindTime','uEye','uAmbient','uSkyTop','uSkyBottom','uFogColor','uEnvironment','uTime'])fxUniforms[name]=gl.getUniformLocation(fxProgram,name);
       if(cameraRelativeOverlay){
         uniforms.uDrawOrigin=gl.getUniformLocation(program,'uDrawOrigin');
@@ -5093,7 +5124,7 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
       gl.uniform3fv(skyUniforms.uSkyTop,sky.skyTop);gl.uniform3fv(skyUniforms.uSkyBottom,sky.skyBottom);gl.uniform3fv(skyUniforms.uSkyFog,sky.fog);
       gl.uniform3fv(skyUniforms.uSunDirection,environment.sunDirection);gl.uniform3fv(skyUniforms.uSunColor,sky.sunColor);
       gl.uniform1f(skyUniforms.uSkyNight,environment.night);
-      gl.uniform2f(skyUniforms.uSkyFov,(probeSize?1:canvas.width/canvas.height)/f,1/f);gl.uniform4fv(skyUniforms.uWeather,sky.values);gl.uniform2f(skyUniforms.uSkyMotion,time,sky.wind);gl.uniform2fv(skyUniforms.uCloudOffset,cloudOffset);gl.drawArrays(gl.TRIANGLES,0,3);
+      gl.uniform2f(skyUniforms.uSkyFov,(probeSize?1:canvas.width/canvas.height)/f,1/f);gl.uniform4fv(skyUniforms.uWeather,sky.values);if(sky.bolt[3]>0||skyUniforms.boltActive){gl.uniform4fv(skyUniforms.uBolt,sky.bolt);skyUniforms.boltActive=sky.bolt[3]>0;}gl.uniform2f(skyUniforms.uSkyMotion,time,sky.wind);gl.uniform2fv(skyUniforms.uCloudOffset,cloudOffset);gl.drawArrays(gl.TRIANGLES,0,3);
       stats.drawCalls++;gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
     }
     function reflectionsPass(useMask,fovea){
@@ -5329,7 +5360,7 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
       gl.uniform2f(uniforms.uNightHour,environment?.night||0,environment?.hour??14);
       gl.uniform3fv(uniforms.uSkyTop,weather.skyTop);gl.uniform3fv(uniforms.uSkyBottom,weather.skyBottom);
       for(let k=0;k<pbrTextures.length;k++){gl.activeTexture(gl.TEXTURE5+k);gl.bindTexture(gl.TEXTURE_2D_ARRAY,pbrTextures[k]);}
-      gl.uniform1f(uniforms.uOverlayMode,options?.overlayLighting==='world'?1:0);gl.uniform1f(uniforms.uSeaMode,options?.sea===false?0:1);gl.uniform1f(uniforms.uPhoto,fx.photo||0);if(fx.fovea||foveaPose){if(fx.fovea)gl.uniform4fv(uniforms.uFovea,fx.fovea);else gl.uniform4f(uniforms.uFovea,0,0,0,0);foveaPose=!!fx.fovea;}gl.uniform4fv(uniforms.uWeather,weather.values);gl.uniform3fv(uniforms.uLightDirection,lightDirections);gl.uniform2fv(uniforms.uLightCone,lightCones);gl.uniform3fv(uniforms.uLightPosition,lightPositions);gl.uniform3fv(uniforms.uLightColor,lightColors);gl.uniform1fv(uniforms.uLightRange,lightRanges);gl.uniform1i(uniforms.uLightCount,selected.length);
+      gl.uniform1f(uniforms.uOverlayMode,options?.overlayLighting==='world'?1:0);gl.uniform1f(uniforms.uSeaMode,options?.sea===false?0:1);gl.uniform1f(uniforms.uPhoto,fx.photo||0);if(fx.fovea||foveaPose){if(fx.fovea)gl.uniform4fv(uniforms.uFovea,fx.fovea);else gl.uniform4f(uniforms.uFovea,0,0,0,0);foveaPose=!!fx.fovea;}gl.uniform4fv(uniforms.uWeather,weather.values);if(weather.bolt[3]>0||uniforms.boltActive){gl.uniform4fv(uniforms.uBolt,weather.bolt);uniforms.boltActive=weather.bolt[3]>0;}gl.uniform3fv(uniforms.uLightDirection,lightDirections);gl.uniform2fv(uniforms.uLightCone,lightCones);gl.uniform3fv(uniforms.uLightPosition,lightPositions);gl.uniform3fv(uniforms.uLightColor,lightColors);gl.uniform1fv(uniforms.uLightRange,lightRanges);gl.uniform1i(uniforms.uLightCount,selected.length);
       gl.uniform2f(uniforms.uResolution,canvas.width,canvas.height);gl.uniform4f(uniforms.uEffects,t,fx.flash||0,fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0)));
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,stats.shadows?shadowTarget.texture:whiteTexture);gl.uniform1i(uniforms.uShadowMap,2);
       gl.uniformMatrix4fv(uniforms.uShadowMatrix,false,shadowMatrices);gl.uniform4f(uniforms.uShadowSettings,stats.shadows&&!sunOnly?shadowLights.length:0,shadowTarget?1/(shadowTarget.size*2):1,stats.shadows&&!sunOnly&&fx.torch!==false?1:0,stats.shadows&&environment?(sunOnly?2:1):0);
