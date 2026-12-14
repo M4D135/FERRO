@@ -614,14 +614,23 @@
     if(coatedMetal||vMaterial==17.125){
       float fresnel=.04+.96*grazing;
       float variance=max(dot(ndx,ndx),dot(ndy,ndy));
-      float coatRough=sqrt(.0324+min(.18,.30*variance));
+      // 0.3.68 : vernis poli. La nappe est lisse ; seule la courbure sous un pixel l'élargit encore.
+      float coatRough=sqrt(.0100+min(.18,.30*variance));
       float flakes=1.;
       if(coatedMetal && pixelSpan<.0012){
         float resolved=1.-smoothstep(.00025,.0012,pixelSpan);
         flakes+=.12*(hash(floor(uv*1800.))-.5)*resolved;
       }
-      vec3 coatEnv=mix(mix(uAmbient*.24,uSkyBottom,.18),sky,smoothstep(-.20,.22,reflected.y));
-      coatEnv=mix(inside,coatEnv,outdoors);
+      // 0.3.68 : un vernis renvoie une image, pas une teinte. L'horizon s'y découpe en silhouette sombre et inégale sur la
+      // bande claire du ciel bas, plus vive vers le soleil ; le bord s'adoucit avec la courbure et avec l'éloignement.
+      vec2 around=normalize(reflected.xz+vec2(.0001));
+      float skyline=.07+.20*noise(around*4.3+vec2(11.7,5.1))+.07*noise(around*17.+vec2(3.4,27.2));
+      float soft=.018+coatRough*.12+fwidth(reflected.y);
+      float above=smoothstep(skyline-soft,skyline+soft,reflected.y);
+      float facing=max(dot(reflected,uSunDirection),0.),low=exp(-max(reflected.y,0.)*3.2);
+      vec3 coatSky=mix(uSkyTop,uSkyBottom,low)*(.62+.22*low)+uSunColor*(.30*pow(facing,7.)+.55*pow(facing,90.))*sunlight;
+      vec3 coatGround=mix(uAmbient*.10,uAmbient*.30,smoothstep(.02,-.30,reflected.y));
+      vec3 coatEnv=mix(inside,mix(coatGround,coatSky,above),outdoors);
       vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor;
       color=color*(1.-fresnel)+coatEnv*fresnel+solar*(.54*flakes);
     }

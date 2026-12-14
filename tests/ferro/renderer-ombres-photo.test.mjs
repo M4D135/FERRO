@@ -437,7 +437,13 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
       "      // 0.3.67 : un triangle de feuillage vaut des dizaines de feuilles en désordre ; l'éclat plein le blanchissait d'un bloc.\n      if(recipe>6.5&&recipe<7.5)glint*=.05;\n"];
     for(const ajout of feuillage0367)assert.equal(compiles.filter(code=>code.split(ajout).length===2).length,1,nom+' : le feuillage 0.3.67 ne touche que le monde WebGL2');
     const feuilles0367=code=>feuillage0367.reduce((c,ajout)=>c.replace(ajout,''),code);
-    const sources=compiles.map(code=>sol0353(matieres0361(taa0360(feuilles0367(code))).replace(gardienGrain,'').replace(vent0352,vent0351)));
+    // FERRO 0.3.68 : le vernis automobile renvoie une image nette de l'horizon. Les deux passages de 0.3.42 sont rétablis avant l'empreinte.
+    const vernis0368=[["      // 0.3.68 : vernis poli. La nappe est lisse ; seule la courbure sous un pixel l'élargit encore.\n      float coatRough=sqrt(.0100+min(.18,.30*variance));\n",
+        '      float coatRough=sqrt(.0324+min(.18,.30*variance));\n'],
+      ["      // 0.3.68 : un vernis renvoie une image, pas une teinte. L'horizon s'y découpe en silhouette sombre et inégale sur la\n      // bande claire du ciel bas, plus vive vers le soleil ; le bord s'adoucit avec la courbure et avec l'éloignement.\n      vec2 around=normalize(reflected.xz+vec2(.0001));\n      float skyline=.07+.20*noise(around*4.3+vec2(11.7,5.1))+.07*noise(around*17.+vec2(3.4,27.2));\n      float soft=.018+coatRough*.12+fwidth(reflected.y);\n      float above=smoothstep(skyline-soft,skyline+soft,reflected.y);\n      float facing=max(dot(reflected,uSunDirection),0.),low=exp(-max(reflected.y,0.)*3.2);\n      vec3 coatSky=mix(uSkyTop,uSkyBottom,low)*(.62+.22*low)+uSunColor*(.30*pow(facing,7.)+.55*pow(facing,90.))*sunlight;\n      vec3 coatGround=mix(uAmbient*.10,uAmbient*.30,smoothstep(.02,-.30,reflected.y));\n      vec3 coatEnv=mix(inside,mix(coatGround,coatSky,above),outdoors);\n",
+        '      vec3 coatEnv=mix(mix(uAmbient*.24,uSkyBottom,.18),sky,smoothstep(-.20,.22,reflected.y));\n      coatEnv=mix(inside,coatEnv,outdoors);\n']];
+    const vernis=code=>vernis0368.reduce((c,[neuf,ancien])=>c.replace(neuf,ancien),code);
+    const sources=compiles.map(code=>sol0353(matieres0361(taa0360(vernis(feuilles0367(code)))).replace(gardienGrain,'').replace(vent0352,vent0351)));
     assert(!sources.some(s=>/libEntry|libNormal|libraryEntry|macroOcclusion|\blibrary\b/.test(s)),nom+' : les ajouts 0.3.61 sont retirés des empreintes');
     assert(compiles.some(code=>code.includes('FERRO_GROUND_LIBRARY')),nom+' : le monde porte la bibliothèque de sols 0.3.53');
     assert(!sources.some(s=>/FERRO_GROUND_LIBRARY|naturalGround|groundLibrary|groundFetch|groundScale|uGroundAlbedo|uGroundDetail|uGroundReady|perspective aérienne/.test(s)),nom+' : les ajouts 0.3.53 sont retirés des empreintes');
