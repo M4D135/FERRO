@@ -1,4 +1,4 @@
-/* FERRO 0.3.78 — procedural engine. */
+/* FERRO 0.3.79 — procedural engine. */
 /* FERRO — FMath: sin, cos, atan, atan2 and hypot identical on every platform.
  *
  * A plain-JavaScript port of fdlibm 5.3 as adapted by V8 (src/base/ieee754.cc):
@@ -2640,6 +2640,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
   uniform vec4 uPoint;        // début et fin du net (m), flou du lointain, flou du premier plan (fraction de hauteur)
   uniform vec4 uFilm;         // halo, courbe, grain, graine
   uniform vec3 uTeinteHalo;uniform float uSaturation;
+  uniform vec4 uRegard;       // 0.3.79 : centre (x, y) et demi-axes de la zone que l'œil fixe, en fraction d'écran ; z nul = aucune
   uniform vec2 uPixel;
   out vec4 fragColor;
   float metres(vec2 uv){return uProjection.w/(textureLod(uDepth,uv,0.).r*2.-1.+uProjection.z);}
@@ -2647,9 +2648,11 @@ ${BOLT_GLSL}  out vec4 fragColor;
   vec3 tirage(vec3 x){return pow(x/(x+.76),vec3(.4545));}
   // Cercle de confusion en fraction de hauteur : positif au-delà du net, négatif en deçà.
   float cercle(float z){return z>uPoint.y?uPoint.z*(1.-uPoint.y/z):-uPoint.w*(uPoint.x/max(z,.05)-1.)*step(z,uPoint.x);}
+  // 0.3.79 : le flou du lointain s'efface là où l'œil se pose (effects.optique.regard) ; le premier plan n'est pas concerné.
+  float garde(vec2 uv,float z){if(uRegard.z<=0.||z<=uPoint.y)return 1.;vec2 e=(uv-uRegard.xy)/uRegard.zw;return 1.-exp(-dot(e,e));}
   void main(){
     vec4 source=textureLod(uScene,vUV,0.);
-    float z=metres(vUV),c0=cercle(z),haut=1./uPixel.y;
+    float z=metres(vUV),c0=cercle(z)*garde(vUV,z),haut=1./uPixel.y;
     vec3 image=lumiere(source.rgb);
     // Contact : lissage du motif 4 x 4 sans traverser une arête de profondeur.
     if(uContact.x>0.&&z<uContact.w){
@@ -2674,7 +2677,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       for(int i=0;i<56;i++){
         float k=sqrt((float(i)+.5)/56.),a=tour+float(i)*2.3999632;
         vec2 q=vUV+vec2(cos(a)*uPixel.x/uPixel.y,sin(a))*rayon*k;
-        float zq=metres(q),cq=abs(cercle(zq)),d=rayon*k;
+        float zq=metres(q),cq=abs(cercle(zq))*garde(q,zq),d=rayon*k;
         float w=zq>z*.985?smoothstep(d*.82-.0004,d+.0004,min(cq,max(abs(c0),.0))):smoothstep(d*.82-.0004,d+.0004,cq);
         if(w<=0.)continue;
         vec3 autre=lumiere(textureLod(uScene,q,niveau).rgb);
@@ -5735,7 +5738,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       if(!optiqueProgrammes){
         try{
           const [ao,fin]=linkAll([[POST_VERT,OPTIQUE_AO_FRAG],[POST_VERT,OPTIQUE_FRAG]]),lire=(p,noms)=>Object.fromEntries(noms.map(n=>[n,gl.getUniformLocation(p,n)]));
-          optiqueProgrammes={ao,fin,contexte:gl,uAo:lire(ao,['uDepth','uProjection','uContact','uPixel']),uFin:lire(fin,['uScene','uDepth','uOcclusion','uProjection','uContact','uPoint','uFilm','uTeinteHalo','uSaturation','uPixel'])};
+          optiqueProgrammes={ao,fin,contexte:gl,uAo:lire(ao,['uDepth','uProjection','uContact','uPixel']),uFin:lire(fin,['uScene','uDepth','uOcclusion','uProjection','uContact','uPoint','uFilm','uTeinteHalo','uSaturation','uPixel','uRegard'])};
         }catch(erreur){optiqueProgrammes=false;stats.optiqueErreur=String(erreur&&erreur.message||erreur).slice(0,400);return false;}
       }
       if(post.optique===undefined){
@@ -5767,6 +5770,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       gl.uniform4f(uFin.uPoint,nombre(net[0],0),nombre(net[1],1e6),Math.max(0,Math.min(.03,nombre(demande.lointain,0))),Math.max(0,Math.min(.03,nombre(demande.avant,0))));
       gl.uniform4f(uFin.uFilm,nombre(demande.halo,0),nombre(demande.courbe,0),nombre(demande.grain,0),demande.grainFixe===false?(temps*61)%97:0);
       gl.uniform1f(uFin.uSaturation,nombre(demande.saturation,1));gl.uniform3fv(uFin.uTeinteHalo,demande.teinteHalo||[1,.86,.66]);
+      {const g=demande.regard;if(Array.isArray(g)&&g[2]>0&&g[3]>0)gl.uniform4f(uFin.uRegard,nombre(g[0],.5),nombre(g[1],.5),g[2],g[3]);else gl.uniform4f(uFin.uRegard,0,0,0,0);}
       gl.drawArrays(gl.TRIANGLES,0,3);stats.drawCalls++;stats.optique=true;
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null);
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,stats.shadows?shadowTarget.texture:whiteTexture);
@@ -6566,7 +6570,7 @@ const FULLSCREEN=`struct V { @builtin(position) p:vec4f, @location(0) uv:vec2f }
 const COPY=FULLSCREEN+`@group(0) @binding(0) var t:texture_2d<f32>;@group(0) @binding(1) var s:sampler;@fragment fn fs(v:V)->@location(0) vec4f{return textureSample(t,s,v.uv);}`;
 // FERRO 0.3.76 : finition optique (effects.optique), jumelle de OPTIQUE_* en WebGL 2. Elle travaille sur la radiance linéaire HDR,
 // entre la scène et l'habitacle : ombre de contact à deux portées, mise au point en disque, contraste de pellicule et grain.
-const OPTIQUE_WGSL=`struct Reglages {projection:vec4f,contact:vec4f,net:vec4f,film:vec4f,pixel:vec4f};
+const OPTIQUE_WGSL=`struct Reglages {projection:vec4f,contact:vec4f,net:vec4f,film:vec4f,pixel:vec4f,regard:vec4f};
 @group(0) @binding(0) var<uniform> r:Reglages;
 @group(0) @binding(1) var profondeur:texture_depth_2d;
 @group(0) @binding(2) var image:texture_2d<f32>;
@@ -6610,9 +6614,14 @@ fn cercle(z:f32)->f32 {
   if(z<r.net.x){return -r.net.w*(r.net.x/max(z,.05)-1.);}
   return 0.;
 }
+// 0.3.79 : le flou du lointain s'efface là où l'œil se pose (effects.optique.regard) ; le premier plan n'est pas concerné.
+fn garde(uv:vec2f,z:f32)->f32 {
+  if(r.regard.z<=0.||z<=r.net.y){return 1.;}
+  let e=(uv-r.regard.xy)/r.regard.zw;return 1.-exp(-dot(e,e));
+}
 @fragment fn finir(s:S)->@location(0) vec4f {
   let source=textureSampleLevel(image,lisse,s.uv,0.);
-  let z=metres(s.uv);let c0=cercle(z);let haut=1./r.pixel.y;var x=source.rgb;
+  let z=metres(s.uv);let c0=cercle(z)*garde(s.uv,z);let haut=1./r.pixel.y;var x=source.rgb;
   if(r.contact.x>0.&&z<r.contact.w){
     var somme=vec2f(0.);var poids=0.;
     for(var j=-1;j<=2;j++){for(var i=-1;i<=2;i++){
@@ -6631,7 +6640,7 @@ fn cercle(z:f32)->f32 {
     let tour=6.2831853*bruit(s.position.xy);var cumul=x;var total=1.;
     for(var i=0;i<72;i++){
       let k=sqrt((f32(i)+.5)/72.);let a=tour+f32(i)*2.3999632;let q=s.uv+vec2f(cos(a),sin(a))*forme*rayon*k;
-      let zq=metres(q);let cq=abs(cercle(zq));let d=rayon*k;
+      let zq=metres(q);let cq=abs(cercle(zq))*garde(q,zq);let d=rayon*k;
       let portee=select(cq,min(cq,abs(c0)),zq>z*.985);
       var w=smoothstep(d*.82-.0004,d+.0004,portee);
       if(w<=0.){continue;}
@@ -6931,8 +6940,8 @@ async function create(canvas,options={}){
    const module=device.createShaderModule({label:'FERRO finition optique',code:OPTIQUE_WGSL}),F=GPUShaderStage.FRAGMENT;
    const layout=device.createBindGroupLayout({label:'FERRO finition optique',entries:[{binding:0,visibility:F,buffer:{type:'uniform'}},{binding:1,visibility:F,texture:{sampleType:'depth'}},{binding:2,visibility:F,texture:{sampleType:'float'}},{binding:3,visibility:F,sampler:{type:'filtering'}},{binding:4,visibility:F,texture:{sampleType:'float'}}]});
    const faire=(entree,cible)=>device.createRenderPipeline({label:'FERRO optique '+entree,layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),vertex:{module,entryPoint:'vs'},fragment:{module,entryPoint:entree,targets:[{format:cible}]},primitive:{topology:'triangle-list'}});
-   const tampon=device.createBuffer({label:'FERRO optique',size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});buffers.add(tampon);
-   optiqueOutils={layout,contact:faire('contact','rgba8unorm'),finir:faire('finir',format),tampon,valeurs:new Float32Array(20)};created(3);
+   const tampon=device.createBuffer({label:'FERRO optique',size:96,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});buffers.add(tampon);
+   optiqueOutils={layout,contact:faire('contact','rgba8unorm'),finir:faire('finir',format),tampon,valeurs:new Float32Array(24)};created(3);
   }
   return optiqueOutils;
  }
@@ -8012,7 +8021,8 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
   if(optique){
    const o=optiquePrete(),num=(v,d)=>Number.isFinite(v)?v:d,c=optique.contact||{},net=optique.net||[],v=o.valeurs,borne=(x,a,b)=>Math.max(a,Math.min(b,x));
    v.set([1/projection[0],1/projection[5],projection[10],projection[14],borne(num(c.force,.85),0,1),num(c.court,.07),num(c.ample,.42),num(c.limite,45),
-    num(net[0],0),num(net[1],1e6),borne(num(optique.lointain,0),0,.03),borne(num(optique.avant,0),0,.03),num(optique.saturation,1),num(optique.courbe,0),num(optique.grain,0),optique.grainFixe===false?(t*61)%97:0,1/canvas.width,1/canvas.height,0,0]);
+    num(net[0],0),num(net[1],1e6),borne(num(optique.lointain,0),0,.03),borne(num(optique.avant,0),0,.03),num(optique.saturation,1),num(optique.courbe,0),num(optique.grain,0),optique.grainFixe===false?(t*61)%97:0,1/canvas.width,1/canvas.height,0,0,
+    ...(Array.isArray(optique.regard)&&optique.regard[2]>0&&optique.regard[3]>0?[num(optique.regard[0],.5),num(optique.regard[1],.5),optique.regard[2],optique.regard[3]]:[0,0,0,0])]);
    device.queue.writeBuffer(o.tampon,0,v);
    const profondeur=targets.msaa?targets.resolvedDepth:targets.depth,cible=sceneBeforeOverlay;
    const lier=(image,ombre)=>device.createBindGroup({layout:o.layout,entries:[{binding:0,resource:{buffer:o.tampon}},{binding:1,resource:profondeur.view},{binding:2,resource:image.view},{binding:3,resource:sampler()},{binding:4,resource:ombre.view}]});
@@ -67059,7 +67069,7 @@ G.FCrowd=Object.freeze({createProfile});
 (function(G){'use strict';
  const names={passages:'FPassages',tacticalNetwork:'FBrain',loop:'FLoop',scheduler:'FSchedule',jobs:'FJobs',demo:'FDemo',surface:'FSurface',gpuProfile:'FGPUProfile',skies:'FSky',reflections:'FSceneReflections',render:'FRender',backends:'FRenderBackends',physics:'FPhysics',physx:'FPhysX',physicsGeometry:'FPhysicsGeometry',geometry:'FGeometry',vehicleDynamics:'FVehicleDynamics',navigation:'FNavigation',crowd:'FCrowd',crowdWebGPU:'FCrowdWebGPU',materials:'FMaterials',destruction:'FDestruction',input:'FInput',audio:'FAudio',motion:'FMotion',effects:'FEffects',recipes:'FRecipes',math:'FMath',music:'FMusic',musicTransitions:'FImuse'};
  function requireModule(name){const module=G[names[name]];if(!module)throw new Error('FERRO : module '+name+' non chargé.');return module;}
- const api={version:'0.3.78',apiVersion:1,
+ const api={version:'0.3.79',apiVersion:1,
   capabilities(){return Object.fromEntries(Object.entries(names).map(([name,key])=>[name,!!G[key]]));},
   require:requireModule,
   // 0.3.40 : la banque de FMaterials n'est plus dessinée d'avance ; WebGPU la cuit, FRenderBackends la charge pour WebGL2.

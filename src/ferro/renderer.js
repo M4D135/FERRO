@@ -2204,6 +2204,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
   uniform vec4 uPoint;        // début et fin du net (m), flou du lointain, flou du premier plan (fraction de hauteur)
   uniform vec4 uFilm;         // halo, courbe, grain, graine
   uniform vec3 uTeinteHalo;uniform float uSaturation;
+  uniform vec4 uRegard;       // 0.3.79 : centre (x, y) et demi-axes de la zone que l'œil fixe, en fraction d'écran ; z nul = aucune
   uniform vec2 uPixel;
   out vec4 fragColor;
   float metres(vec2 uv){return uProjection.w/(textureLod(uDepth,uv,0.).r*2.-1.+uProjection.z);}
@@ -2211,9 +2212,11 @@ ${BOLT_GLSL}  out vec4 fragColor;
   vec3 tirage(vec3 x){return pow(x/(x+.76),vec3(.4545));}
   // Cercle de confusion en fraction de hauteur : positif au-delà du net, négatif en deçà.
   float cercle(float z){return z>uPoint.y?uPoint.z*(1.-uPoint.y/z):-uPoint.w*(uPoint.x/max(z,.05)-1.)*step(z,uPoint.x);}
+  // 0.3.79 : le flou du lointain s'efface là où l'œil se pose (effects.optique.regard) ; le premier plan n'est pas concerné.
+  float garde(vec2 uv,float z){if(uRegard.z<=0.||z<=uPoint.y)return 1.;vec2 e=(uv-uRegard.xy)/uRegard.zw;return 1.-exp(-dot(e,e));}
   void main(){
     vec4 source=textureLod(uScene,vUV,0.);
-    float z=metres(vUV),c0=cercle(z),haut=1./uPixel.y;
+    float z=metres(vUV),c0=cercle(z)*garde(vUV,z),haut=1./uPixel.y;
     vec3 image=lumiere(source.rgb);
     // Contact : lissage du motif 4 x 4 sans traverser une arête de profondeur.
     if(uContact.x>0.&&z<uContact.w){
@@ -2238,7 +2241,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       for(int i=0;i<56;i++){
         float k=sqrt((float(i)+.5)/56.),a=tour+float(i)*2.3999632;
         vec2 q=vUV+vec2(cos(a)*uPixel.x/uPixel.y,sin(a))*rayon*k;
-        float zq=metres(q),cq=abs(cercle(zq)),d=rayon*k;
+        float zq=metres(q),cq=abs(cercle(zq))*garde(q,zq),d=rayon*k;
         float w=zq>z*.985?smoothstep(d*.82-.0004,d+.0004,min(cq,max(abs(c0),.0))):smoothstep(d*.82-.0004,d+.0004,cq);
         if(w<=0.)continue;
         vec3 autre=lumiere(textureLod(uScene,q,niveau).rgb);
@@ -5299,7 +5302,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       if(!optiqueProgrammes){
         try{
           const [ao,fin]=linkAll([[POST_VERT,OPTIQUE_AO_FRAG],[POST_VERT,OPTIQUE_FRAG]]),lire=(p,noms)=>Object.fromEntries(noms.map(n=>[n,gl.getUniformLocation(p,n)]));
-          optiqueProgrammes={ao,fin,contexte:gl,uAo:lire(ao,['uDepth','uProjection','uContact','uPixel']),uFin:lire(fin,['uScene','uDepth','uOcclusion','uProjection','uContact','uPoint','uFilm','uTeinteHalo','uSaturation','uPixel'])};
+          optiqueProgrammes={ao,fin,contexte:gl,uAo:lire(ao,['uDepth','uProjection','uContact','uPixel']),uFin:lire(fin,['uScene','uDepth','uOcclusion','uProjection','uContact','uPoint','uFilm','uTeinteHalo','uSaturation','uPixel','uRegard'])};
         }catch(erreur){optiqueProgrammes=false;stats.optiqueErreur=String(erreur&&erreur.message||erreur).slice(0,400);return false;}
       }
       if(post.optique===undefined){
@@ -5331,6 +5334,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       gl.uniform4f(uFin.uPoint,nombre(net[0],0),nombre(net[1],1e6),Math.max(0,Math.min(.03,nombre(demande.lointain,0))),Math.max(0,Math.min(.03,nombre(demande.avant,0))));
       gl.uniform4f(uFin.uFilm,nombre(demande.halo,0),nombre(demande.courbe,0),nombre(demande.grain,0),demande.grainFixe===false?(temps*61)%97:0);
       gl.uniform1f(uFin.uSaturation,nombre(demande.saturation,1));gl.uniform3fv(uFin.uTeinteHalo,demande.teinteHalo||[1,.86,.66]);
+      {const g=demande.regard;if(Array.isArray(g)&&g[2]>0&&g[3]>0)gl.uniform4f(uFin.uRegard,nombre(g[0],.5),nombre(g[1],.5),g[2],g[3]);else gl.uniform4f(uFin.uRegard,0,0,0,0);}
       gl.drawArrays(gl.TRIANGLES,0,3);stats.drawCalls++;stats.optique=true;
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null);
       gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,stats.shadows?shadowTarget.texture:whiteTexture);
