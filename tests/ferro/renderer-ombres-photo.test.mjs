@@ -445,6 +445,13 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
     const vernis=code=>vernis0368.reduce((c,[neuf,ancien])=>c.replace(neuf,ancien),code);
     // FERRO 0.3.69 : horizon reflété par le mouillé, couchant du ciel et rayons dans l'air. Chaque passage est rétabli avant l'empreinte.
     const couchant0369=[
+      // FERRO 0.3.75 : gomme mouillée sombre de face, grain de la route en deux tailles.
+      ["    if(recipe>4.5&&recipe<7.5)color*=1.-(wetRubber?.34:.42)*rainSkin;\n    // 0.3.75 : de face, le film assombrit la gomme au lieu de la voiler ; il ne s'éclaire plus qu'en lisière.\n",
+        "    if(recipe>4.5&&recipe<7.5)color*=1.-(wetRubber?.08:.42)*rainSkin;\n"],
+      ["      color=mix(color,softSky*.85,rainSkin*(.012+.34*pow(1.-nv,4.))*(.5+.5*noise(skin.xy*37.+skin.z*23.)));\n",
+        "      color=mix(color,softSky*.85,rainSkin*(.11+.50*pow(1.-nv,3.))*(.5+.5*noise(skin.xy*37.+skin.z*23.)));\n"],
+      ["      float stone=mix(1.,1.15*smoothstep(.34,.86,noise(vWorld.xz*vec2(71.,67.)))+1.5*smoothstep(.46,.84,noise(vWorld.xz*vec2(233.,219.))),clamp(1.5-max(fwidth(vWorld.x),fwidth(vWorld.z))*45.,0.,1.));\n",
+        "      float stone=mix(1.,2.1*smoothstep(.40,.80,noise(vWorld.xz*vec2(71.,67.))),clamp(1.5-max(fwidth(vWorld.x),fwidth(vWorld.z))*45.,0.,1.));\n"],
       // FERRO 0.3.74 : éclair localisé.
       ["  uniform vec4 uBolt;\n  vec3 boltGlow(vec3 ray){\n    vec3 q=ray-uBolt.xyz;if(q.y<0.)q.y*=.35;\n    float r=dot(q,q);\n    return uBolt.w*(vec3(1.,1.,1.05)*(.95/(1.+r*210.))+vec3(.55,.70,1.)*(.42/(1.+r*20.)+.13/(1.+r*2.6)));\n  }\n",
         ""],

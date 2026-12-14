@@ -716,7 +716,8 @@
   const WET_HORIZON_GLSL = `    float rainSkin=uPhoto>.5&&vOverlay<.5?clamp(uWeather.x,0.,1.)*outdoors:0.;
     bool wetRubber=rainSkin>.02&&vObject>.5&&vMaterial>6.9&&vMaterial<7.3;
     vec3 softSky=mix(vec3(dot(uSkyBottom,vec3(.30,.55,.15))),uSkyBottom,.45);
-    if(recipe>4.5&&recipe<7.5)color*=1.-(wetRubber?.08:.42)*rainSkin;
+    if(recipe>4.5&&recipe<7.5)color*=1.-(wetRubber?.34:.42)*rainSkin;
+    // 0.3.75 : de face, le film assombrit la gomme au lieu de la voiler ; il ne s'éclaire plus qu'en lisière.
     // 0.3.72 : gomme mouillée. Un film qui prend le ciel aux angles rasants, et des perles de quatre à six millimètres tirées
     // dans le volume de la pièce ; trop petites pour le pixel, elles se fondent dans le film.
     if(wetRubber){
@@ -725,7 +726,7 @@
       vec3 heart=(vec3(fract(draw*57.31),fract(draw*91.7),fract(draw*133.1))-.5)*.4;
       float drop=draw<.72?1.-smoothstep(size*.55,size,length(inCell-heart)):0.,fine=clamp(1.6-length(fwidth(cell))*.8,0.,1.);
       float toSun=max(dot(n,normalize(uSunDirection)),0.),lively=pow(fract(draw*211.7),5.);
-      color=mix(color,softSky*.85,rainSkin*(.11+.50*pow(1.-nv,3.))*(.5+.5*noise(skin.xy*37.+skin.z*23.)));
+      color=mix(color,softSky*.85,rainSkin*(.012+.34*pow(1.-nv,4.))*(.5+.5*noise(skin.xy*37.+skin.z*23.)));
       color=mix(color,softSky*(.30+.75*fract(draw*71.9))+uSunColor*(.05+.30*toSun)*lively,drop*fine*rainSkin*(.28+.60*lively));
     }
     if(rainSkin>.02&&(trackAsphalt||!naturalGround&&recipe<3.5||recipe>3.5&&recipe<4.5)&&vMaterial!=16.125&&vMaterial!=17.125&&vMaterial!=18.125){
@@ -738,7 +739,7 @@
       float gap=noise(bearing*26.+vec2(7.3,19.1)+height*1.2)*.56+noise(bearing*92.+vec2(2.9,41.7)+height*1.9)*.44;
       gap=smoothstep(.55,.67,gap+.13*pow(facing,8.));
       float open=mix(smoothstep(.05,.22,height),gap*exp(-height*1.9),canopy);
-      float stone=mix(1.,2.1*smoothstep(.40,.80,noise(vWorld.xz*vec2(71.,67.))),clamp(1.5-max(fwidth(vWorld.x),fwidth(vWorld.z))*45.,0.,1.));
+      float stone=mix(1.,1.15*smoothstep(.34,.86,noise(vWorld.xz*vec2(71.,67.)))+1.5*smoothstep(.46,.84,noise(vWorld.xz*vec2(233.,219.))),clamp(1.5-max(fwidth(vWorld.x),fwidth(vWorld.z))*45.,0.,1.));
       float pool=.30+1.25*smoothstep(.34,.70,noise(vWorld.xz*vec2(2.9,3.3)+vec2(4.7,8.1)));
       vec3 gold=softSky*(.55+.80*gap)+uSunColor*vec3(1.,.84,.58)*(.016*pow(facing,5.)+.30*pow(facing,22.)+.75*pow(facing,90.))*gap*stone*pool;
       vec3 horizon=mix(softSky*.40,mix(sky*.62,gold,max(canopy,exp(-height*6.))),open);
