@@ -331,7 +331,8 @@
   uniform float uFrameNoise;
   void opaqueOpacityDiscard(){
     // External instanced geometry may share a complementary screen fade with its host.
-    float blend=vOpacity>1.?vOpacity-2.:uLotBlend;
+    // 0.3.71 : au-delà de 3,5, la silhouette complémentaire (un élément observé change de niveau).
+    float blend=vOpacity>3.5?4.-vOpacity:vOpacity>1.?vOpacity-2.:uLotBlend;
     if(blend!=0.){
       // Both silhouettes sample the same pixel, independent of geometry, eye, or time.
       float cell=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+uFrameNoise);

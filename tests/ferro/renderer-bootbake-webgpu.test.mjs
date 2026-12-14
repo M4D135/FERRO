@@ -49,7 +49,7 @@ async function fixture({compute=true,creation={},features=['timestamp-query'],ti
     queue:{submit(){queue.submits++;},onSubmittedWorkDone:()=>Promise.resolve(),writeTexture(){log.writes++;},copyExternalImageToTexture(){log.uploads++;},
       writeBuffer(buffer,offset,input){const data=ArrayBuffer.isView(input)?new Uint8Array(input.buffer,input.byteOffset,input.byteLength):new Uint8Array(input);new Uint8Array(buffer.data).set(data,offset);}}
   };
-  if(compute)device.createComputePipelineAsync=async d=>{const p={...handle(d),getBindGroupLayout:i=>({pipeline:d.label,index:i})};pipelines.push(p);return p;};
+  if(compute)device.createComputePipelineAsync=async d=>{const p={...handle(d),getBindGroupLayout:i=>({pipeline:d.label,index:i})};if(!/^FERRO (observation|regard)/.test(d.label))pipelines.push(p);return p;};   // l'observation a son propre test
   const adapter={features:new Set(features),requestDevice:async()=>device};
   const canvas={width:640,height:360,clientWidth:640,clientHeight:360,getContext:()=>({configure:noop,unconfigure:noop,getCurrentTexture:()=>texture({label:'canvas'})})};
   const context=vm.createContext({devicePixelRatio:1,setTimeout,clearTimeout,document:fakeDocument(log),

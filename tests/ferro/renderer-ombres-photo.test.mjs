@@ -405,6 +405,7 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
     // Isoler exactement ses trois ajouts pour continuer de contrôler tous les autres octets.
     const sol0353=code=>code
       .replace('  uniform float uLotBlend;\n','')
+      .replace("    // 0.3.71 : au-delà de 3,5, la silhouette complémentaire (un élément observé change de niveau).\n    float blend=vOpacity>3.5?4.-vOpacity:","    float blend=")
       .replace("    // External instanced geometry may share a complementary screen fade with its host.\n    float blend=vOpacity>1.?vOpacity-2.:uLotBlend;\n    if(blend!=0.){\n      // Both silhouettes sample the same pixel, independent of geometry, eye, or time.\n      float cell=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));\n      if(blend>0.?cell>=blend:cell< -blend)discard;\n    }\n",'')
       .replace('abs(iColor.w)>=4.?abs(iColor.w)-2.:','')
       .replace(/#ifdef FERRO_GROUND_LIBRARY\n[\s\S]*?\n#endif\n/g,'')
