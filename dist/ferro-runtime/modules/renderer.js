@@ -67,7 +67,7 @@
     greyDeckWood:26.125,woodPlanks:10.125,flakingPaintWood:10.25,brushedAluminium:.375,rustySteel:23.625,chippedPaintSheet:24.125,
     formedConcrete:22.375,limestoneSlabs:22.125,granitePavers:21.25,redBrick:21.875,
     carbonWeave:7.125,alcantara:29.25,harnessWebbing:29.375,nomexSuit:29.125,brushedStainless:1.125,polishedStainless:1.25,varnishedCarbon:16.375,
-    tyreRubber:7.25,grainedPlastic:7.375,galvanizedSteel:.25});
+    tyreRubber:7.25,grainedPlastic:7.375,galvanizedSteel:.25,paintedBackdrop:18.875});
   function materialFamily(value){
     const recipe=Math.floor(value+.5);
     return recipe===21?14:recipe===22?3:recipe===23?9:recipe===24?16:recipe===25?8:recipe===26?10:recipe===27?11:recipe===28?7:recipe===29?18:value;
@@ -695,9 +695,9 @@
       float leaves=noise(around*vec2(19.,19.)+lift*vec2(5.,7.)+vec2(17.1,3.9));
       leaves=mix(leaves,.5,clamp(length(fwidth(around))*14.,0.,1.));
       float skyline=mix(.07+.20*noise(around*4.3+vec2(11.7,5.1))+.07*noise(around*17.+vec2(3.4,27.2)),
-        .46+.34*noise(around*2.3+vec2(11.7,5.1))+.15*noise(around*9.+vec2(3.4,27.2))+.05*(leaves-.5),trees);
+        .64+.26*noise(around*2.3+vec2(11.7,5.1))+.13*noise(around*9.+vec2(3.4,27.2))+.05*(leaves-.5),trees);
       float above=smoothstep(skyline-edge,skyline+edge,lift);
-      float gaps=trees*smoothstep(.56,.76,noise(around*31.+vec2(7.1,2.3))*.7+noise(around*11.+vec2(1.4,8.8))*.3)*smoothstep(0.,.05,lift)*(.16+.70*pow(toward,3.));
+      float gaps=trees*smoothstep(.56,.76,noise(around*46.+vec2(7.1,2.3)+lift*vec2(3.1,-2.3))*.7+noise(around*11.+vec2(1.4,8.8))*.3)*smoothstep(.04,.22,lift)*(.16+.34*pow(toward,3.));
       vec3 coatSky=mix(uSkyBottom,uSkyTop,smoothstep(.02,.75,lift))*mix(1.5,1.35,trees)*mix(1.,.40+.75*leaves,trees*(1.-smoothstep(.45,.95,lift)))+uSunColor*(mix(.07,.025,trees)*pow(facing,7.)+mix(.30,.9,trees)*pow(facing,160.))*sunlight;
       if(uBolt.w>0.)coatSky+=boltGlow(reflected);
       vec3 wood=mix(uAmbient*.10,uAmbient*vec3(.26,.21,.13)*(.35+.9*leaves)+uSkyBottom*gaps*1.35,trees);
@@ -708,8 +708,9 @@
       // 0.3.77 : sous la voûte, les reflets vifs se tassent avant de brûler la peinture ; la forme reste lisible.
       coatEnv/=1.+trees*.85*dot(coatEnv,vec3(.30,.55,.15));
       coatEnv=mix(inside,coatEnv,outdoors);
-      vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor*mix(.54,mix(.025,.012,trees),duskSky);
-      solar/=1.+trees*2.6*dot(solar,vec3(.30,.55,.15));
+      // 0.3.78 : sous la voûte, le soleil ne laisse qu'un filet net sur la courbure ; plus large, il voilait tout le capot.
+      vec3 solar=metalHighlight(n,view,uSunDirection,mix(coatRough,max(.045,coatRough*.42),trees),vec3(.04))*sunlight*uSunColor*mix(.54,mix(.025,.012,trees),duskSky);
+      solar/=1.+trees*1.5*dot(solar,vec3(.30,.55,.15));
       color=color*(1.-fresnel)+coatEnv*fresnel+solar*flakes;
     }
 `;
@@ -1806,6 +1807,9 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
     // 0.3.72 : entre deux rangs d'arbres, le bas du ciel est caché par les feuillages ; ce que renvoient route, gomme et métal
     // perd sa teinte bleue et un tiers de son éclat.
     environmentReflection=mix(environmentReflection,vec3(dot(environmentReflection,vec3(.30,.55,.15)))*vec3(.82,.78,.68),.8*treeCover);
+    // 0.3.78 : une laque vive n'est pas un métal. Sous la voûte, son reflet vient du vernis seul ; l'environnement large du métal
+    // y posait un voile rose sur tout le capot.
+    if(objectPhoto)environmentReflection*=1.-.88*treeCover*smoothstep(.55,.85,1.-min(min(base.r,base.g),base.b)/max(max(max(base.r,base.g),base.b),.001));
     float nv=max(dot(n,view),0.),grazing=pow(1.-nv,5.);
     vec3 environmentFresnel=f0+(max(vec3(1.-roughness),f0)-f0)*grazing;
     color+=environmentReflection*environmentFresnel*(.18+1.3*(1.-roughness)*(1.-roughness))*(.5+metalness*2.5)*(naturalGround?.45:1.);
@@ -1859,6 +1863,12 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
     if(duskSky>0.&&vOverlay<.5){
       float tone=clamp(dot(color,vec3(.30,.55,.15)),.001,1.);
       color*=1.+(tone-.20)*(1.-tone)*1.35*duskSky;
+    }
+    // 0.3.78 : fond peint (paintedBackdrop). La teinte du sommet est la radiance elle-même : ni soleil, ni ombre, ni brume, ni
+    // contraste du couchant. Réservé aux nappes teintées au sommet ; le décor lointain d'une scène fixe s'y peint comme une toile.
+    if(smoothTerrainTint&&vMaterial==18.875){
+      vec3 painted=max(tintRGB,vec3(0.));
+      color=pow(painted/(painted+vec3(.76)),vec3(.4545));
     }
     // PDR (voile) : hors de la vue du joueur, le dehors s'assombrit et perd ses couleurs ; à force 0, rien ne change.
     if(uVoileForce>0.&&outdoors>.5){
@@ -5007,7 +5017,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       let ratio=typeof quality==='number'?quality:quality==='low'?.8:quality==='high'?Math.min(pixelRatio,2):Math.min(pixelRatio,1.5);
       const cssWidth=canvas.clientWidth||window.innerWidth||800,cssHeight=canvas.clientHeight||window.innerHeight||600;
       ratio=Math.max(.5,ratioMinimum,Math.min(2,ratio));
-      if(quality==='auto')ratio=Math.min(ratio,Math.sqrt(1800000/(cssWidth*cssHeight)))*autoScale;
+      if(quality==='auto')ratio=Math.max(ratioMinimum,Math.min(ratio,Math.sqrt(1800000/(cssWidth*cssHeight)))*autoScale);
       if(runtimeMaxPixels>0)ratio=Math.min(ratio,Math.sqrt(runtimeMaxPixels/(cssWidth*cssHeight)));
       const width=Math.max(1,Math.round(cssWidth*ratio)),height=Math.max(1,Math.round(cssHeight*ratio));
       if(canvas.width!==width||canvas.height!==height) {canvas.width=width;canvas.height=height;}
@@ -5247,7 +5257,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
     function overlayProjectionFor(camera,near,far,drawOrigin){
       const overlayNear=Math.min(near,Math.max(.005,Number(camera.overlayNear)||near));
       if(overlayNear===near&&!drawOrigin)return vp;
-      overlayProjection.set(projection);
+      overlayProjection.set(projection);overlayProjection[8]=overlayProjection[9]=0;
       overlayProjection[10]=(far+overlayNear)/(overlayNear-far);overlayProjection[14]=2*far*overlayNear/(overlayNear-far);
       if(drawOrigin){relativeView.set(view);relativeView[12]=relativeView[13]=relativeView[14]=0;}
       return multiply(overlayProjection,drawOrigin?relativeView:view,overlayVP);
@@ -5434,12 +5444,15 @@ ${BOLT_GLSL}  out vec4 fragColor;
       sunIndexBudget.rows=512;sunIndexBudget.vertices=4096;stats.sunLotInstancesCulled=0;
       lotView.prepare(lots,eye,1/f,canvas.height,vegetationState);libererLotsInactifs();stats.lotDistanceTests=lotView.distanceTests;stats.lotInstanceTests=0;
       projection.fill(0);projection[0]=f/(canvas.width/canvas.height);projection[5]=f;projection[10]=(far+near)/(near-far);projection[11]=-1;projection[14]=2*far*near/(near-far);
+      // 0.3.78 : camera.decentrement = [x, y], en demi-largeurs et demi-hauteurs d'image : l'objectif glisse sans tourner, la
+      // perspective des volumes ne change pas. Le décor seul suit ; l'interface et l'habitacle gardent leur projection.
+      const lensX=+camera.decentrement?.[0]||0,lensY=+camera.decentrement?.[1]||0;projection[8]=-lensX;projection[9]=-lensY;
       multiply(projection,view,vp);
       if(camera.chunked&&!chunks.size)rebuildChunks();
       const ranges=detailRanges(quality);ranges[0]=extendedDistance(ranges[0],environment,eye);stats.viewDistance=ranges[0];
       // PDR : vue de haut, tout le décor part au GPU en un seul lot stable : ni tri ni nouvel envoi quand la caméra bouge,
       // le découpage au champ se fait au clip. Sans camera.allStatic, le tri par portée de FERRO reste inchangé.
-      const horizontal=canvas.width/canvas.height/f,vertical=1/f,empty=!worldIndex.entries.length;
+      const horizontal=canvas.width/canvas.height/f*(1+Math.abs(lensX)),vertical=1/f*(1+Math.abs(lensY)),empty=!worldIndex.entries.length;
       setFrustumRadii(colourRadii,horizontal,vertical);
       if(!warm){cacheStats.viewFrames++;trackMotion(eye,axes.forward,t);stats.cache=cacheStats;}
       const margin=margins(Math.atan(Math.hypot(horizontal,vertical)),warm?warmMargin:guardMargin);
@@ -5535,7 +5548,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
         // Only the cockpit silhouette has written depth so far. Keep the sky in front of the clear value
         // and behind that mask while preserving the normal draw order at the distant clip plane.
         if(maskWorld){gl.depthRange(1,1);gl.depthMask(false);}
-        skyPass(axes,f,t,weather,fx.cloudOffset||weather.cloudOffset,0,maskWorld);
+        skyPass(lensX||lensY?{...axes,forward:axes.forward.map((v,k)=>v-axes.right[k]*lensX*canvas.width/canvas.height/f-axes.up[k]*lensY/f)}:axes,f,t,weather,fx.cloudOffset||weather.cloudOffset,0,maskWorld);
         if(maskWorld){gl.depthMask(true);gl.depthRange(0,1);}
       }
       gl.useProgram(program);gl.bindVertexArray(vao);

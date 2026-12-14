@@ -156,6 +156,11 @@ async function bootBake(device,{pbr=false,timestamps=false,label='FERRO'}={}){
  }catch(error){for(const t of made)t.destroy();release();throw error;}
 }
 const RESOLVE_DEPTH=`@group(0) @binding(0) var t:texture_depth_multisampled_2d;@vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{let p=vec2f(f32((i<<1u)&2u),f32(i&2u));return vec4f(p*2.-1.,0.,1.);}@fragment fn fs(@builtin(position) p:vec4f)->@builtin(frag_depth) f32{let q=vec2i(p.xy);return min(min(textureLoad(t,q,0),textureLoad(t,q,1)),min(textureLoad(t,q,2),textureLoad(t,q,3)));}`;
+// 0.3.78 — Résolution photographique. La moyenne matérielle des quatre échantillons se fait avant la courbe du film : un
+// seul échantillon brûlé suffit à blanchir le pixel et l'arête ressort en escalier. Ici chaque échantillon pèse l'inverse
+// de son éclat, si bien que l'arête se fond comme sur une pellicule. Réservé à la finition optique ; WebGL 2 ne sait pas
+// lire ses échantillons un par un et garde la moyenne matérielle.
+const RESOLVE_PHOTO=`@group(0) @binding(0) var t:texture_multisampled_2d<f32>;@vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{let p=vec2f(f32((i<<1u)&2u),f32(i&2u));return vec4f(p*2.-1.,0.,1.);}@fragment fn fs(@builtin(position) p:vec4f)->@location(0) vec4f{let q=vec2i(p.xy);var s=vec4f(0.);var n=0.;for(var k=0;k<4;k++){let c=max(textureLoad(t,q,k),vec4f(0.));let w=1./(1.+2.*max(c.r,max(c.g,c.b)));s+=c*w;n+=w;}return s/n;}`;
 // 0.3.71 — Observation. Un élément d'un lot `observe` n'existe qu'en mémoire : 112 octets, aucun triangle. À chaque
 // image, chaque observateur (la vue, un rétroviseur, le soleil) mesure tous les éléments sur la carte graphique : hors
 // du regard, l'élément ne naît pas ; vu, il naît une fois, au niveau que méritent ses pixels réellement visibles
@@ -358,7 +363,7 @@ async function create(canvas,options={}){
  const white=texture(1,1,'rgba8unorm'),whiteDepth=texture(1,1,depthFormat);device.queue.writeTexture({texture:white.texture},new Uint8Array([255,255,255,255]),{},[1,1]);
  gpu.shadowView=whiteDepth.view;
  const clear=device.createCommandEncoder();clear.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:whiteDepth.view,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}}).end();device.queue.submit([clear.finish()]);
- const copyModule=device.createShaderModule({label:'FERRO texture copy/mipmap',code:COPY}),depthResolveModule=device.createShaderModule({label:'FERRO MSAA depth resolve',code:RESOLVE_DEPTH});
+ const copyModule=device.createShaderModule({label:'FERRO texture copy/mipmap',code:COPY}),depthResolveModule=device.createShaderModule({label:'FERRO MSAA depth resolve',code:RESOLVE_DEPTH});let photoResolvePipeline=null;
  const copyLayout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:'float'}},{binding:1,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'filtering'}}]}),copyPipelineLayout=device.createPipelineLayout({bindGroupLayouts:[copyLayout]});
  const copyPipelines=new Map(),copyBindings=new WeakMap();
  function copyPipeline(targetFormat){if(!copyPipelines.has(targetFormat)){copyPipelines.set(targetFormat,device.createRenderPipeline({label:'FERRO copy '+targetFormat,layout:copyPipelineLayout,vertex:{module:copyModule,entryPoint:'vs'},fragment:{module:copyModule,entryPoint:'fs',targets:[{format:targetFormat}]},primitive:{topology:'triangle-list'}}));created(1);}return copyPipelines.get(targetFormat);}
@@ -1051,7 +1056,7 @@ async function create(canvas,options={}){
   else{
    ratio=typeof quality==='number'?quality:quality==='low'?.8:quality==='high'?Math.min(pixelRatio,2):Math.min(pixelRatio,1.5);
    ratio=Math.max(.5,ratioMinimum,Math.min(2,ratio));
-   if(quality==='auto')ratio=Math.min(ratio,Math.sqrt(1800000/(cssWidth*cssHeight)))*autoScale;
+   if(quality==='auto')ratio=Math.max(ratioMinimum,Math.min(ratio,Math.sqrt(1800000/(cssWidth*cssHeight)))*autoScale);
    if(runtimeMaxPixels>0)ratio=Math.min(ratio,Math.sqrt(runtimeMaxPixels/(cssWidth*cssHeight)));
    const limit=(device.limits?.maxTextureDimension2D||8192);
    ratio=Math.min(ratio,limit/cssWidth,limit/cssHeight);
@@ -1327,23 +1332,25 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
   const t=fx.time||0,weather=weatherFrame=S.bitumeWeather(environment,fx.weather,t,weatherFrame),shake=fx.shake||0,p=camera.pos||[0,1.6,0],axes=S.cameraAxes(camera),{right,up,forward}=axes,eye=[p[0]+Math.sin(t*57)*shake*.025,p[1]+Math.sin(t*71)*shake*.015,p[2]];
   if(!warm)localWind.update(fx.windSources,t);localWind.select(eye);stats.windSources=windFrame.count;stats.windCandidates=windFrame.candidates;stats.windUpdates=windFrame.updates;
   view.set([right[0],up[0],-forward[0],0,right[1],up[1],-forward[1],0,right[2],up[2],-forward[2],0,-(right[0]*eye[0]+right[1]*eye[1]+right[2]*eye[2]),-(up[0]*eye[0]+up[1]*eye[1]+up[2]*eye[2]),forward[0]*eye[0]+forward[1]*eye[1]+forward[2]*eye[2],1]);
-  const fov=Math.max(10,Math.min(110,camera.fov||75))*Math.PI/180,f=1/Math.tan(fov*.5),near=camera.near||.045,far=camera.far||180,horizontal=canvas.width/canvas.height/f;
-  S.setFrustumRadii(colourRadii,horizontal,1/f);
+  const fov=Math.max(10,Math.min(110,camera.fov||75))*Math.PI/180,f=1/Math.tan(fov*.5),near=camera.near||.045,far=camera.far||180;
+  // 0.3.78 : camera.decentrement = [x, y], en demi-largeurs et demi-hauteurs d'image : l'objectif glisse sans tourner.
+  const lensX=+camera.decentrement?.[0]||0,lensY=+camera.decentrement?.[1]||0,horizontal=canvas.width/canvas.height/f*(1+Math.abs(lensX)),vertical=1/f*(1+Math.abs(lensY));
+  S.setFrustumRadii(colourRadii,horizontal,vertical);
   vegetation.update(fx,eye,1/f,canvas.height);stats.windStrength=vegetationState.strength;stats.groundCover=vegetationState.enabled;lotView.prepare(lots,eye,1/f,canvas.height,vegetationState);stats.lotDistanceTests=lotView.distanceTests;stats.lotInstanceTests=0;
-  projection.fill(0);projection[0]=f/(canvas.width/canvas.height);projection[5]=f;projection[10]=(far+near)/(near-far);projection[11]=-1;projection[14]=2*far*near/(near-far);
+  projection.fill(0);projection[0]=f/(canvas.width/canvas.height);projection[5]=f;projection[10]=(far+near)/(near-far);projection[11]=-1;projection[14]=2*far*near/(near-far);projection[8]=-lensX;projection[9]=-lensY;
   // TAA : gigue Halton(2,3) sur 8 images, x_ndc = P0·x/(−z) + jx. vpStable garde la vue sans gigue ; l'historique
   // repart de zéro au changement de taille, sur fx.taaReset et sur une coupe de caméra (> 8 m ou > 25°).
   projStable.set(projection);S.multiply(projStable,view,vpStable);taaJitter[0]=taaJitter[1]=0;
   if(runtimeTaa){
    if(taaWidth!==canvas.width||taaHeight!==canvas.height||fx.taaReset===true||Math.abs(t-taaPrevTime)>.25||Math.hypot(eye[0]-taaPrevEye[0],eye[1]-taaPrevEye[1],eye[2]-taaPrevEye[2])>8||forward[0]*taaPrevForward[0]+forward[1]*taaPrevForward[1]+forward[2]*taaPrevForward[2]<.9)taaHistoryValid=false;
    const k=taaSequence%8+1;taaJitter[0]=(halton(k,2)-.5)*2/canvas.width;taaJitter[1]=(halton(k,3)-.5)*2/canvas.height;
-   projection[8]=-taaJitter[0];projection[9]=-taaJitter[1];
+   projection[8]=-lensX-taaJitter[0];projection[9]=-lensY-taaJitter[1];
    taaProjection.set(projStable);taaView.set(view);S.multiply(taaProjection,taaView,taaStable);
    if(taaHistoryValid){S.multiply(taaPrevVp,invert4(taaInverse,taaStable),taaReproject);reproject.set(taaReproject);}else reproject.fill(0);
   }
   S.multiply(projection,view,vp);
   const ranges=S.detailRanges(quality);ranges[0]=S.extendedDistance(ranges[0],environment,eye);stats.viewDistance=ranges[0];
-  const shown=camera.chunked||!worldIndex.entries.length?NONE:camera.allStatic?worldIndex.entries:worldIndex.query(eye,ranges).filter(e=>S.visible(e,eye,axes,horizontal,1/f,ranges[0],colourRadii));stats.staticVisible=shown.length;stats.staticCulled=world.length-shown.length;
+  const shown=camera.chunked||!worldIndex.entries.length?NONE:camera.allStatic?worldIndex.entries:worldIndex.query(eye,ranges).filter(e=>S.visible(e,eye,axes,horizontal,vertical,ranges[0],colourRadii));stats.staticVisible=shown.length;stats.staticCulled=world.length-shown.length;
   const planned=actorLightPlan&&actorLightPlan.previous===shadowLight&&eye.every((v,k)=>v===actorLightPlan.eye[k])?actorLightPlan.plan:lightPlan(eye);actorLightPlan=null;
   const {sorted,distanceTo,chosen}=planned,shadowLights=fx.headlight?[fx.headlight]:planned.shadowLights;shadowLight=chosen;
   const transient=S.transientLights(fx.lights,eye,quality==='low'?4:8);stats.dynamicLights=transient.length;
@@ -1365,7 +1372,7 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
    (mesh.overlay?(mesh.fx?overlayParticles:overlay):mesh.fx?particles:detail&&i>=detail.debut&&i<detail.fin?photo.nearMeshes:ordinary).push(mesh);
   }
   if(warm)for(const mesh of warm.extra)(mesh.overlay?(mesh.fx?overlayParticles:overlay):mesh.fx?particles:ordinary).push(mesh);
-  const colourOverlay=overlayView?overlayView.select(overlay,eye,axes,horizontal,1/f,colourRadii,warm):overlay;
+  const colourOverlay=overlayView?overlayView.select(overlay,eye,axes,horizontal,vertical,colourRadii,warm):overlay;
   stats.overlayCulled=overlay.length-colourOverlay.length;
   const dynamicBatch=detail?photo.splitPack(ordinary,photo.nearMeshes,environment):packDynamic(ordinary,environment,true),torchPosition=eye.map((v,i)=>v+right[i]*.16-up[i]*.08),sunOnly=!!fx.sunOnly,hasOverlay=colourOverlay.length>0||overlayParticles.length>0||overlaySurface;
   for(const bucket of lodBuckets)bucket.length=0;
@@ -1395,18 +1402,18 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
   const mainUniforms=bind('world','main',worldValues,worldTextures);
   // Only SSR needs the world colour before the cockpit. Otherwise both passes share one attachment.
   const keepWorld=hasOverlay&&(stats.reflections||!!optique),sceneBeforeOverlay=keepWorld?targets.pre:targets.scene;
-  const mainColor=targets.msaa?targets.msaa.view:sceneBeforeOverlay.view;
+  const mainColor=targets.msaa?targets.msaa.view:sceneBeforeOverlay.view,resoudre=!!optique&&!!targets.msaa&&(!hasOverlay||keepWorld);
   const regarder=!!observes&&!warm;
   if(regarder){
    if(regard.vu&&(regard.oeil.some((x,k)=>Math.abs(x-eye[k])>25)||regard.largeur!==Math.ceil(canvas.width/4)||regard.hauteur!==Math.ceil(canvas.height/4)))regard.vu=0;
-   mesurerObserves(observes.couleur,plansPerspective(eye,axes,horizontal,1/f,far),eye,100/S.lotDetailDistance(REPERE_OBSERVATION,1/f,canvas.height),true,0,fx.masqueLots);
+   mesurerObserves(observes.couleur,plansPerspective(eye,axes,horizontal,vertical,far),eye,100/S.lotDetailDistance(REPERE_OBSERVATION,1/f,canvas.height),true,0,fx.masqueLots);
   }
-  const pass=begin({label:'FERRO scene',colorAttachments:[{view:mainColor,...(targets.msaa&&(!hasOverlay||keepWorld)?{resolveTarget:sceneBeforeOverlay.view}:{}),loadOp:'clear',clearValue:CLEAR_LINEAR,storeOp:targets.msaa&&!hasOverlay?'discard':'store'}],depthStencilAttachment:{view:targets.depth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:stats.reflections||runtimeTaa||regarder||optique?'store':'discard'}});
-  if(environment){pass.setPipeline(pipeline('sky'));pass.setBindGroup(0,bind('sky','main',{uSkyRight:right,uSkyUp:up,uSkyForward:forward,uSkyTop:weather.skyTop,uSkyBottom:weather.skyBottom,uSkyFog:weather.fog,uSunDirection:environment.sunDirection,uSunColor:weather.sunColor,uSkyFov:[horizontal,1/f],uWeather:weather.values,uBolt:weather.bolt,uSkyMotion:[t,weather.wind],uCloudOffset:fx.cloudOffset||weather.cloudOffset,uSkyNight:environment.night}));pass.draw(3);stats.drawCalls++;}
+  const pass=begin({label:'FERRO scene',colorAttachments:[{view:mainColor,...(targets.msaa&&!resoudre&&(!hasOverlay||keepWorld)?{resolveTarget:sceneBeforeOverlay.view}:{}),loadOp:'clear',clearValue:CLEAR_LINEAR,storeOp:targets.msaa&&!hasOverlay&&!resoudre?'discard':'store'}],depthStencilAttachment:{view:targets.depth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:stats.reflections||runtimeTaa||regarder||optique?'store':'discard'}});
+  if(environment){pass.setPipeline(pipeline('sky'));pass.setBindGroup(0,bind('sky','main',{uSkyRight:right,uSkyUp:up,uSkyForward:lensX||lensY?forward.map((v,k)=>v-right[k]*lensX*canvas.width/canvas.height/f-up[k]*lensY/f):forward,uSkyTop:weather.skyTop,uSkyBottom:weather.skyBottom,uSkyFog:weather.fog,uSunDirection:environment.sunDirection,uSunColor:weather.sunColor,uSkyFov:[canvas.width/canvas.height/f,1/f],uWeather:weather.values,uBolt:weather.bolt,uSkyMotion:[t,weather.wind],uCloudOffset:fx.cloudOffset||weather.cloudOffset,uSkyNight:environment.night}));pass.draw(3);stats.drawCalls++;}
   stats.backgroundWater=backgroundIndex.entries.length;stats.backgroundDrawCalls=0;
   if(backgroundIndex.entries.length){const before=stats.drawCalls;pass.setPipeline(pipeline('world',{background:true,masked:true}));pass.setBindGroup(0,mainUniforms);renderStatic(pass,backgroundIndex.entries,4);stats.backgroundDrawCalls=stats.drawCalls-before;}
-  pass.setPipeline(pipeline('world'));pass.setBindGroup(0,mainUniforms);beginOpaque();renderStatic(pass,shown,0);if(camera.chunked)drawChunks(pass,c=>S.visible(c,eye,axes,horizontal,1/f,Math.min(far,c.range),colourRadii));
-  renderNappes(pass,eye,axes,horizontal,1/f,far,mainUniforms,colourRadii,fx.masqueNappes);stats.lotsVisibles=warm?renderLotsWarm(pass,false):renderLots(pass,eye,axes,horizontal,1/f,far,null,colourRadii,fx.masqueLots);if(regarder)tracerObserves(pass,observes.couleur,false);renderBatch(pass,dynamicBatch,dynamicSlot);if(crowd)renderBatch(pass,crowd,crowdSlot);for(const entry of pdrLots)renderBatch(pass,entry.batch,entry);
+  pass.setPipeline(pipeline('world'));pass.setBindGroup(0,mainUniforms);beginOpaque();renderStatic(pass,shown,0);if(camera.chunked)drawChunks(pass,c=>S.visible(c,eye,axes,horizontal,vertical,Math.min(far,c.range),colourRadii));
+  renderNappes(pass,eye,axes,horizontal,vertical,far,mainUniforms,colourRadii,fx.masqueNappes);stats.lotsVisibles=warm?renderLotsWarm(pass,false):renderLots(pass,eye,axes,horizontal,vertical,far,null,colourRadii,fx.masqueLots);if(regarder)tracerObserves(pass,observes.couleur,false);renderBatch(pass,dynamicBatch,dynamicSlot);if(crowd)renderBatch(pass,crowd,crowdSlot);for(const entry of pdrLots)renderBatch(pass,entry.batch,entry);
   flushMasked(pass,'world',undefined,()=>{flushLod(pass,worldValues,worldTextures,mainUniforms);if(regarder){pass.setPipeline(pipeline('world',{masked:true}));pass.setBindGroup(0,mainUniforms);tracerObserves(pass,observes.couleur,true);}});
   if(typeof fx.foule?.gpuColor==='function'){
    const env=environment||S.indoor;Object.assign(crowdView,{oeil:eye,avant:forward,droite:right,haut:up,fov,tangente:1/f,focale:canvas.height*f*.5,largeur:canvas.width,hauteur:canvas.height,near,far,temps:t,qualite:quality,msaa:gpu.samples>1?gpu.samples:0,soleil:env.sunDirection,couleurSoleil:env.sunColor,ambiance:env.ambient,brouillard:env.fog,densiteBrouillard:env.fogDensity,cielHaut:env.skyTop,cielBas:env.skyBottom});
@@ -1414,12 +1421,17 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
   }
   // Eliminate fully clipped rigid spray, smoke and tyre marks before sorting by
   // distance. The surviving effects keep their original back-to-front order.
-  const visibleFx=particles.length&&effectView&&!warm?effectView.select(particles,eye,axes,horizontal,1/f,colourRadii,false,far):particles;
+  const visibleFx=particles.length&&effectView&&!warm?effectView.select(particles,eye,axes,horizontal,vertical,colourRadii,false,far):particles;
   if(!runtimeTaa){
    if(visibleFx.length)renderEffects(pass,visibleFx,eye,t);
    if(worldSurface)renderSurface(pass,surface,vp,null,eye,weather,false);
   }
   pass.end();
+  if(resoudre){
+   if(!photoResolvePipeline){const module=device.createShaderModule({label:'FERRO résolution photographique',code:RESOLVE_PHOTO});photoResolvePipeline=device.createRenderPipeline({label:'FERRO résolution photographique',layout:'auto',vertex:{module,entryPoint:'vs'},fragment:{module,entryPoint:'fs',targets:[{format}]},primitive:{topology:'triangle-list'}});}
+   targets.photoResolveBind??=device.createBindGroup({layout:photoResolvePipeline.getBindGroupLayout(0),entries:[{binding:0,resource:targets.msaa.view}]});
+   const photoPass=begin({label:'FERRO résolution photographique',colorAttachments:[{view:sceneBeforeOverlay.view,loadOp:'clear',clearValue:[0,0,0,1],storeOp:'store'}]});photoPass.setPipeline(photoResolvePipeline);photoPass.setBindGroup(0,targets.photoResolveBind);photoPass.draw(3);photoPass.end();stats.drawCalls++;
+  }
   if(regarder&&observes)retenirRegard(encoder,near,far,eye);
   if(runtimeTaa){
    // TAA : la scène opaque (avec gigue) se mélange à l'historique dans taaB, qui remplace l'image de la scène et
@@ -1474,7 +1486,7 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
    const origin=options.cameraRelativeOverlay===true?eye:undefined;
    const overlayNear=Math.min(near,Math.max(.005,Number(camera.overlayNear)||near));let clip=vpStable;
    if(overlayNear!==near||origin){
-    overlayProjection.set(projStable);overlayProjection[10]=(far+overlayNear)/(overlayNear-far);overlayProjection[14]=2*far*overlayNear/(overlayNear-far);
+    overlayProjection.set(projStable);overlayProjection[8]=overlayProjection[9]=0;overlayProjection[10]=(far+overlayNear)/(overlayNear-far);overlayProjection[14]=2*far*overlayNear/(overlayNear-far);
     if(origin){relativeView.set(view);relativeView[12]=relativeView[13]=relativeView[14]=0;}
     S.multiply(overlayProjection,origin?relativeView:view,overlayVP);clip=overlayVP;
    }

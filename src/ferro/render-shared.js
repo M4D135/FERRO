@@ -60,7 +60,7 @@
     greyDeckWood:26.125,woodPlanks:10.125,flakingPaintWood:10.25,brushedAluminium:.375,rustySteel:23.625,chippedPaintSheet:24.125,
     formedConcrete:22.375,limestoneSlabs:22.125,granitePavers:21.25,redBrick:21.875,
     carbonWeave:7.125,alcantara:29.25,harnessWebbing:29.375,nomexSuit:29.125,brushedStainless:1.125,polishedStainless:1.25,varnishedCarbon:16.375,
-    tyreRubber:7.25,grainedPlastic:7.375,galvanizedSteel:.25});
+    tyreRubber:7.25,grainedPlastic:7.375,galvanizedSteel:.25,paintedBackdrop:18.875});
   function materialFamily(value){
     const recipe=Math.floor(value+.5);
     return recipe===21?14:recipe===22?3:recipe===23?9:recipe===24?16:recipe===25?8:recipe===26?10:recipe===27?11:recipe===28?7:recipe===29?18:value;

@@ -97,6 +97,8 @@ def mask_variants(name,fragment):
 # post.wgsl applies exposure, tonemap, display encoding, vignette, hurt, wave and brightness once per displayed
 # pixel. Each edit must match exactly once in the comment-free GLSL. WebGL2 keeps the original display pipeline.
 WORLD_LINEAR=(('color=color/(color+vec3(.76));',''),('color=pow(max(color,vec3(0.)),vec3(.4545));',''),
+ # 0.3.78 : le fond peint garde sa radiance ; sa courbe d'affichage ne vaut qu'en WebGL 2.
+ ('color=pow(painted/(painted+vec3(.76)),vec3(.4545));','color=painted;'),
  # The fog-of-war veil darkened display values by .42; .42^2.2 = .148 is the same darkening in linear radiance.
  ('color=mix(color,mix(color,dull,.6)*.42,uVoileForce*(1.-seen));','color=mix(color,mix(color,dull,.6)*.148,uVoileForce*(1.-seen));'),
  ('vec2 screen=gl_FragCoord.xy/uResolution;',''),

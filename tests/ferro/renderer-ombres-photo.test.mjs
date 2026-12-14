@@ -445,6 +445,17 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
     const vernis=code=>vernis0368.reduce((c,[neuf,ancien])=>c.replace(neuf,ancien),code);
     // FERRO 0.3.69 : horizon reflété par le mouillé, couchant du ciel et rayons dans l'air. Chaque passage est rétabli avant l'empreinte.
     const couchant0369=[
+      // 0.3.78 : laque vive sans voile sous la voûte, filet solaire net, canopée relevée, fond peint (paintedBackdrop).
+      ["      float skyline=mix(.07+.20*noise(around*4.3+vec2(11.7,5.1))+.07*noise(around*17.+vec2(3.4,27.2)),\n        .64+.26*noise(around*2.3+vec2(11.7,5.1))+.13*noise(around*9.+vec2(3.4,27.2))+.05*(leaves-.5),trees);\n",
+        "      float skyline=mix(.07+.20*noise(around*4.3+vec2(11.7,5.1))+.07*noise(around*17.+vec2(3.4,27.2)),\n        .46+.34*noise(around*2.3+vec2(11.7,5.1))+.15*noise(around*9.+vec2(3.4,27.2))+.05*(leaves-.5),trees);\n"],
+      ["      float above=smoothstep(skyline-edge,skyline+edge,lift);\n      float gaps=trees*smoothstep(.56,.76,noise(around*46.+vec2(7.1,2.3)+lift*vec2(3.1,-2.3))*.7+noise(around*11.+vec2(1.4,8.8))*.3)*smoothstep(.04,.22,lift)*(.16+.34*pow(toward,3.));\n",
+        "      float above=smoothstep(skyline-edge,skyline+edge,lift);\n      float gaps=trees*smoothstep(.56,.76,noise(around*31.+vec2(7.1,2.3))*.7+noise(around*11.+vec2(1.4,8.8))*.3)*smoothstep(0.,.05,lift)*(.16+.70*pow(toward,3.));\n"],
+      ["      coatEnv=mix(inside,coatEnv,outdoors);\n      // 0.3.78 : sous la voûte, le soleil ne laisse qu'un filet net sur la courbure ; plus large, il voilait tout le capot.\n      vec3 solar=metalHighlight(n,view,uSunDirection,mix(coatRough,max(.045,coatRough*.42),trees),vec3(.04))*sunlight*uSunColor*mix(.54,mix(.025,.012,trees),duskSky);\n      solar/=1.+trees*1.5*dot(solar,vec3(.30,.55,.15));\n",
+        "      coatEnv=mix(inside,coatEnv,outdoors);\n      vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor*mix(.54,mix(.025,.012,trees),duskSky);\n      solar/=1.+trees*2.6*dot(solar,vec3(.30,.55,.15));\n"],
+      ["    environmentReflection=mix(environmentReflection,vec3(dot(environmentReflection,vec3(.30,.55,.15)))*vec3(.82,.78,.68),.8*treeCover);\n    // 0.3.78 : une laque vive n'est pas un métal. Sous la voûte, son reflet vient du vernis seul ; l'environnement large du métal\n    // y posait un voile rose sur tout le capot.\n    if(objectPhoto)environmentReflection*=1.-.88*treeCover*smoothstep(.55,.85,1.-min(min(base.r,base.g),base.b)/max(max(max(base.r,base.g),base.b),.001));\n",
+        "    environmentReflection=mix(environmentReflection,vec3(dot(environmentReflection,vec3(.30,.55,.15)))*vec3(.82,.78,.68),.8*treeCover);\n"],
+      ["    }\n    // 0.3.78 : fond peint (paintedBackdrop). La teinte du sommet est la radiance elle-même : ni soleil, ni ombre, ni brume, ni\n    // contraste du couchant. Réservé aux nappes teintées au sommet ; le décor lointain d'une scène fixe s'y peint comme une toile.\n    if(smoothTerrainTint&&vMaterial==18.875){\n      vec3 painted=max(tintRGB,vec3(0.));\n      color=pow(painted/(painted+vec3(.76)),vec3(.4545));\n    }\n",
+        "    }\n"],
       ["        // 0.3.77 : un air plus sec que .0004 diffuse moins ; au-dessus, rien ne change.\n        float air=(1.-exp(-distanceToEye*.016))*smoothstep(0.,.0004,uEnvironment.y);\n",
         "        float air=1.-exp(-distanceToEye*.016);\n"],
       // 0.3.77 : reflets tassés sous la voûte, arêtes fines sans scintillement, air sec moins lumineux.
