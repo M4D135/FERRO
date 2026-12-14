@@ -86,16 +86,30 @@ fn mGommePneu(uv : vec2f) -> Ground {
   let eclip = step(.972, rnd(pit.id.x, pit.id.y, 9045u)) * (1. - smoothstep(.06, .20, pit.f1));
   let micro = smoothstep(.988, 1., tex);
 
+  // 0.3.81 — gravillons et poussière ramassés par la gomme chaude (maquettes de BITUME, David, 14/12/2026 : « c'est la
+  // matière pneu usé qu'on n'a pas »). Des grains clairs de 3 à 8 mm, clairsemés (maille 33 mm), et une semée plus fine
+  // (maille 14 mm) : c'est ce qui se lit à trois mètres, quand le grain moulé et les boulettes ont disparu sous le pixel.
+  let gp = matVoro(uv + wp * .012, 9, 9047u);
+  let gRad = .045 + .075 * rnd(gp.id.x, gp.id.y, 9051u);
+  let gravier = step(.42, rnd(gp.id.x, gp.id.y, 9049u)) * (1. - smoothstep(gRad * .55, gRad, gp.f1))
+              * (.45 + .55 * rnd(gp.id.x, gp.id.y, 9053u));
+  let gf = matVoro(uv, 21, 9055u);
+  let semee = step(.62, rnd(gf.id.x, gf.id.y, 9057u)) * (1. - smoothstep(.05, .13, gf.f1))
+            * (.40 + .60 * rnd(gf.id.x, gf.id.y, 9059u));
+
   // Albédo très sombre : 0,035 à 0,07, dépôts de frein jusqu'à 0,12.
   var col = mix(vec3f(.0352, .0342, .0372), vec3f(.0500, .0470, .0505), mold);
   col = mix(col, vec3f(.0645, .0600, .0578), bouleCoeur * .55);
   // Relu en jeu (Claude, 13/12/2026) : dépôts et voile plus discrets, le pneu restait poussiéreux de près.
-  col = mix(col, vec3f(.128, .122, .115), depot * .42);
-  col = mix(col, vec3f(.132, .128, .122), haze * .12);
+  // 0.3.81 : dépôts et voile encore estompés ; de loin ils dessinaient de grandes taches sur le flanc et la bande.
+  col = mix(col, vec3f(.128, .122, .115), depot * .20);
+  col = mix(col, vec3f(.132, .128, .122), haze * .05);
   col = col * (1. + .055 * (moldFine - .5) + .030 * strie);
   col = mix(col, col * .70, coupure * .85);
   col = mix(col, vec3f(.058, .054, .051), eclip * .55);
   col = col + vec3f(.0045 * micro);
+  col = mix(col, vec3f(.150, .112, .070), gravier * .85);
+  col = mix(col, vec3f(.118, .094, .066), semee * .60);
 
   // Rugosité : gomme mate hors travers, nettement polie dans les bandes usées.
   var rough = mix(.88 - .06 * mold, .60 + .05 * (bd.grain - .5), bd.lustrage);
@@ -104,7 +118,7 @@ fn mGommePneu(uv : vec2f) -> Ground {
 
   // Relief presque plat ; boulettes, éclats et coupures en relief franc.
   let h = .50 + .020 * (moldFine - .5) + .014 * (mold - .5) + .018 * strie
-        + .022 * (tex - .5) + .16 * bouleCoeur - .10 * coupure - .05 * eclip;
+        + .022 * (tex - .5) + .16 * bouleCoeur - .10 * coupure - .05 * eclip + .12 * gravier + .05 * semee;
   g.h = clamp(h, 0., 1.);
 
   g.col = clamp(col, vec3f(0.), vec3f(1.));
