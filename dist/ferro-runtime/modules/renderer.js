@@ -672,7 +672,9 @@
   const VEHICLE_PAINT_GLSL = `    // Automotive topcoat, explicitly requested by the host. Dielectric Fresnel
     // attenuates the base paint as it reflects the environment at grazing angles.
     // Variance and grain are already filtered in the object-space material pass.
-    bool coatedMetal=vMaterial==16.125,polished=objectPhoto&&vMaterial>16.9&&vMaterial<17.1;
+    // 0.3.82 (BITUME) : laque et satin sur coque verticale, métal noir poli. Variantes opaques à la demande.
+    bool shell=objectPhoto&&(vMaterial==15.875||vMaterial==17.25),trim=objectPhoto&&vMaterial==17.375;
+    bool coatedMetal=vMaterial==16.125||vMaterial==15.875,polished=objectPhoto&&((vMaterial>16.9&&vMaterial<17.1)||vMaterial==17.25||trim);
     if(coatedMetal||vMaterial==17.125||polished){
       float fresnel=polished?.018+.42*dot(base,vec3(.30,.55,.15))+.38*grazing:.04+.44*grazing;
       float variance=max(dot(ndx,ndx),dot(ndy,ndy));
@@ -715,6 +717,45 @@
       // 0.3.80 : sous la voûte, la route ensoleillée éclaire les flancs par en dessous. Une part garde la teinte de la peinture,
       // l'autre est le reflet clair du sol dans le vernis ; ni le dessus, ni le dessous des volumes, ni les faces au soleil n'en reçoivent.
       color+=(base*.35+vec3(.16))*uSunColor*vec3(1.,.80,.60)*trees*.042*pow(max(1.-n.y*n.y,0.),1.5)*(1.-.75*sunlight)*outdoors;
+      if(shell){
+        // La ceinture sous l'épaule reçoit de moins en moins de ciel. En bas du flanc,
+        // la roue et le soubassement masquent aussi la route. Le dessus reste éclairé.
+        float side=(1.-smoothstep(.12,.89,vSurfaceNormal.y))*smoothstep(.06,.68,abs(vSurfaceNormal.z));
+        float low=1.-smoothstep(-.28,.45,vLocal.y);
+        // Le renvoi du sol sur le bas de la laque claire évite de boucher les creux.
+        // En arrière du museau, le flanc reçoit le retour clair du ponton.
+        float sill=low*(1.-smoothstep(-.23,.02,vLocal.x));
+        float shade=side*(coatedMetal?.68+.08*low-.48*sill:.04+.57*low);
+        color*=1.-trees*shade*(1.-.60*sunlight);
+        if(!coatedMetal){
+          float clear=smoothstep(.22,.80,n.y);
+          color=mix(color,base*light,trees*.75*clear);
+          color+=trees*uAmbient*.28*smoothstep(-.14,.11,vLocal.y)*(1.-clear);
+        }
+      }
+      if(trim){
+        // Reflet du jour entre les cimes sur un tube poli. L'empreinte du pixel élargit
+        // le rai et réduit son intensité quand le tube s'éloigne.
+        float width=.032+.32*fwidth(lift),band=(lift-.82)/width;
+        float stripe=.032/width*exp(-band*band);
+        color+=stripe*(uSkyBottom*.98+uSunColor*.32)*(.34+.66*sunlight);
+      }
+      // La réflexion se déplace avec le regard. Les deux échelles de feuillage
+      // se fondent quand le rayon couvre plus d'une trouée (jantes, voitures lointaines).
+      if(objectPhoto&&(vMaterial==17.125||shell)){
+        // Hauteur moyenne du premier rideau de branches. La parallaxe évite
+        // qu'une trouée trace une ligne continue sur une tôle presque plane.
+        vec2 ray=(vWorld.xz+reflected.xz*(3.8/max(.22,lift)))*vec2(5.2,7.4);
+        float blur=smoothstep(.22,1.3,length(fwidth(ray)));
+        float speck=mix(noise(ray+vec2(7.7,9.3)),.5,blur);
+        float crown=noise(ray*.38+vec2(2.4,8.7));
+        float clearing=smoothstep(.52,.71,.22*leaves+.42*speck+.36*crown);
+        float slit=smoothstep(.04,.44,lift)*(1.-smoothstep(.76,.98,lift));
+        float wet=clamp(uWeather.x,0.,1.);
+        float sheen=(.32+.68*pow(1.-nv,2.))*(vMaterial==17.125?.46+.75*wet:.078);
+        vec3 highlight=uSkyBottom*.74+uSunColor*vec3(.86,.78,.62)*(.14+.58*pow(toward,4.));
+        color+=highlight*sheen*trees*slit*(.045+.955*clearing);
+      }
     }
 `;
   // FERRO 0.3.74 : éclair localisé. uBolt.xyz va vers son entrée dans les nuages, uBolt.w est son éclat. Le halo s'étire vers le
@@ -745,7 +786,7 @@
       color=mix(color,softSky*.85,rainSkin*(.012+.34*pow(1.-nv,4.))*(.5+.5*noise(skin.xy*37.+skin.z*23.)));
       color=mix(color,softSky*(.30+.75*fract(draw*71.9))+uSunColor*(.05+.30*toSun)*lively,drop*fine*rainSkin*(.28+.60*lively));
     }
-    if(rainSkin>.02&&(trackAsphalt||!naturalGround&&recipe<3.5||recipe>3.5&&recipe<4.5)&&vMaterial!=16.125&&vMaterial!=17.125&&vMaterial!=18.125){
+    if(rainSkin>.02&&(trackAsphalt||!naturalGround&&recipe<3.5||recipe>3.5&&recipe<4.5)&&vMaterial!=15.875&&vMaterial!=16.125&&vMaterial!=17.125&&vMaterial!=18.125){
       float canopy=clamp(uPhoto-1.,0.,1.),up=clamp(geometricNormal.y,0.,1.);
       vec3 mirror=reflect(-view,normalize(mix(n,geometricNormal,trackAsphalt?.55:0.)));
       vec2 bearing=normalize(mirror.xz+vec2(.0001));
@@ -761,6 +802,18 @@
       vec3 horizon=mix(softSky*.40,mix(sky*.62,gold,max(canopy,exp(-height*6.))),open);
       if(uBolt.w>0.)horizon+=boltGlow(mirror)*(.35+.65*stone)*pool;
       float sheen=trackAsphalt?(.34+.66*puddle)*(.55+.45*noise(vWorld.xz*vec2(5.3,5.9))):.30+.70*up;
+      // Les flaques renvoient aussi les trouées du côté opposé au soleil.
+      // Les stries courtes restent attachées au bitume à mesure que le pilote avance.
+      if(trackAsphalt&&canopy>.0){
+        float nearRoad=1.-smoothstep(8.,52.,distanceToEye);
+        vec2 rock=vWorld.xz*vec2(24.,31.);
+        float fleck=mix(noise(rock),.5,smoothstep(.25,1.5,length(fwidth(rock))));
+        float glade=noise(vWorld.xz*vec2(2.3,1.9)+bearing*7.);
+        float streak=smoothstep(.45,.81,.33*gap+.38*fleck+.29*glade);
+        horizon*=.58+.47*glade+.20*fleck;
+        horizon+=nearRoad*canopy*pool*(softSky*.54+uSunColor*vec3(.48,.33,.22)*(.32+.68*facing))*streak;
+        sheen*=1.+nearRoad*(.23+.46*fleck);
+      }
       float film=rainSkin*sheen*(.035+.965*pow(1.-nv,trackAsphalt?3.:5.));
       color=mix(color*(trackAsphalt?1.-.52*rainSkin:1.),horizon,clamp(film,0.,.92));
     }
@@ -1844,6 +1897,49 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
       vec3 groundBounce=mix(vec3(.10,.085,.06),uAmbient*.5,.5);
       color+=groundBounce*environmentFresnel*(1.-smoothstep(-.4,.12,reflected.y))*(.3+.7*(1.-roughness))*(naturalGround?.25:1.);
       color+=environmentReflection*environmentFresnel*(1.-roughness)*(1.-roughness)*(recipe>8.5?.12:.5)*(naturalGround?.2:1.);
+    }
+    // En contre-jour les grains du macadam sec éclatent ponctuellement.
+    // Les hautes fréquences sont filtrées par la largeur réelle du pixel.
+    if(uPhoto>.5&&trackAsphalt&&rainSkin<.8&&distanceToEye<24.){
+      float resolu=1.-smoothstep(.004,.016,pixelSpan);
+      float grit=noise(vWorld.xz*154.+vec2(4.7,8.1));
+      float flash=smoothstep(.72,.93,grit)*(.16+.84*sunlight);
+      color*=1.+(grit-.5)*.49*resolu*(1.-rainSkin);
+      color+=uSunColor*flash*resolu*(1.-rainSkin)*.05;
+    }
+    // 0.3.82 (BITUME) : la gomme usée et le cuir souple reçoivent le jour diffus de la voûte,
+    // avec un reflet plus étroit sur les reliefs mouillés et sur les plis vus de biais.
+    if(uPhoto>.5&&vObject>.5&&vOverlay<.5&&outdoors>.5&&(vMaterial==7.25||vMaterial==28.25)){
+      float top=smoothstep(-.66,.86,n.y),edge=pow(1.-clamp(nv,0.,1.),3.);
+      vec3 day=uAmbient*.65+uSkyBottom*.22;
+      if(vMaterial==7.25){
+        float damp=clamp(uWeather.x,0.,1.);
+        float grazingBand=pow(max(0.,dot(n,normalize(view+vec3(0.,1.4,0.)))),12.);
+        color+=day*(.009+.016*top+.046*top*edge)+uSunColor*edge*edge*edge*top*.065;
+        color+=damp*day*(.036+.12*top+.21*grazingBand)*(.58+.42*noise(vSurface.xy*42.+vSurface.z*65.));
+      }else{
+        float fold=pow(max(0.,dot(n,normalize(view+vec3(0.,1.1,0.)))),24.);
+        vec2 hide=vSurface.xy+vSurface.z*vec2(.35,.8);
+        float leather=1.+.36*(noise(hide*580.)-.5)*(1.-smoothstep(.001,.003,pixelSpan));
+        leather*=.82+.31*noise(hide*86.);
+        float wrap=clamp(.65+.38*n.y+.20*dot(n,uSunDirection),.28,1.);
+        color+=base*day*(.21+1.38*top)+day*(.020+.22*edge+.48*fold)*top;
+        color*=leather*wrap;
+      }
+    }
+    // Magnésium et acier tourné des roues et de la direction. Le poli radial suit
+    // le moyeu même lorsque le volant tourne, le bord capte la voûte du ciel.
+    if(objectPhoto&&(vMaterial==1.375||vMaterial==1.4375)){
+      float rim=pow(1.-nv,3.);
+      float stripe=exp(-pow(abs(reflected.y-.52)/(.12+.7*fwidth(reflected.y)),2.));
+      vec3 glint=uSkyBottom*.42+uSunColor*vec3(.32,.23,.15);
+      color*=vec3(.79,.73,.68)*(.85+.30*n.y);
+      color+=glint*(.10*stripe+.14*rim+.06*max(0.,reflected.y));
+      if(vMaterial==1.4375){
+        vec2 radial=normalize(vLocal.yz+vec2(.0001));
+        float brushed=pow(abs(dot(radial,normalize(vec2(.62,.78)))),7.);
+        color+=glint*(.016+.088*brushed);
+      }
     }
     float pulse=.94+.06*sin(uEffects.x*2.2+vWorld.y*3.);
     color+=base*emission*pulse*1.55+windowGlow;
