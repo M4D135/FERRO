@@ -653,31 +653,51 @@
       // bande claire du ciel bas, plus vive vers le soleil ; le bord s'adoucit avec la courbure et avec l'éloignement.
       vec2 around=normalize(reflected.xz+vec2(.0001));
       float skyline=.07+.20*noise(around*4.3+vec2(11.7,5.1))+.07*noise(around*17.+vec2(3.4,27.2));
-      float soft=.018+coatRough*.12+fwidth(reflected.y);
+      // 0.3.72 : sous une voûte d'arbres (effects.photo proche de 2), le vernis renvoie la lisière et ses trouées, pas le ciel nu.
+      float trees=clamp(uPhoto-1.,0.,1.),crowns=noise(around*9.+vec2(5.7,31.3)+reflected.y*2.3)*.6+noise(around*31.+vec2(17.1,3.9)+reflected.y*6.1)*.4;
+      skyline+=trees*(.10+.62*smoothstep(.30,.62,crowns));
+      float soft=.018+coatRough*.12+fwidth(reflected.y)+trees*.05;
       float above=smoothstep(skyline-soft,skyline+soft,reflected.y);
       float facing=max(dot(reflected,uSunDirection),0.),low=exp(-max(reflected.y,0.)*3.2);
       vec3 coatSky=mix(uSkyTop,uSkyBottom,low)*(.62+.22*low)+uSunColor*(.07*pow(facing,7.)+.30*pow(facing,140.))*sunlight;
-      vec3 coatGround=mix(uAmbient*.10,uAmbient*.30,smoothstep(.02,-.30,reflected.y));
+      vec3 coatGround=mix(mix(uAmbient*.10,uAmbient*vec3(.30,.26,.16)*(.5+crowns),trees*smoothstep(0.,.06,reflected.y)),uAmbient*.30,smoothstep(.02,-.30,reflected.y));
       vec3 coatEnv=mix(inside,mix(coatGround,coatSky,above),outdoors);
       vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor;
-      color=color*(1.-fresnel)+coatEnv*fresnel+solar*(mix(.54,.11,duskSky)*flakes);
+      color=color*(1.-fresnel)+coatEnv*fresnel+solar*(mix(.54,.07,duskSky)*flakes);
     }
 `;
   // FERRO 0.3.69 : sous la pluie, une surface lisse renvoie l'horizon découpé par ce qui la borde, pas une teinte. Les échappées
   // de ciel entre les arbres deviennent des traînées verticales, dorées vers le soleil, brisées par le grain. L'hôte donne la
   // part de couvert avec effects.photo : 1 = horizon dégagé, 2 = voûte continue.
   const WET_HORIZON_GLSL = `    float rainSkin=uPhoto>.5&&vOverlay<.5?clamp(uWeather.x,0.,1.)*outdoors:0.;
-    if(recipe>4.5&&recipe<7.5)color*=1.-.42*rainSkin;
+    bool wetRubber=rainSkin>.02&&vObject>.5&&vMaterial>6.9&&vMaterial<7.3;
+    vec3 softSky=mix(vec3(dot(uSkyBottom,vec3(.30,.55,.15))),uSkyBottom,.45);
+    if(recipe>4.5&&recipe<7.5)color*=1.-(wetRubber?.08:.42)*rainSkin;
+    // 0.3.72 : gomme mouillée. Un film qui prend le ciel aux angles rasants, et des perles de quatre à six millimètres tirées
+    // dans le volume de la pièce ; trop petites pour le pixel, elles se fondent dans le film.
+    if(wetRubber){
+      vec3 skin=vLocal*vDimensions,cell=skin*230.,inCell=fract(cell)-.5;
+      float draw=fract(sin(dot(floor(cell),vec3(12.9898,78.233,37.719)))*43758.5453),size=.16+.24*fract(draw*17.3);
+      vec3 heart=(vec3(fract(draw*57.31),fract(draw*91.7),fract(draw*133.1))-.5)*.4;
+      float drop=draw<.72?1.-smoothstep(size*.55,size,length(inCell-heart)):0.,fine=clamp(1.6-length(fwidth(cell))*.8,0.,1.);
+      float toSun=max(dot(n,normalize(uSunDirection)),0.),lively=pow(fract(draw*211.7),5.);
+      color=mix(color,softSky*.85,rainSkin*(.11+.50*pow(1.-nv,3.))*(.5+.5*noise(skin.xy*37.+skin.z*23.)));
+      color=mix(color,softSky*(.30+.75*fract(draw*71.9))+uSunColor*(.05+.30*toSun)*lively,drop*fine*rainSkin*(.28+.60*lively));
+    }
     if(rainSkin>.02&&(trackAsphalt||!naturalGround&&recipe<3.5||recipe>3.5&&recipe<4.5)&&vMaterial!=16.125&&vMaterial!=17.125&&vMaterial!=18.125){
       float canopy=clamp(uPhoto-1.,0.,1.),up=clamp(geometricNormal.y,0.,1.);
       vec3 mirror=reflect(-view,normalize(mix(n,geometricNormal,trackAsphalt?.55:0.)));
       vec2 bearing=normalize(mirror.xz+vec2(.0001));
       float height=max(mirror.y,0.),facing=max(dot(bearing,normalize(uSunDirection.xz+vec2(.0001))),0.);
-      float gap=noise(bearing*15.+vec2(7.3,19.1)+height*1.7)*.62+noise(bearing*43.+vec2(2.9,41.7)+height*3.1)*.38;
-      gap=smoothstep(.54,.68,gap+.12*pow(facing,6.));
+      // 0.3.72 : échappées étroites, franches, brisées par la pierre du revêtement et par les creux où l'eau s'amasse. Hors
+      // de l'axe du soleil, la route rend un ciel presque gris : l'or reste dans les traînées.
+      float gap=noise(bearing*26.+vec2(7.3,19.1)+height*1.2)*.56+noise(bearing*92.+vec2(2.9,41.7)+height*1.9)*.44;
+      gap=smoothstep(.55,.67,gap+.13*pow(facing,8.));
       float open=mix(smoothstep(.05,.22,height),gap*exp(-height*1.9),canopy);
-      vec3 gold=uSkyBottom*(.90+1.30*gap)+uSunColor*vec3(1.,.84,.58)*(.10*pow(facing,5.)+.62*pow(facing,70.))*gap*(.55+.90*noise(vWorld.xz*vec2(17.,19.)));
-      vec3 horizon=mix(uAmbient*.12,mix(sky*.62,gold,max(canopy,exp(-height*6.))),open);
+      float stone=mix(1.,2.1*smoothstep(.40,.80,noise(vWorld.xz*vec2(71.,67.))),clamp(1.5-max(fwidth(vWorld.x),fwidth(vWorld.z))*45.,0.,1.));
+      float pool=.30+1.25*smoothstep(.34,.70,noise(vWorld.xz*vec2(2.9,3.3)+vec2(4.7,8.1)));
+      vec3 gold=softSky*(.55+.80*gap)+uSunColor*vec3(1.,.84,.58)*(.016*pow(facing,5.)+.30*pow(facing,22.)+.75*pow(facing,90.))*gap*stone*pool;
+      vec3 horizon=mix(softSky*.40,mix(sky*.62,gold,max(canopy,exp(-height*6.))),open);
       float sheen=trackAsphalt?(.34+.66*puddle)*(.55+.45*noise(vWorld.xz*vec2(5.3,5.9))):.30+.70*up;
       float film=rainSkin*sheen*(.035+.965*pow(1.-nv,trackAsphalt?3.:5.));
       color=mix(color*(trackAsphalt?1.-.52*rainSkin:1.),horizon,clamp(film,0.,.92));
@@ -693,7 +713,7 @@
         vec2 spoke=normalize(vec2(dot(-view,sunSide),dot(-view,sunOver))+vec2(.0001));
         float shafts=smoothstep(.36,.74,noise(spoke*4.1+vec2(9.7,3.1))*.6+noise(spoke*13.+vec2(5.3,21.7))*.4);
         float air=1.-exp(-distanceToEye*.016);
-        color+=uSunColor*vec3(1.,.86,.62)*dusk*air*(pow(toSun,9.)*(.002+.026*shafts)+pow(toSun,60.)*.030);
+        color+=uSunColor*vec3(.90,.98,1.20)*dusk*air*(pow(toSun,5.)*(.006+.050*shafts)+pow(toSun,60.)*.040);
       }
     }
 `;
@@ -1634,6 +1654,10 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
     light*=1.-panel*.18;
     float outdoors=clamp(vOutdoor,0.,1.)*uEnvironment.x;
     light=mix(light,uAmbient*(.72+.28*max(n.y,0.)),outdoors);
+    // 0.3.72 : entre deux rangs d'arbres (effects.photo proche de 2), la lumière du ciel traverse et longe les feuillages. Elle
+    // garde sa force, pas son bleu : sans cela la route, la gomme et les troncs à l'ombre viraient à l'encre.
+    float treeCover=clamp(uPhoto-1.,0.,1.)*outdoors;
+    light=mix(light,vec3(dot(light,vec3(.30,.55,.15)))*vec3(1.06,1.,.88),.80*treeCover);
     if(recipe>4.5)light*=cavity;
     if(groundLibrary&&recipe<4.5)light*=cavity;
     if(library&&recipe<4.5)light*=cavity;
@@ -1660,7 +1684,7 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       // strongest toward the sun. It never becomes an unlit emissive outline.
       float back=max(dot(-n,uSunDirection),0.);
       float forward=pow(max(dot(-view,uSunDirection),0.),4.);
-      light+=uSunColor*vec3(.65,1.,.38)*leafTransmission*back*(.55+.45*forward)*sunlight;
+      light+=uSunColor*vec3(.65,1.,.38)*leafTransmission*back*(.55+.45*forward)*sunlight*(uPhoto>.5?1.+.9*smoothstep(.18,.46,1.-uSkyBottom.b/max(uSkyBottom.r,.001)):1.);
     }
     specular+=uSunColor*sunlight*metalHighlight(n,view,uSunDirection,roughness,f0);
     // 0.3.67 : même raison pour le reflet direct, qui blanchissait les feuilles vues en rasance : réparti, et à leur couleur.
@@ -1702,12 +1726,15 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
     vec3 inside=mix(vec3(.02,.03,.035),vec3(.18,.24,.27),smoothstep(-.45,.75,reflected.y));
     vec3 environmentReflection=mix(inside,outside,outdoors);
     environmentReflection=mix(environmentReflection,uAmbient*.85,roughness*roughness*.8);
+    // 0.3.72 : entre deux rangs d'arbres, le bas du ciel est caché par les feuillages ; ce que renvoient route, gomme et métal
+    // perd sa teinte bleue et un tiers de son éclat.
+    environmentReflection=mix(environmentReflection,vec3(dot(environmentReflection,vec3(.30,.55,.15)))*vec3(.82,.78,.68),.8*treeCover);
     float nv=max(dot(n,view),0.),grazing=pow(1.-nv,5.);
     vec3 environmentFresnel=f0+(max(vec3(1.-roughness),f0)-f0)*grazing;
     color+=environmentReflection*environmentFresnel*(.18+1.3*(1.-roughness)*(1.-roughness))*(.5+metalness*2.5)*(naturalGround?.45:1.);
     // 0.3.69 : part de couchant, zéro tant que le bleu domine à l'horizon. Le soleil rasant y est quatre fois plus vif que
     // l'ambiance : son éclat direct est ramené à la dynamique d'une photo, sans quoi chaque arête se consume.
-    float duskSky=uPhoto>.5?smoothstep(.35,.75,clamp(1.-uSkyBottom.b/max(max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b),.001),0.,1.)):0.;
+    float duskSky=uPhoto>.5?smoothstep(.18,.46,clamp(1.-uSkyBottom.b/max(max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b),.001),0.,1.)):0.;
 ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine — reflet net du soleil, renvoi chaud du sol et reflet
     // d'environnement renforcé sur les surfaces lisses. Réservé à uPhoto>0 ; la qualité Légère reste identique.
     if(uPhoto>.5){
@@ -1741,6 +1768,11 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
     }
 ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
     color=pow(max(color,vec3(0.)),vec3(.4545));
+    // 0.3.72 : contraste de pellicule au couchant, autour d'un gris sombre ; nul en plein jour.
+    if(duskSky>0.&&vOverlay<.5){
+      float tone=clamp(dot(color,vec3(.30,.55,.15)),.001,1.);
+      color*=1.+(tone-.20)*(1.-tone)*1.35*duskSky;
+    }
     // PDR (voile) : hors de la vue du joueur, le dehors s'assombrit et perd ses couleurs ; à force 0, rien ne change.
     if(uVoileForce>0.&&outdoors>.5){
       float seen=texture(uVoile,(vWorld.xz-uVoileZone.xy)*uVoileZone.zw).r;
@@ -1891,7 +1923,7 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
     float sun=max(0.,dot(ray,uSunDirection));
     float brightest=max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b);
     // FERRO 0.3.69 : couchant, de 0 (bleu dominant à l'horizon : rien ne change) à 1. Le disque y est petit et doré.
-    float dusk=smoothstep(.35,.75,clamp(1.-uSkyBottom.b/max(brightest,.001),0.,1.))*(1.-uSkyNight);
+    float dusk=smoothstep(.18,.46,clamp(1.-uSkyBottom.b/max(brightest,.001),0.,1.))*(1.-uSkyNight);
     vec3 sunTint=uSunColor*mix(vec3(1.),vec3(.34,.27,.16),dusk);
     color+=sunTint*(pow(sun,48.)*.20+pow(sun,650.)*.65+smoothstep(mix(.99925,.99982,dusk),mix(.99965,.99993,dusk),sun)*2.8)*(1.-uSkyNight);
     // Below the cloud and star horizons their existing smoothstep weights are exactly zero.
