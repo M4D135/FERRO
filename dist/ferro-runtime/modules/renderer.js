@@ -346,7 +346,7 @@
 
   // FERRO 0.3.70 : feuilles découpées (cutLeaves, 27.125). Un triangle de houppier porte une grappe de petites feuilles
   // tirées au hasard dans son plan, ancrées au maillage : couleur et ombres rejettent les mêmes trous, sans un triangle
-  // de plus. Au loin, quand une feuille passe sous le pixel, elle grandit jusqu'à fermer la grappe : pas de scintillement.
+  // de plus. Au loin, la grappe double de taille par paliers : une feuille garde trois pixels au moins, la couronne reste dentelée.
   // leafInfo : tirage de la feuille, distance à la nervure, longueur le long du limbe.
   const LEAF_CUT_FRAGMENT=`
   vec3 leafInfo=vec3(.5,1.,0.);
@@ -355,8 +355,8 @@
     if(vMaterial<27.06||vMaterial>27.19)return;
     vec3 axes=abs(cross(leafX,leafY))*vec3(1.,1.07,.94);
     vec2 p=axes.y>axes.x&&axes.y>axes.z?leafPoint.xz:axes.x>axes.z?leafPoint.zy:leafPoint.xy;
-    float span=max(length(leafX),length(leafY))/.135,grow=1.+.95*smoothstep(.22,.80,span);
-    p/=.135;
+    float octave=max(0.,log2(max(length(leafX),length(leafY))/.040)),grow=1.+.30*fract(octave);
+    p/=.135*exp2(floor(octave));
     for(int i=0;i<3;i++){
       vec2 cell=floor(p),f=p-cell-.5;
       float h=fract(sin(dot(cell+vec2(float(i)*37.,float(i)*17.),vec2(127.1,311.7)))*43758.5453),k=fract(h*57.31),a=h*6.2831853;
@@ -1457,6 +1457,7 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       float tone=leafInfo.x;
       base*=mix(.48,1.42,tone)*mix(vec3(1.14,.84,.60),vec3(.95,1.08,1.),fract(tone*7.3))*(1.+.40*(1.-smoothstep(.02,.11,leafInfo.y)));
       n=normalize(n+1.1*(vec3(fract(tone*13.7),fract(tone*29.3),fract(tone*51.1))-.5));
+      leafTransmission=1.2+1.6*fract(tone*3.1);
     }
     // FERRO 0.3.53 : sols naturels du terrain lus dans la bibliothèque cuite, avec relief, rugosité et occlusion. La
     // teinte de l'hôte (biome, saison) choisit les deux couches plates et colore ; la pente amène éboulis et roche.
