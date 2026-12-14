@@ -628,11 +628,45 @@
       float soft=.018+coatRough*.12+fwidth(reflected.y);
       float above=smoothstep(skyline-soft,skyline+soft,reflected.y);
       float facing=max(dot(reflected,uSunDirection),0.),low=exp(-max(reflected.y,0.)*3.2);
-      vec3 coatSky=mix(uSkyTop,uSkyBottom,low)*(.62+.22*low)+uSunColor*(.30*pow(facing,7.)+.55*pow(facing,90.))*sunlight;
+      vec3 coatSky=mix(uSkyTop,uSkyBottom,low)*(.62+.22*low)+uSunColor*(.07*pow(facing,7.)+.30*pow(facing,140.))*sunlight;
       vec3 coatGround=mix(uAmbient*.10,uAmbient*.30,smoothstep(.02,-.30,reflected.y));
       vec3 coatEnv=mix(inside,mix(coatGround,coatSky,above),outdoors);
       vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor;
-      color=color*(1.-fresnel)+coatEnv*fresnel+solar*(.54*flakes);
+      color=color*(1.-fresnel)+coatEnv*fresnel+solar*(mix(.54,.11,duskSky)*flakes);
+    }
+`;
+  // FERRO 0.3.69 : sous la pluie, une surface lisse renvoie l'horizon découpé par ce qui la borde, pas une teinte. Les échappées
+  // de ciel entre les arbres deviennent des traînées verticales, dorées vers le soleil, brisées par le grain. L'hôte donne la
+  // part de couvert avec effects.photo : 1 = horizon dégagé, 2 = voûte continue.
+  const WET_HORIZON_GLSL = `    float rainSkin=uPhoto>.5&&vOverlay<.5?clamp(uWeather.x,0.,1.)*outdoors:0.;
+    if(recipe>4.5&&recipe<7.5)color*=1.-.42*rainSkin;
+    if(rainSkin>.02&&(trackAsphalt||!naturalGround&&recipe<3.5||recipe>3.5&&recipe<4.5)&&vMaterial!=16.125&&vMaterial!=17.125&&vMaterial!=18.125){
+      float canopy=clamp(uPhoto-1.,0.,1.),up=clamp(geometricNormal.y,0.,1.);
+      vec3 mirror=reflect(-view,normalize(mix(n,geometricNormal,trackAsphalt?.55:0.)));
+      vec2 bearing=normalize(mirror.xz+vec2(.0001));
+      float height=max(mirror.y,0.),facing=max(dot(bearing,normalize(uSunDirection.xz+vec2(.0001))),0.);
+      float gap=noise(bearing*15.+vec2(7.3,19.1)+height*1.7)*.62+noise(bearing*43.+vec2(2.9,41.7)+height*3.1)*.38;
+      gap=smoothstep(.54,.68,gap+.12*pow(facing,6.));
+      float open=mix(smoothstep(.05,.22,height),gap*exp(-height*1.9),canopy);
+      vec3 gold=uSkyBottom*(.90+1.30*gap)+uSunColor*vec3(1.,.84,.58)*(.10*pow(facing,5.)+.62*pow(facing,70.))*gap*(.55+.90*noise(vWorld.xz*vec2(17.,19.)));
+      vec3 horizon=mix(uAmbient*.12,mix(sky*.62,gold,max(canopy,exp(-height*6.))),open);
+      float sheen=trackAsphalt?(.34+.66*puddle)*(.55+.45*noise(vWorld.xz*vec2(5.3,5.9))):.30+.70*up;
+      float film=rainSkin*sheen*(.035+.965*pow(1.-nv,trackAsphalt?3.:5.));
+      color=mix(color*(trackAsphalt?1.-.52*rainSkin:1.),horizon,clamp(film,0.,.92));
+    }
+`;
+  // FERRO 0.3.69 : au couchant, l'air humide entre les arbres s'éclaire autour du soleil et se découpe en rayons. Le motif ne
+  // dépend que de la direction du regard autour du soleil : troncs, feuilles et route portent les mêmes rayons, sans passe de plus.
+  const SUN_SHAFTS_GLSL = `    if(uPhoto>.5&&vOverlay<.5&&outdoors>.5){
+      float dusk=duskSky;
+      if(dusk>0.){
+        vec3 sunAxis=normalize(uSunDirection),sunSide=normalize(vec3(sunAxis.z,0.,-sunAxis.x)+vec3(.0001,0.,0.)),sunOver=cross(sunAxis,sunSide);
+        float toSun=max(dot(-view,sunAxis),0.);
+        vec2 spoke=normalize(vec2(dot(-view,sunSide),dot(-view,sunOver))+vec2(.0001));
+        float shafts=smoothstep(.36,.74,noise(spoke*4.1+vec2(9.7,3.1))*.6+noise(spoke*13.+vec2(5.3,21.7))*.4);
+        float air=1.-exp(-distanceToEye*.016);
+        color+=uSunColor*vec3(1.,.86,.62)*dusk*air*(pow(toSun,9.)*(.002+.026*shafts)+pow(toSun,60.)*.030);
+      }
     }
 `;
   const SURFACE_NOISE_RESULT='    return .5+(noise(uv*frequency)-.5)*detail;';
@@ -1292,7 +1326,7 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
     } else if(m<17.5) {
       // BITUME : peinture satinée 17, couleur conservée sous le ciel en incidence rasante.
       base=(vColor.w>.5?tintRGB:vec3(.5))*(.95+grain*.05);
-      roughness=mix(.46,.3,uPhoto);metalness=.04;
+      roughness=mix(.46,.3,min(uPhoto,1.));metalness=.04;
     } else {
       // PDR : tissu et peau des figurines.
       base=(vColor.w>.5?tintRGB:vec3(.5))*(.9+grain*.14);
@@ -1635,7 +1669,10 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
     float nv=max(dot(n,view),0.),grazing=pow(1.-nv,5.);
     vec3 environmentFresnel=f0+(max(vec3(1.-roughness),f0)-f0)*grazing;
     color+=environmentReflection*environmentFresnel*(.18+1.3*(1.-roughness)*(1.-roughness))*(.5+metalness*2.5)*(naturalGround?.45:1.);
-${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine — reflet net du soleil, renvoi chaud du sol et reflet
+    // 0.3.69 : part de couchant, zéro tant que le bleu domine à l'horizon. Le soleil rasant y est quatre fois plus vif que
+    // l'ambiance : son éclat direct est ramené à la dynamique d'une photo, sans quoi chaque arête se consume.
+    float duskSky=uPhoto>.5?smoothstep(.35,.75,clamp(1.-uSkyBottom.b/max(max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b),.001),0.,1.)):0.;
+${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine — reflet net du soleil, renvoi chaud du sol et reflet
     // d'environnement renforcé sur les surfaces lisses. Réservé à uPhoto>0 ; la qualité Légère reste identique.
     if(uPhoto>.5){
       vec3 sunDir=normalize(uSunDirection);
@@ -1645,7 +1682,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       // 0.3.67 : un triangle de feuillage vaut des dizaines de feuilles en désordre ; l'éclat plein le blanchissait d'un bloc.
       if(recipe>6.5&&recipe<7.5)glint*=.05;
       if(naturalGround)glint*=.04;
-      color+=uSunColor*glint*sunlight*1.5;
+      color+=uSunColor*glint*sunlight*mix(1.5,.34,duskSky);
       if(recipe>8.5)color+=base*(uAmbient*.42+uSunColor*sunlight*.16)*pow(1.-nv,3.6)*.22;
       vec3 groundBounce=mix(vec3(.10,.085,.06),uAmbient*.5,.5);
       color+=groundBounce*environmentFresnel*(1.-smoothstep(-.4,.12,reflected.y))*(.3+.7*(1.-roughness))*(naturalGround?.25:1.);
@@ -1666,7 +1703,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       float sunward=pow(max(dot(-view,normalize(uSunDirection)),0.),6.);
       color=mix(color,mix(uSkyBottom,uFogColor,.35)+uSunColor*sunward*.18,min(aerial*outdoors,.72));
     }
-    color=color/(color+vec3(.76));
+${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
     color=pow(max(color,vec3(0.)),vec3(.4545));
     // PDR (voile) : hors de la vue du joueur, le dehors s'assombrit et perd ses couleurs ; à force 0, rien ne change.
     if(uVoileForce>0.&&outdoors>.5){
@@ -1816,16 +1853,22 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     float elevation=clamp(ray.y,0.,1.);
     vec3 color=mix(uSkyBottom,uSkyTop,pow(elevation,.55));
     float sun=max(0.,dot(ray,uSunDirection));
-    color+=uSunColor*(pow(sun,48.)*.20+pow(sun,650.)*.65+smoothstep(.99925,.99965,sun)*2.8)*(1.-uSkyNight);
+    float brightest=max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b);
+    // FERRO 0.3.69 : couchant, de 0 (bleu dominant à l'horizon : rien ne change) à 1. Le disque y est petit et doré.
+    float dusk=smoothstep(.35,.75,clamp(1.-uSkyBottom.b/max(brightest,.001),0.,1.))*(1.-uSkyNight);
+    vec3 sunTint=uSunColor*mix(vec3(1.),vec3(.34,.27,.16),dusk);
+    color+=sunTint*(pow(sun,48.)*.20+pow(sun,650.)*.65+smoothstep(mix(.99925,.99982,dusk),mix(.99965,.99993,dusk),sun)*2.8)*(1.-uSkyNight);
     // Below the cloud and star horizons their existing smoothstep weights are exactly zero.
     float clouds=0.;
     if(ray.y>-.03){
       vec2 cloudUV=ray.xz/max(.13,ray.y+.18)*1.8+uCloudOffset;
       clouds=smoothstep(.68-uWeather.y*.49,.88-uWeather.y*.41,cloud(cloudUV))*smoothstep(-.03,.16,ray.y);
       float skyLight=clamp(max(max(uSkyBottom.r,uSkyBottom.g),uSkyBottom.b)*1.5,.025,1.);
-      vec3 cloudColor=mix(uSkyBottom,vec3(1.12,1.10,1.01)*skyLight,.62)+uSunColor*pow(sun,6.)*.12;
+      // 0.3.69 : au couchant, le nuage prend la teinte de l'horizon et le soleil perce dessous.
+      vec3 cloudColor=mix(uSkyBottom,mix(vec3(1.12,1.10,1.01)*skyLight,uSkyBottom*.80,dusk*.85),.62)+uSunColor*pow(sun,6.)*.12;
       cloudColor=mix(cloudColor,vec3(.075,.09,.12)*skyLight,uWeather.z*.84);
       color=mix(color,cloudColor,clouds*.92);
+      color+=sunTint*(pow(sun,14.)*.06+pow(sun,90.)*.20+pow(sun,3200.)*1.8)*dusk*clouds;
     }
     color+=vec3(.65,.72,.90)*uWeather.w;
     // The geographic coastline supplies real silhouettes; keep the open sea horizon clear.
