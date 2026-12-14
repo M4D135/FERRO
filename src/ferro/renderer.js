@@ -55,10 +55,12 @@
     // Reprises après toutes les couches : carbone verni, la trame cuite du carbone (couche 18) sous le vernis
     // brillant de la famille laquée.
     ['varnishedCarbon',16.375,18,.12,2,.25,0],
+    // Feuilles découpées (0.3.70) : la couche des feuillus, rejetée hors des limbes.
+    ['cutLeaves',27.125,8,.70,2,.8,0],
   ].map(([name,id,layer,tile,mode,relief,near])=>Object.freeze({name,id,layer,tile,mode,relief,near})));
   const MATERIALS = Object.freeze({weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,
     organicSoil:25,fibrousBark:26,botanicalFoliage:27,fineLeather:28,wovenFabric:29,
-    plateBark:26.25,fissuredBark:26.375,broadLeaves:27.25,pineNeedles:27.375,limeStucco:22.25,
+    plateBark:26.25,fissuredBark:26.375,broadLeaves:27.25,cutLeaves:27.125,pineNeedles:27.375,limeStucco:22.25,
     rubbleMasonry:23.375,ashlarStone:23.125,canalTiles:24.25,limestoneRock:23.25,
     zincRoof:24.375,slateRoof:23.875,marseilleTiles:23.75,palmBark:25.875,oliveBark:25.75,
     denim:18.125,cottonJersey:18.25,woolKnit:18.375,grainedLeather:28.125,
@@ -340,6 +342,31 @@
     vec3 cell=floor(vLocal*max(vDimensions,vec3(.001))*64.);
     float grain=fract(52.9829189*fract(dot(cell.xz,vec2(.06711056,.00583715))+cell.y*.0137));
     if(grain>=vOpacity)discard;
+  }`;
+
+  // FERRO 0.3.70 : feuilles découpées (cutLeaves, 27.125). Un triangle de houppier porte une grappe de petites feuilles
+  // tirées au hasard dans son plan, ancrées au maillage : couleur et ombres rejettent les mêmes trous, sans un triangle
+  // de plus. Au loin, quand une feuille passe sous le pixel, elle grandit jusqu'à fermer la grappe : pas de scintillement.
+  // leafInfo : tirage de la feuille, distance à la nervure, longueur le long du limbe.
+  const LEAF_CUT_FRAGMENT=`
+  vec3 leafInfo=vec3(.5,1.,0.);
+  void leafCutDiscard(){
+    vec3 leafPoint=vLocal*vDimensions,leafX=dFdx(leafPoint),leafY=dFdy(leafPoint);
+    if(vMaterial<27.06||vMaterial>27.19)return;
+    vec3 axes=abs(cross(leafX,leafY))*vec3(1.,1.07,.94);
+    vec2 p=axes.y>axes.x&&axes.y>axes.z?leafPoint.xz:axes.x>axes.z?leafPoint.zy:leafPoint.xy;
+    float span=max(length(leafX),length(leafY))/.135,grow=1.+.95*smoothstep(.22,.80,span);
+    p/=.135;
+    for(int i=0;i<3;i++){
+      vec2 cell=floor(p),f=p-cell-.5;
+      float h=fract(sin(dot(cell+vec2(float(i)*37.,float(i)*17.),vec2(127.1,311.7)))*43758.5453),k=fract(h*57.31),a=h*6.2831853;
+      f-=(vec2(k,fract(h*113.7))-.5)*.20;
+      float size=mix(.40,.54,k)*grow,x=(f.x*cos(a)+f.y*sin(a))/size,y=(f.y*cos(a)-f.x*sin(a))/size;
+      float limb=(1.-x*x)*(.56-.16*x)*(1.+.30*sin(x*10.5+h*6.));
+      if(abs(x)<1.&&abs(y)<limb){leafInfo=vec3(fract(h*331.9),abs(y),x);return;}
+      p=mat2(.7986,.6018,-.6018,.7986)*p*1.13+vec2(3.7,8.1);
+    }
+    discard;
   }`;
 
   // Local wind is an opt-in instance flag, independent of material and surface
@@ -694,7 +721,7 @@ ${MATERIAL_LIBRARY.map(e=>`    if(abs(v-${glslNumber(e.id)})<.001){entry=vec4(${
   flat in float vObject;
   flat in vec4 vColor;
   ${GROUND_COVER_FRAGMENT}
-  ${OPAQUE_OPACITY_FRAGMENT}
+  ${OPAQUE_OPACITY_FRAGMENT}${LEAF_CUT_FRAGMENT}
   uniform vec3 uEye;
   uniform vec4 uWeather;uniform vec2 uCloudOffset;
   uniform highp sampler2DArray uPbrAlbedo;uniform highp sampler2DArray uPbrNormal;uniform highp sampler2DArray uPbrRough;uniform float uPbrReady;
@@ -911,6 +938,7 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
   }
   void main() {
     groundCoverDiscard();
+    leafCutDiscard();
     bool smoothTerrainTint=vColor.w>1.5;
     vec3 tintRGB=smoothTerrainTint?vSurfaceNormal:vColor.rgb;
     vec3 geometricNormal=normalize(vNormal), n=geometricNormal;
@@ -1424,6 +1452,12 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       if(m>9.5&&m<11.5)n=reliefNormal(n,organicHeight*fineDetail);
       if(m>12.5&&m<15.5)n=reliefNormal(n,urbanHeight*fineDetail);
     }
+    if(vMaterial>27.06&&vMaterial<27.19){
+      // 0.3.70 : chaque feuille découpée a son pigment, son inclinaison et sa nervure claire.
+      float tone=leafInfo.x;
+      base*=mix(.48,1.42,tone)*mix(vec3(1.14,.84,.60),vec3(.95,1.08,1.),fract(tone*7.3))*(1.+.40*(1.-smoothstep(.02,.11,leafInfo.y)));
+      n=normalize(n+1.1*(vec3(fract(tone*13.7),fract(tone*29.3),fract(tone*51.1))-.5));
+    }
     // FERRO 0.3.53 : sols naturels du terrain lus dans la bibliothèque cuite, avec relief, rugosité et occlusion. La
     // teinte de l'hôte (biome, saison) choisit les deux couches plates et colore ; la pente amène éboulis et roche.
 #ifdef FERRO_GROUND_LIBRARY
@@ -1818,8 +1852,8 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
   precision highp float;
   flat in float vMaterial;in vec3 vWorld;in vec3 vLocal;flat in vec3 vDimensions;
   ${GROUND_COVER_FRAGMENT}
-  ${OPAQUE_OPACITY_FRAGMENT}
-  void main() {groundCoverDiscard();opaqueOpacityDiscard();if(vMaterial>12.1&&vMaterial<12.4)discard;}`;
+  ${OPAQUE_OPACITY_FRAGMENT}${LEAF_CUT_FRAGMENT}
+  void main() {groundCoverDiscard();opaqueOpacityDiscard();leafCutDiscard();if(vMaterial>12.1&&vMaterial<12.4)discard;}`;
   const POST_VERT=`#version 300 es
   precision highp float;
   out vec2 vUV;

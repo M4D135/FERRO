@@ -298,6 +298,7 @@ async function create(canvas,options={}){
  // des surfaces cachées). Un groupe d'instances passe au pipeline masqué si l'une d'elles peut rejeter des fragments,
  // selon les mêmes règles que les nuanceurs : prairie (drapeau 16), fondu d'opacité (marqueur hors de [0,1]), plan de
  // mer troué (matières 11,5 à 12,1) ; en profondeur, la mer animée (12,1 à 12,4) au lieu des plans troués. Le
+ // feuilles découpées (27.125) rejettent dans les deux passes. Le
  // classement est fait à l'envoi des instances et rangé dans l'emplacement ; les groupes de l'hôte ne sont pas modifiés.
  function classifyMasks(slot,batch){
   const groups=batch.groups||NONE,values=batch.values,n=groups.length;
@@ -307,7 +308,7 @@ async function create(canvas,options={}){
    const g=groups[i],first=g.offset>>2,end=first+g.count*16;let color=0,depth=0;
    for(let at=first;at<end;at+=16){
     const flags=values[at+11],marker=values[at+15],m=values[at+3];
-    if(marker>1||marker<0||(flags&16)){color=depth=1;break;}
+    if(marker>1||marker<0||(flags&16)||m>27.06&&m<27.19){color=depth=1;break;}
     if(m>=11.5&&m<12.1)color=1;else if(m>12.1&&m<12.4)depth=1;
     if(color&&depth)break;
    }

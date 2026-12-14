@@ -41,7 +41,8 @@ test('the bake allocates six soils plus the catalogue, and the engine table only
   for(const e of library.slice(premieres.length)){
     const couche=premieres.find(f=>f.layer===e.layer);
     assert(couche,e.name+' : finition d’une couche cuite');
-    assert.notEqual(Math.floor(e.id+.5),Math.floor(couche.id+.5),e.name+' : une finition change de famille');
+    // 0.3.70 : les feuilles découpées gardent la famille du feuillage, seule leur silhouette change.
+    if(e.name!=='cutLeaves')assert.notEqual(Math.floor(e.id+.5),Math.floor(couche.id+.5),e.name+' : une finition change de famille');
   }
   library.forEach(e=>{
     const recipe=Math.floor(e.id+.5);

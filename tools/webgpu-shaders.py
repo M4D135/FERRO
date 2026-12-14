@@ -61,13 +61,14 @@ MASK_PROLOGUE='''
 void ferroMaskPrologue(){
   groundCoverDiscard();
   opaqueOpacityDiscard();
+  leafCutDiscard();
   if(vMaterial>=11.5&&vMaterial<12.5){
     if(vMaterial>12.04&&vMaterial<12.06&&max(abs(vWorld.x),abs(vWorld.z))<=4000.)discard;
     if(vAnchor.y<0.&&uSeaMotion.w>.5){vec2 seaOffset=abs(vWorld.xz-uSeaOrigin.xy);if(vMaterial<12.1&&max(seaOffset.x,seaOffset.y)<uSeaOrigin.z)discard;}
   }
 }
 '''
-DEPTH_MASK='void main() {groundCoverDiscard();opaqueOpacityDiscard();if(vMaterial>12.1&&vMaterial<12.4)discard;}'
+DEPTH_MASK='void main() {groundCoverDiscard();opaqueOpacityDiscard();leafCutDiscard();if(vMaterial>12.1&&vMaterial<12.4)discard;}'
 def exact(src,target,replacement=''):
  if src.count(target)!=1:raise ValueError(f'cible attendue une fois, trouvée {src.count(target)} : {target}')
  return src.replace(target,replacement)
@@ -83,9 +84,9 @@ def mask_variants(name,fragment):
  if name=='depth':
   exact(fragment,DEPTH_MASK,DEPTH_MASK)
   return None,fragment
- core=exact(exact(fragment,'groundCoverDiscard();'),'opaqueOpacityDiscard();')
+ core=exact(exact(exact(fragment,'groundCoverDiscard();'),'opaqueOpacityDiscard();'),'leafCutDiscard();')
  for target in SEA_DISCARDS:core=exact(core,target)
- opaque=remove_function(remove_function(core,'groundCoverDiscard'),'opaqueOpacityDiscard')
+ opaque=remove_function(remove_function(remove_function(core,'groundCoverDiscard'),'opaqueOpacityDiscard'),'leafCutDiscard')
  if re.search(r'\bdiscard\b',opaque):raise ValueError(name+' : discard restant dans le fragment opaque')
  main=list(re.finditer(r'\bvoid\s+main\s*\(\s*\)\s*\{',core))
  if len(main)!=1:raise ValueError(name+' : main attendu une fois')

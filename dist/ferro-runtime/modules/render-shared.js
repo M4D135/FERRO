@@ -48,10 +48,12 @@
     // Reprises après toutes les couches : carbone verni, la trame cuite du carbone (couche 18) sous le vernis
     // brillant de la famille laquée.
     ['varnishedCarbon',16.375,18,.12,2,.25,0],
+    // Feuilles découpées (0.3.70) : la couche des feuillus, rejetée hors des limbes.
+    ['cutLeaves',27.125,8,.70,2,.8,0],
   ].map(([name,id,layer,tile,mode,relief,near])=>Object.freeze({name,id,layer,tile,mode,relief,near})));
   const MATERIALS = Object.freeze({weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,
     organicSoil:25,fibrousBark:26,botanicalFoliage:27,fineLeather:28,wovenFabric:29,
-    plateBark:26.25,fissuredBark:26.375,broadLeaves:27.25,pineNeedles:27.375,limeStucco:22.25,
+    plateBark:26.25,fissuredBark:26.375,broadLeaves:27.25,cutLeaves:27.125,pineNeedles:27.375,limeStucco:22.25,
     rubbleMasonry:23.375,ashlarStone:23.125,canalTiles:24.25,limestoneRock:23.25,
     zincRoof:24.375,slateRoof:23.875,marseilleTiles:23.75,palmBark:25.875,oliveBark:25.75,
     denim:18.125,cottonJersey:18.25,woolKnit:18.375,grainedLeather:28.125,
