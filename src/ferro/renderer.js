@@ -916,6 +916,14 @@ ${BOLT_GLSL}  uniform highp sampler2DArray uPbrAlbedo;uniform highp sampler2DArr
     return mix(mix(hash(a),hash(a+vec2(1,0)),b.x),
       mix(hash(a+vec2(0,1)),hash(a+vec2(1,1)),b.x),b.y);
   }
+  // 0.3.84 : interpolation de deux coupes d'un bruit volumique. Une projection
+  // unique sur le plan de la roue étirait le grain en longues traînées au roulage.
+  float rubberNoise(vec3 p){
+    float z=floor(p.z),t=fract(p.z);
+    const vec2 stepZ=vec2(23.,71.);
+    vec2 uv=p.xy+stepZ*z;
+    return mix(noise(uv),noise(uv+stepZ),t*t*(3.-2.*t));
+  }
   // Integrate grain towards its mean before it becomes smaller than a pixel.
   // Frequencies are in world/object metres, independently of display resolution.
   float surfaceNoise(vec2 uv,float frequency,float pixelSpan){
@@ -1942,12 +1950,16 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
         // restent dans le repère du pneu, y compris au braquage et au roulage.
         float damp=clamp(uWeather.x,0.,1.),closeTyre=1.-smoothstep(2.6,4.8,distanceToEye);
         vec3 tyre=vLocal*vDimensions;
-        vec2 st=tyre.xy+tyre.z*vec2(.714,-.861);
-        float resolved=1.-smoothstep(.0012,.006,length(fwidth(st)));
-        float wear=mix(.50,noise(st*346.),resolved);
-        float bead=mix(.50,noise(st*189.+vec2(4.5,8.2)),resolved);
-        float flecks=smoothstep(.71,.96,bead)*(.12+.88*wear);
-        float film=(.39+.72*noise(st*41.))*(.62+.76*wear);
+        float span=max(length(dFdx(tyre)),length(dFdy(tyre)));
+        float resolved=1.-smoothstep(.0012,.0052,span);
+        float wear=.50,bead=.50,patches=.50;
+        if(resolved>0.){
+          wear=mix(.50,rubberNoise(tyre*346.),resolved);
+          bead=mix(.50,rubberNoise(tyre*189.+vec3(4.5,8.2,2.4)),resolved);
+        }
+        if(span<.032)patches=mix(rubberNoise(tyre*58.),.5,smoothstep(.008,.032,span));
+        float flecks=smoothstep(.68,.90,bead)*(.12+.88*wear);
+        float film=(.22+1.06*patches)*(.52+.96*wear);
         float rimBand=pow(1.-clamp(nv,0.,1.),5.)*top;
         float grazingBand=pow(max(0.,dot(n,normalize(view+vec3(0.,1.4,0.)))),19.);
         float horizon=exp(-pow(abs(reflect(-view,n).y-.34)/.23,2.));
@@ -1960,9 +1972,13 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
         color+=skyBand*film*(.025*crown+.090*rimBand+.067*grazingBand)*(.35+.65*top);
         color+=damp*skyBand*(.011+.063*crown+.134*grazingBand+.29*rimBand)*film;
         // La crête humide reflète aussi la trouée du ciel, même à l'ombre du stand.
-        color+=closeTyre*day*vec3(1.09,.93,.82)*(.054+.058*top+.44*crown+.64*horizon*crown)*film;
-        color+=closeTyre*skyBand*(.20*grazingBand+.54*rimBand+.23*damp*horizon)*film*top;
-        color+=skyBand*flecks*crown*(.35+2.25*damp+.66*closeTyre);
+        // La lumière diffuse du jour est plus intense que celle du couchant.
+        // Seule la pellicule sur la crête humide peut la renvoyer en plein.
+        float bounce=closeTyre*(.19+.81*duskSky)*(.72+.28*damp);
+        color+=bounce*day*vec3(1.09,.93,.82)*(.050+.053*top+.44*crown+.64*horizon*crown)*film;
+        color+=bounce*skyBand*(.22*grazingBand+.81*rimBand+.24*damp*horizon)*film*top;
+        color+=skyBand*flecks*crown*(.10+2.61*damp+(.09+.33*damp)*closeTyre);
+        color+=skyBand*closeTyre*duskSky*pow(max(0.,n.y),12.)*film*(.24+.19*damp);
       }else{
         float fold=pow(max(0.,dot(n,normalize(view+vec3(0.,1.1,0.)))),24.);
         vec2 hide=vSurface.xy+vSurface.z*vec2(.35,.8);
@@ -1972,6 +1988,18 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
         color+=base*day*(.21+1.38*top)+day*(.020+.22*edge+.48*fold)*top;
         color*=leather*wrap;
       }
+    }
+    // Cadran émaillé sous une glace bombée, en retrait de la lunette.
+    // Les graduations et aiguilles sont des pièces indépendantes au-dessus du fond.
+    if(objectPhoto&&vMaterial==18.0625){
+      vec2 dial=vLocal.zy*2.;
+      float r=length(dial);
+      float recess=smoothstep(.68,.99,r)*(.56+.31*dial.y);
+      float sag=dot(dial,dial)*.065;
+      float upper=reflected.y+.24*dial.y-sag;
+      float gleam=exp(-pow(abs(upper-.38)/.067,2.));
+      vec3 glaze=uSkyBottom*.084+uAmbient*.17;
+      color=base*uAmbient*(.75-.36*dial.y)*(1.-recess)+glaze*(.055+.42*gleam)*(.96-.53*r);
     }
     // Magnésium et acier tourné des roues et de la direction. Le poli radial suit
     // le moyeu même lorsque le volant tourne, le bord capte la voûte du ciel.
