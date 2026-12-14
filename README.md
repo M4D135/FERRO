@@ -1,6 +1,6 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). La version actuelle est la **0.3.52**.
+Moteur procédural de référence pour **EMPRISE, METAL, BITUME, Point de rupture et DESERT**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Cette branche prépare **0.3.85-matieres.1**. [Catalogue et qualification](docs/matieres-0385.md).
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 
@@ -51,13 +51,14 @@ L'atelier publié est disponible sur [ferro.estrasse.fr](https://ferro.estrasse.
 
 ```sh
 python3 tools/install-ferro.py emprise /chemin/vers/emprise
+python3 tools/install-ferro.py desert /chemin/vers/desert
 python3 tools/install-ferro.py metal /chemin/vers/METAL
 python3 tools/install-ferro.py bitume /chemin/vers/bitume
 python3 tools/install-ferro.py point-de-rupture /chemin/vers/point-de-rupture/Jeu
 python3 tools/check-ferro-lock.py /chemin/vers/le/jeu
 ```
 
-Les 34 modules de `src/ferro/` sont la référence. Chaque jeu sélectionne les modules nécessaires à son build et conserve ses règles, réglages et styles dans ses adaptateurs. `FERRO.lock.json` contrôle les empreintes des copies. Les corrections du moteur se font ici, puis se propagent après validation sur EMPRISE et les jeux concernés.
+Les 35 modules de `src/ferro/` sont la référence. Chaque jeu sélectionne les modules nécessaires à son build et conserve ses règles, réglages et styles dans ses adaptateurs. `FERRO.lock.json` contrôle les empreintes des copies. Les corrections du moteur se font ici, puis se propagent après validation sur EMPRISE et les jeux concernés.
 
 ## Origine et validation
 

@@ -8,6 +8,7 @@ import argparse,hashlib,json,pathlib,shutil
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 MAPPING={
  'emprise':{},
+ 'desert':{},
  'metal':{name:'src/'+name+'.js' for name in ['passages','brain','loop','schedule','jobs','demo','fmath','renderer','physics-geometry','physics','destruction','input','motion','effects','audio','music','imuse','surface','gpu-profile','skies','reflections']},
  'bitume':{'renderer':'src/moteur/renderer.js','geometry':'src/carene.js'},
  'point-de-rupture':{'renderer':'src/moteur/renderer.js','navigation':'src/sim/nav.js'}

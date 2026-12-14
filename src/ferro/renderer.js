@@ -58,7 +58,10 @@
     // Feuilles découpées (0.3.70) : la couche des feuillus, rejetée hors des limbes.
     ['cutLeaves',27.125,8,.70,2,.8,0],
   ].map(([name,id,layer,tile,mode,relief,near])=>Object.freeze({name,id,layer,tile,mode,relief,near})));
-  const MATERIALS = Object.freeze({weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,
+  const MATERIALS = Object.freeze({
+    faceSkin:18.03125,leftPalm:18.05859375,rightPalm:18.06640625,bodySkin:18.09375,
+    coastalGround:25.25,linenCanvas:29.0625,weatheredBrass:1.0625,
+    weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,
     organicSoil:25,fibrousBark:26,botanicalFoliage:27,fineLeather:28,wovenFabric:29,
     plateBark:26.25,fissuredBark:26.375,broadLeaves:27.25,cutLeaves:27.125,pineNeedles:27.375,limeStucco:22.25,
     rubbleMasonry:23.375,ashlarStone:23.125,canalTiles:24.25,limestoneRock:23.25,
@@ -852,7 +855,10 @@ ${MATERIAL_LIBRARY.map(e=>`    if(abs(v-${glslNumber(e.id)})<.001){entry=vec4(${
     return false;
   }
 `;
-  const BASE_FRAG = `#version 300 es
+  // Le générateur WGSL embarque le catalogue complet. WebGL ne compile les
+  // variantes de proximité que sur demande pour conserver les profils existants.
+  function worldSource(detail){
+    return `#version 300 es
   precision highp float;
   in vec3 vWorld;
   in vec3 vNormal;
@@ -873,7 +879,7 @@ ${MATERIAL_LIBRARY.map(e=>`    if(abs(v-${glslNumber(e.id)})<.001){entry=vec4(${
   uniform vec4 uWeather;uniform vec2 uCloudOffset;
 ${BOLT_GLSL}  uniform highp sampler2DArray uPbrAlbedo;uniform highp sampler2DArray uPbrNormal;uniform highp sampler2DArray uPbrRough;uniform float uPbrReady;
 #ifdef FERRO_GROUND_LIBRARY
-  uniform highp sampler2DArray uGroundAlbedo;uniform highp sampler2DArray uGroundDetail;uniform float uGroundReady;
+  uniform highp sampler2DArray uGroundAlbedo;uniform highp sampler2DArray uGroundDetail;uniform float uGroundReady;${detail?'uniform float uMaterialDetail;':''}
 #endif
   uniform vec3 uLightDirection[12];
   uniform vec2 uLightCone[12];
@@ -1012,7 +1018,15 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
     gradient*=min(1.,scale*.35/max(length(gradient),.000001));
     return normalize(scale*n-gradient);
   }
-  vec3 microReliefNormal(vec3 n,float height) {
+${detail?`// Deux tranches adjacentes d'un bruit de valeur, interpolation dans la profondeur.
+float derme(vec3 p){
+ float h=floor(p.z);
+ float f=fract(p.z);
+ vec2 shift=vec2(23.0,41.0);
+ vec2 planeSkin=p.xy+h*shift;
+ return mix(noise(planeSkin),noise(planeSkin+shift),f*f*(3.0-2.0*f));
+}
+`:''}  vec3 microReliefNormal(vec3 n,float height) {
     // The historical relief helper has a metre-scale determinant floor. Small
     // objects need its scale-invariant equivalent; old materials keep that path.
     vec3 dx=dFdx(vWorld),dy=dFdy(vWorld),r1=cross(dy,n),r2=cross(n,dx);
@@ -1103,7 +1117,8 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
     bool lightSoil=smoothTerrainTint&&vMaterial==8.125;
     bool roadGrain=smoothTerrainTint&&vMaterial==14.125,roadPaint=smoothTerrainTint&&vMaterial==14.25;
     bool trackAsphalt=smoothTerrainTint&&vMaterial==21.125;
-    bool terrainUV=smoothTerrainTint&&(lightSoil||roadGrain||roadPaint||vMaterial==25.125||trackAsphalt);
+${detail?`    bool coastal=smoothTerrainTint&&vMaterial==25.25;
+`:''}    bool terrainUV=smoothTerrainTint&&(${detail?'coastal||':''}lightSoil||roadGrain||roadPaint||vMaterial==25.125||trackAsphalt);
     vec2 uv=terrainUV?vWorld.xz:(an.y>.65?vSurface.xz:(an.x>an.z?vSurface.zy:vSurface.xy));
     float recipe=vMaterial>20.5&&vMaterial<29.5?floor(vMaterial+.5)-20.:0.;
     // FERRO 0.3.61 : catalogue de matières sur les maillages qui le demandent (variantes fractionnaires). Les dérivées
@@ -1609,7 +1624,184 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       if(m>9.5&&m<11.5)n=reliefNormal(n,organicHeight*fineDetail);
       if(m>12.5&&m<15.5)n=reliefNormal(n,urbanHeight*fineDetail);
     }
-    if(vMaterial>27.06&&vMaterial<27.19){
+${detail?`    // Peau. Coordonnées locales en mètres. Filtrage progressif sous le pixel.
+bool isSkin=vMaterial==18.03125||vMaterial==18.05859375||vMaterial==18.06640625||vMaterial==18.09375;
+if(isSkin){
+ vec3 dpSkin=vLocal*vDimensions;
+ vec3 skinA=dpSkin;
+ vec3 skinB=dpSkin.yzx+vec3(0.137,0.65,0.037);
+ vec3 skinC=dpSkin.zxy+vec3(0.038,0.087,0.085);
+ float skinPx=max(length(dFdx(dpSkin)),length(dFdy(dpSkin)));
+ float skinNear=1.0-smoothstep(0.00055,0.0025,skinPx);
+ float skinFine=1.0-smoothstep(0.00022,0.00091,skinPx);
+ float complexion=(derme(skinA*33.0)+derme(skinB*54.0)-1.0);
+ float pigment=(derme(skinB*123.0)+derme(skinC*184.0)-1.0);
+ float skinGrain=(derme(skinA*523.0)+derme(skinB*771.0)-1.0)*skinNear;
+ float poreField=(derme(skinC*1363.0)+derme(skinA*948.0)-1.0)*skinFine;
+ float pores=smoothstep(0.26,0.75,poreField);
+ float sunspots=smoothstep(0.68,0.91,derme(skinA*463.0)*0.76+derme(skinC*148.0)*0.24)*skinNear;
+ float warmth=0.054*complexion+0.042*pigment;
+ float reliefSkin=skinGrain*0.000074+poreField*0.000048-pores*0.000051+pigment*0.000061;
+ float foldSkin=0.0;
+ float blush=0.0;
+ float matte=0.64;
+ vec3 flesh=tintRGB*(0.98+complexion*0.049+pigment*0.041+skinGrain*0.093+poreField*0.038-pores*0.079);
+ if(vMaterial<18.05){
+  float fx=abs(dpSkin.x);
+  float fy=dpSkin.y;
+  float frontSkin=1.0-smoothstep(-0.048,0.002,dpSkin.z);
+  float cheek=length((vec2(fx,fy)-vec2(0.044,0.094))/vec2(0.031,0.022));
+  float nose=length((vec2(fx,fy)-vec2(0.0,0.087))/vec2(0.019,0.026));
+  float orbit=length((vec2(fx,fy)-vec2(0.032,0.119))/vec2(0.024,0.015));
+  float eyeShadow=exp(-orbit*orbit*1.12)*frontSkin;
+  float noseTint=exp(-nose*nose);
+  float sun=exp(-cheek*cheek);
+  blush=(0.68*sun+0.9*noseTint)*frontSkin+0.64*smoothstep(0.068,0.085,fx);
+  float jawLine=0.042+0.013*smoothstep(0.012,0.026,fx)+0.029*smoothstep(0.025,0.072,fx);
+  float stubble=(1.0-smoothstep(-0.005,0.008,fy-jawLine+0.004*pigment))*(1.0-smoothstep(-0.025,0.01,dpSkin.z));
+  flesh=flesh*mix(vec3(1.0),vec3(0.39,0.43,0.45),stubble*(0.78+0.41*skinGrain));
+  float lowerLid=abs(fy-0.108-9.5*(fx-0.033)*(fx-0.033)+pigment*0.00035);
+  float eyeFold=(1.0-smoothstep(0.00012,0.0016,lowerLid))*(1.0-smoothstep(0.008,0.017,abs(fx-0.034)));
+  float smile=abs(fy-0.064+1.23*(fx-0.022)+0.0011*pigment);
+  float nasalFold=(1.0-smoothstep(0.0002,0.0028,smile))*(1.0-smoothstep(0.003,0.014,abs(fx-0.023)));
+  float browLine=abs(fy-0.151+1.7*fx*fx+0.00076*complexion+0.00029*skinGrain);
+  float forehead=(1.0-smoothstep(0.00018,0.0012,browLine))*(1.0-smoothstep(0.026,0.046,fx));
+  foldSkin=frontSkin*(eyeFold*0.81+nasalFold*0.65+forehead*0.4);
+  flesh=flesh*mix(vec3(1.0),vec3(0.63,0.59,0.64),eyeShadow);
+  flesh=flesh*mix(vec3(1.0),vec3(0.73,0.63,0.55),sunspots*frontSkin*(0.35+0.63*sun+0.32*noseTint));
+  matte=0.628-0.076*noseTint-0.04*sun;
+ }else if(vMaterial<18.08){
+  float palm=1.0-smoothstep(-0.37,0.30,vFaceNormal.z);
+  float fingertips=1.0-smoothstep(-0.161,-0.121,dpSkin.y);
+  float heel=smoothstep(-0.115,-0.029,dpSkin.y);
+  float fp=dpSkin.x*0.7+dpSkin.y*0.34+dpSkin.z*0.56+0.0011*pigment;
+  float prints=sin(fp*8390.0)*skinFine*palm;
+  float ligaments=sin(435.0*dpSkin.y+0.77*pigment+1.19*complexion)*skinNear;
+  float palmX=dpSkin.x*sign(vMaterial-18.0625);
+  float palmY=dpSkin.y;
+  float heartLine=abs(palmY+0.066-0.14*palmX-4.0*palmX*palmX+0.00052*skinGrain);
+  float headLine=abs(palmY+0.05+0.35*palmX+4.0*palmX*palmX+0.00049*skinGrain);
+  float lifeLine=abs(palmX-0.011-12.0*(palmY+0.036)*(palmY+0.036)+0.00029*skinGrain);
+  float handFurrow=(1.0-smoothstep(0.00014,0.00106,min(headLine,heartLine)))*(1.0-smoothstep(0.023,0.041,abs(palmX)));
+  float thumbFold=(1.0-smoothstep(0.0001,0.00117,lifeLine))*(1.0-smoothstep(0.016,0.036,abs(palmY+0.037)));
+  float wristLines=abs(dpSkin.y+0.011+dpSkin.x*0.083+0.00072*complexion);
+  foldSkin=(1.0-smoothstep(0.0001,0.0014,wristLines)+max(handFurrow,thumbFold)*1.3)*palm;
+  flesh=flesh*mix(vec3(1.0),vec3(1.19,1.235,1.26),palm);
+  flesh=flesh*(1.0+prints*0.027+ligaments*0.012);
+  reliefSkin=reliefSkin*0.79+prints*0.000009;
+  blush=0.49*palm+0.53*fingertips+0.21*(1.0-heel);
+  matte=0.615+0.085*palm;
+ }else{
+  flesh=flesh*mix(vec3(1.0),vec3(0.69,0.61,0.57),sunspots*0.56);
+  blush=0.21;
+ }
+ flesh=flesh*vec3(1.0+warmth+0.07*blush,1.0-warmth*0.52-0.108*blush,1.0+warmth*0.46-0.042*blush);
+ base=flesh*(1.0-0.15*foldSkin);
+ roughness=clamp(matte+0.078*skinGrain+0.04*pigment,0.41,0.84);
+ n=microReliefNormal(n,reliefSkin-0.000106*foldSkin);
+}
+    if(vMaterial==29.0625||vMaterial==1.0625){
+      vec3 fibreP=vLocal*vDimensions;
+      vec3 axisF=abs(vFaceNormal);
+      vec2 uvF=axisF.z>max(axisF.x,axisF.y)?fibreP.xy:(axisF.x>axisF.y?fibreP.zy:fibreP.xz);
+      float pxF=max(length(dFdx(uvF)),length(dFdy(uvF)));
+      float nwF=1.-smoothstep(.00042,.00155,pxF);
+      float flakeF=noise(uvF*110.)-.5;
+      if(vMaterial==29.0625){
+        // Toile en armure unie : fils irréguliers au-dessus et en dessous à tour de rôle.
+        vec2 yarn=uvF*vec2(536.,473.)+.33*vec2(noise(uvF*30.),noise(uvF*42.+8.));
+        vec2 arc=cos(yarn*3.14159265);
+        float warpF=arc.x*arc.y;
+        float crestF=mix(arc.x*arc.x,arc.y*arc.y,smoothstep(-.25,.25,warpF));
+        float tufts=noise(uvF*vec2(814.,59.))-.5;
+        float threadF=(crestF-.50+.23*warpF+.42*tufts)*nwF;
+        base=tintRGB*(1.+.21*flakeF+.29*threadF+.09*(noise(uvF*29.)-.5));
+        n=microReliefNormal(n,.00019*threadF+.00021*flakeF);
+        roughness=.87-.14*threadF;
+      }else{
+        float patina=smoothstep(.57,.84,noise(uvF*34.)+.52*flakeF);
+        float brushed=(noise(uvF*vec2(88.,1730.))-.5)*nwF;
+        base=mix(tintRGB*(.94+.28*flakeF+.32*brushed),vec3(.072,.18,.13),patina*.89);
+        n=microReliefNormal(n,.00011*flakeF+.00016*patina+.00005*brushed);
+        metalness=.89-.65*patina;roughness=.32+.42*patina+.1*flakeF;
+      }
+    }
+    // Une finition par famille, ancrée à l'objet. La normale, la rugosité et
+    // le pigment sont calculés à partir de la même distribution de creux.
+#ifdef FERRO_GROUND_LIBRARY
+    bool finishEnabled=uMaterialDetail>.5;
+#else
+    bool finishEnabled=true;
+#endif
+    if(finishEnabled&&!smoothTerrainTint&&vOverlay<.5&&length(uEye-vWorld)<7.){
+      bool woodF=vMaterial==10.125||vMaterial==10.25||vMaterial==26.125;
+      bool barkF=vMaterial>=25.75&&vMaterial<26.5&&!woodF;
+      bool rockF=vMaterial>=23.&&vMaterial<=23.375;
+      bool leafF=vMaterial>=27.&&vMaterial<27.5;
+      bool corrodeF=vMaterial==23.625||vMaterial==1.0625||vMaterial==.25||vMaterial==1.125;
+      bool textileF=vMaterial==29.0625||vMaterial==29.375||vMaterial==18.125||vMaterial==18.25;
+      bool leatherF=vMaterial==28.125;
+      if(woodF||barkF||rockF||leafF||corrodeF||textileF||leatherF){
+        vec3 objF=vLocal*vDimensions;
+        float px=max(length(dFdx(objF)),length(dFdy(objF)));
+        vec3 af=abs(vFaceNormal/max(vDimensions,vec3(.00001)));
+        vec2 st=af.y>max(af.x,af.z)?objF.xz:(af.x>af.z?objF.zy:objF.xy);
+        float microW=1.-smoothstep(.00009,.00042,px);
+        float grainW=1.-smoothstep(.00035,.0016,px);
+        float fibreW=(1.-smoothstep(.0012,.004,px))*(1.-smoothstep(4.,7.,length(uEye-vWorld)));
+        if(fibreW>.001){
+          float coarse=derme(objF*168.)-.5;
+          float dust=(derme(objF.yzx*830.)-.5)*grainW;
+          float rough=(derme(objF.zxy*3143.)-.5)*microW;
+          float specks=(noise(st*8260.)-.5)*(1.-smoothstep(.000052,.00013,px));
+          float reliefF=.000068*rough+.00015*dust+.000027*specks;
+          float toneF=.38*rough+.27*dust+.49*specks;
+          if(woodF||barkF){
+            // Le fil ondule à l'échelle de la planche, les échardes suivent son axe.
+            vec2 along=barkF?vec2(objF.y,objF.x*.74+objF.z*.67):vec2(objF.x,objF.y*.68+objF.z*.73);
+            along.y+=.007*noise(along*vec2(6.,13.))+.00056*noise(along*vec2(38.,156.));
+            float splitF=noise(along*vec2(10.,238.))*.64+.36*noise(along*vec2(73.,482.));
+            float fibre=(noise(along*vec2(45.,1320.))-.5)*grainW;
+            float deepF=smoothstep(.64,.89,splitF+.21*fibre);
+            float rayF=(noise(along*vec2(230.,4663.))-.5)*microW;
+            toneF+=.26*(splitF-.5)+.47*fibre+.44*rayF-.46*deepF;
+            reliefF+=.00039*fibre+.00053*(splitF-.5)-.00064*deepF+.00006*rayF;
+            roughness=mix(roughness,max(roughness,.67)+.16*deepF,fibreW);
+          }else if(rockF||corrodeF){
+            float pitField=.52*coarse+.68*dust+.24*rough;
+            float pits=smoothstep(.18,.37,pitField);
+            float inclusion=smoothstep(.22,.38,-pitField);
+            toneF+=.32*coarse-.53*pits+.19*inclusion+.39*rough;
+            reliefF+=.00076*coarse-.00054*pits+.00013*inclusion;
+            if(corrodeF){
+              base=mix(base,base*vec3(.69,.58,.41),pits*fibreW*.83);
+              roughness=mix(roughness,.87,pits*fibreW);
+            }
+          }else if(leafF){
+            vec2 wax=st+vec2(.0003*coarse,.0011*coarse);
+            float veinF=smoothstep(.56,.85,noise(vec2(wax.x*179.-abs(wax.y)*135.,wax.y*17.)));
+            float cells=smoothstep(.59,.82,noise(wax*1794.))*grainW;
+            toneF+=.17*veinF+.11*cells-.08;
+            reliefF+=.00022*veinF+.000048*cells;
+            roughness=clamp(roughness-.16*fibreW+.13*dust,.41,.94);
+          }else if(textileF){
+            float yarn=(noise(st*vec2(337.,5487.))-.5)*microW;
+            float nap=(noise(st*vec2(5350.,386.))-.5)*microW;
+            toneF+=.38*yarn+.33*nap;
+            reliefF+=.000054*(nap+yarn);
+          }else{
+            float grainL=smoothstep(.27,.75,dust+coarse*.58+.5);
+            toneF+=.26*(grainL-.5);
+            reliefF+=.00016*grainL;
+          }
+          base*=max(.22,1.+toneF*fibreW);
+          n=microReliefNormal(n,reliefF*fibreW);
+          roughness=clamp(roughness+.10*(dust+rough),.08,.99);
+        }
+      }
+    }
+
+`:''}    if(vMaterial>27.06&&vMaterial<27.19){
       // 0.3.70 : chaque feuille découpée a son pigment, son inclinaison et sa nervure claire.
       float tone=leafInfo.x;
       base*=mix(.48,1.42,tone)*mix(vec3(1.14,.84,.60),vec3(.95,1.08,1.),fract(tone*7.3))*(1.+.40*(1.-smoothstep(.02,.11,leafInfo.y)));
@@ -1648,7 +1840,12 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
           float sb=groundScale(lb);groundFetch(lb,wp/sb,dwx.xz/sb,dwy.xz/sb,tA,tD);
           float t=groundHeightBlend(gA.a,tA.a,flatT);gA=mix(gA,tA,t);gD=mix(gD,tD,t);
         }
-        if(wScree>.03){
+${detail?`        if(coastal){
+          // Bancs discontinus de la couche gravier commune, plus présents sur terre battue.
+          float shingle=smoothstep(.41,.78,noise(wp*.71)*.73+noise(wp*4.4)*.27);
+          wScree=max(wScree,(.18+.65*shingle)*(.81*wEarth+.29*wSand)*(1.-wRock));
+        }
+`:''}        if(wScree>.03){
           groundFetch(4.,wp/1.4,dwx.xz/1.4,dwy.xz/1.4,tA,tD);
           float t=groundHeightBlend(gA.a,tA.a,wScree);gA=mix(gA,tA,t);gD=mix(gD,tD,t);
         }
@@ -1725,7 +1922,91 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
 #else
     bool groundLibrary=false;
 #endif
-    if(m>2.5&&m<3.5)pbrWeight=1.;
+${detail?`    // Sédiments. La teinte continue porte l'humidité et la couverture végétale.
+    // Les trois bandes s'éteignent selon la taille de l'empreinte, même à angle rasant.
+    if(coastal){
+      vec2 uvC=vWorld.xz;
+      float pxC=max(length(dFdx(uvC)),length(dFdy(uvC)));
+      float grassC=smoothstep(.84,1.22,tintRGB.g/max(tintRGB.r,.02));
+      float flatC=smoothstep(.64,.94,geometricNormal.y);
+      float sandC=smoothstep(.36,.73,tintRGB.r)*(1.-grassC);
+      float wetC=(1.-smoothstep(.285,.55,tintRGB.g))*(1.-grassC)*smoothstep(.32,.43,tintRGB.r);
+      float bankC=noise(uvC*1.6)+.28*noise(uvC*7.7)-.64;
+      float washC=smoothstep(.13,.41,bankC);
+      // Le sable mouillé et le lit du chemin restent distincts du pâturage.
+      base=mix(base,tintRGB*(1.+bankC*.19),flatC*(groundLibrary?.30:.63));
+      base*=1.-.24*wetC;
+      roughness=mix(roughness,.39,.86*wetC*flatC);
+      float nearC=1.-smoothstep(.009,.027,pxC);
+      if(nearC>.001){
+        float fineC=1.-smoothstep(.0012,.0046,pxC);
+        float dustC=1.-smoothstep(.00029,.0013,pxC);
+        vec2 stC=mat2(.8,.6,-.6,.8)*uvC;
+        float ripC=sin(stC.y*49.+noise(uvC*1.82)*5.+.6*noise(stC*7.))*sandC*flatC*(.34+bankC);
+        float gritC=(noise(uvC*62.)-.5)*nearC;
+        float gritD=(noise(stC*234.)-.5)*fineC;
+        float gritE=(noise(uvC*863.)-.5)*dustC;
+        // Micro-gravillons : variation minérale résolue aussi à hauteur d'homme.
+        vec2 gritUv=mat2(.96,-.28,.28,.96)*uvC;
+        float smallC=1.-smoothstep(.00088,.00243,pxC);
+        float gritF=(noise(gritUv*482.)-.5)*smallC;
+        float ironF=smoothstep(.15,.43,gritF+.32*gritD)*smallC;
+        float grainC=.21*gritC+.46*gritD+.65*gritE+.55*gritF-.34*ironF;
+        float depthC=.00032*gritF+.00038*ironF+.00105*ripC*nearC+.0011*gritC+.00054*gritD+.00022*gritE;
+        base*=1.+grainC+.068*ripC*nearC;
+        // Eclats irréguliers de 2 à 33 mm, couleur et facettes liées à la même inclusion.
+        float fractionC=flatC*(1.-.85*grassC)*(.78-.49*sandC+.34*washC);
+        for(int octaveC=0;octaveC<2;++octaveC){
+          vec2 gridC=octaveC==0?uvC*15.3:stC*65.7;
+          vec2 idC=floor(gridC);
+          float seedC=hash(idC),toneC=hash(idC.yx+36.);
+          vec2 offsetC=vec2(hash(idC+17.1),hash(idC.yx-6.3))-.5;
+          vec2 qC=fract(gridC)-.5-.46*offsetC;
+          vec2 axisC=normalize(vec2(seedC-.5,toneC-.5)+.0001);
+          vec2 facetC=vec2(dot(qC,axisC),dot(qC,vec2(-axisC.y,axisC.x))*(1.12+toneC));
+          float dC=max(length(facetC)*.94,max(abs(facetC.x),abs(facetC.y+facetC.x*.21)))+.029*gritC+.019*gritD;
+          float radC=.066+.146*hash(idC+23.);
+          float edgeC=max(.014,pxC*(octaveC==0?11.:42.));
+          float keepC=(octaveC==0?nearC:fineC)*step(seedC,fractionC);
+          float maskC=(1.-smoothstep(radC-edgeC,radC+edgeC,dC))*keepC;
+          float rimC=(1.-smoothstep(radC,radC+.055+edgeC,dC))*keepC;
+          vec3 mineralC=mix(vec3(.21,.22,.24),vec3(.99,.88,.67),toneC);
+          if(toneC>.84)mineralC=vec3(1.16,1.12,1.04);
+          float faceLight=.31+.76*facetC.x+.19*gritC+.28*gritD+.11*gritE;
+          base=mix(base,base*.36+mineralC*faceLight,maskC);
+          float bevelC=1.-smoothstep(.0,.036+edgeC,abs(dC-radC));
+          base*=1.+bevelC*clamp(-facetC.y*2.7+facetC.x,-.4,.46)*keepC;
+          cavity*=1.-.41*max(0.,rimC-maskC);
+          depthC+=(maskC*(radC-dC+.044+facetC.x*.24)-.028*rimC)*(octaveC==0?.021:.005);
+          roughness=mix(roughness,.47+.41*seedC,maskC);
+        }
+        // Grains de quartz, fragments ferrugineux et arêtes. Un même
+        // échantillon détermine teinte et hauteur. Les cellules sont décalées
+        // par rangée et pivotées entre les deux granulométries.
+        if(dustC>.001){
+          float quartzC=1.-smoothstep(.000105,.00046,pxC);
+          float flourC=1.-smoothstep(.000044,.00017,pxC);
+          vec2 sandP=stC*2180.+1.68*vec2(gritE,gritD);
+          sandP.x+=hash(vec2(floor(sandP.y),.1));
+          vec2 sandId=floor(sandP);
+          float shard=hash(sandId);
+          vec2 bead=fract(sandP)-.5+.17*(vec2(shard,hash(sandId.yx+1.))-.5);
+          float faceC=1.-smoothstep(.21,.57,length(bead));
+          float ironC=smoothstep(.67,.96,shard);
+          float silicaC=smoothstep(.60,.94,1.-shard);
+          float crystals=(silicaC*.38-ironC*.59)*faceC*quartzC;
+          float silt=(noise(uvC*5117.)-.5)*flourC;
+          float poresC=(noise(stC*1547.)-.5)*dustC;
+          base*=1.+crystals+.56*silt+.47*poresC;
+          base.r+=.032*ironC*quartzC;
+          depthC+=.000076*faceC*quartzC+.000046*silt+.00013*poresC;
+          roughness=clamp(roughness-.29*silicaC*faceC*quartzC,.25,.98);
+        }
+
+        n=microReliefNormal(n,depthC);
+      }
+    }
+`:''}    if(m>2.5&&m<3.5)pbrWeight=1.;
     if(m>13.5&&m<14.5&&!roadGrain&&!roadPaint){pbrWeight=1.;pbrLayer=0.;}
     if(recipe<.5&&uPbrReady>.5&&pbrWeight>0.){
       vec2 texUV=uv/(pbrLayer<.5?3.:2.);vec3 coord=vec3(texUV,pbrLayer);
@@ -1838,7 +2119,13 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       light+=uSunColor*vec3(.65,1.,.38)*leafTransmission*back*(.55+.45*forward)*sunlight*(uPhoto>.5?1.+.9*smoothstep(.18,.46,1.-uSkyBottom.b/max(uSkyBottom.r,.001)):1.);
     }
     specular+=uSunColor*sunlight*metalHighlight(n,view,uSunDirection,roughness,f0);
-    // 0.3.77 : sous les arbres, un dessus plat pris à contre-jour garde sa couleur au lieu de virer au blanc pur.
+${detail?`    if(finishEnabled&&isSkin){
+      specular*=.54;
+      // Liseré chaud sur la zone de transition à l'ombre.
+      float scatterSkin=1.-smoothstep(.0,.44,abs(dot(n,uSunDirection)));
+      light+=vec3(.11,.037,.021)*sunlight*scatterSkin;
+    }
+`:''}    // 0.3.77 : sous les arbres, un dessus plat pris à contre-jour garde sa couleur au lieu de virer au blanc pur.
     if(objectPhoto)specular/=1.+treeCover*2.6*dot(specular,vec3(.30,.55,.15));
     // 0.3.67 : même raison pour le reflet direct, qui blanchissait les feuilles vues en rasance : réparti, et à leur couleur.
     if(recipe>6.5&&recipe<7.5)specular*=.22*mix(vec3(1.),base/max(max(base.r,max(base.g,base.b)),.02),.7);
@@ -1904,7 +2191,13 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
       vec3 sunDir=normalize(uSunDirection);
       vec3 halfV=normalize(view+sunDir);
       float glint=pow(max(dot(n,halfV),0.),mix(240.,28.,roughness))*mix(1.,.12,roughness);
-      if(recipe>7.5)glint*=recipe>8.5?.06:.32;
+      ${detail?`if(finishEnabled){
+        if(isSkin)glint*=.075;
+        if(vMaterial==18.25||vMaterial==18.125||vMaterial==18.375)glint*=.06;
+        if(vMaterial==10.125||vMaterial==10.25)glint*=.16;
+        if(vMaterial==1.0625)glint*=.24;
+      }
+      `:''}if(recipe>7.5)glint*=recipe>8.5?.06:.32;
       // 0.3.67 : un triangle de feuillage vaut des dizaines de feuilles en désordre ; l'éclat plein le blanchissait d'un bloc.
       if(recipe>6.5&&recipe<7.5)glint*=.05;
       if(naturalGround)glint*=.04;
@@ -2070,6 +2363,8 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
     opaqueOpacityDiscard();
     fragColor=vec4(color,reflection);
   }`;
+  }
+  const BASE_FRAG=worldSource(false);
 
   // A separate translucent pass keeps smoke/steam out of depth atlases and
   // leaves the established opaque material shader unchanged.
@@ -4208,8 +4503,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
     return source;
   }
   const glslFloat=v=>v.toFixed(4);
-  const FRAG=withSkyIrradiance(BASE_FRAG);
-  const WORLD_NO_COAT=BASE_FRAG.replace(VEHICLE_PAINT_GLSL,'');
+  const DETAILED_FRAG=worldSource(true),FRAG=withSkyIrradiance(DETAILED_FRAG);
   // L'irradiance d'un ciel de révolution utilise les trois termes zonaux de l'ordre 2.
   // .w est nul dans les tampons WebGPU des hôtes qui gardent leur éclairage historique.
   function withSkyIrradiance(source) {
@@ -4217,8 +4511,10 @@ ${BOLT_GLSL}  out vec4 fragColor;
       .replace('light=mix(light,uAmbient*(.72+.28*max(n.y,0.)),outdoors);',
         'vec3 diffuseSky=uAmbient*(.72+.28*max(n.y,0.)); if(uSkySH0.w>0.)diffuseSky=max(vec3(0.),uSkySH0.rgb+n.y*uSkySH1+(1.5*n.y*n.y-.5)*uSkySH2); light=mix(light,diffuseSky,outdoors);');
   }
-  function worldFragment(config,vehiclePaint,skyIrradiance){
-    const source=skyIrradiance?(vehiclePaint?FRAG:withSkyIrradiance(WORLD_NO_COAT)):(vehiclePaint?BASE_FRAG:WORLD_NO_COAT);
+  function worldFragment(config,vehiclePaint,skyIrradiance,detail){
+    const full=detail?DETAILED_FRAG:BASE_FRAG;
+    const surface=vehiclePaint?full:full.replace(VEHICLE_PAINT_GLSL,'');
+    const source=skyIrradiance?withSkyIrradiance(surface):surface;
     // At zero filter weight the analytic noise contributes its exact mean. Radeon skips four hashes
     // per call here. The offline WGSL generator uses FRAG directly, retaining its branchless form on Metal.
     const fragment=source.replace(SURFACE_NOISE_RESULT,'    if(detail<=0.)return .5;\n'+SURFACE_NOISE_RESULT);
@@ -4256,7 +4552,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       const distance=Math.max(1,Math.min(16,motion.speed*.15)),tilt=Math.min(demiDiag*.5,Math.max(4*Math.PI/180,Math.min(12*Math.PI/180,motion.turn*.1)));
       out.distance=distance;out.tilt=tilt;return out;
     }
-    const config=settings(options.sceneReflections?{...options,msaa:0}:options),baseWorld=worldFragment(config,options.vehiclePaint,options.skyIrradiance),worldFrag=options.ombresPhoto?photoFragment(baseWorld,options.ombresPhoto.pcss!==false):baseWorld,postFrag=postFragment(config);
+    const config=settings(options.sceneReflections?{...options,msaa:0}:options),baseWorld=worldFragment(config,options.vehiclePaint,options.skyIrradiance,options.materialDetail===true),worldFrag=options.ombresPhoto?photoFragment(baseWorld,options.ombresPhoto.pcss!==false):baseWorld,postFrag=postFragment(config);
     const source=geometry(),primitiveIndex=indexPrimitiveVertices(source,options.indexRegisteredShapes===true),groundIndex=groundCoverGeometry(source,primitiveIndex.indices),view=new Float32Array(16),projection=new Float32Array(16),vp=new Float32Array(16),overlayProjection=new Float32Array(16),overlayVP=new Float32Array(16);
     const shadowView=new Float32Array(16),shadowProjection=new Float32Array(16),shadowMatrix=new Float32Array(16),shadowMatrices=new Float32Array(48);
     const lightPositions=new Float32Array(36),lightColors=new Float32Array(36),lightRanges=new Float32Array(12),lightDirections=new Float32Array(36),lightCones=new Float32Array(24);
@@ -4597,7 +4893,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
         for(let j=0;j<layers.length;j++)gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,j,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,layers[j][kind]);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-        const aniso=gl.getExtension('EXT_texture_filter_anisotropic');if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+        const aniso=gl.getExtension('EXT_texture_filter_anisotropic');if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(options.materialAnisotropy===16?16:8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
       }gl.useProgram(program);gl.uniform1i(uniforms.uPbrAlbedo,5);gl.uniform1i(uniforms.uPbrNormal,6);gl.uniform1i(uniforms.uPbrRough,7);gl.uniform1f(uniforms.uPbrReady,layers.length?1:0);stats.pbrLayers=layers.length;
       // PDR (voile) : ses uniformes. L'échantillonneur reste sur l'unité 4, que rien d'autre n'emploie (texture blanche,
       // force nulle) : tant qu'aucun voile n'est passé à draw, le moteur n'ajoute aucune commande par image.
