@@ -432,7 +432,12 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
       .replace('    if(library&&recipe<4.5)light*=cavity;\n','')
       .replace('if(recipe<.5&&!library&&!lightSoil','if(recipe<.5&&!lightSoil')
       .replace('if(vObject>.5&&m<2.5&&!library){','if(vObject>.5&&m<2.5){');
-    const sources=compiles.map(code=>sol0353(matieres0361(taa0360(code)).replace(gardienGrain,'').replace(vent0352,vent0351)));
+    // FERRO 0.3.67 : éclat et reflet direct du soleil répartis sur le feuillage, WebGL2 compris. Retirés à l'identique.
+    const feuillage0367=["    // 0.3.67 : même raison pour le reflet direct, qui blanchissait les feuilles vues en rasance : réparti, et à leur couleur.\n    if(recipe>6.5&&recipe<7.5)specular*=.22*mix(vec3(1.),base/max(max(base.r,max(base.g,base.b)),.02),.7);\n",
+      "      // 0.3.67 : un triangle de feuillage vaut des dizaines de feuilles en désordre ; l'éclat plein le blanchissait d'un bloc.\n      if(recipe>6.5&&recipe<7.5)glint*=.05;\n"];
+    for(const ajout of feuillage0367)assert.equal(compiles.filter(code=>code.split(ajout).length===2).length,1,nom+' : le feuillage 0.3.67 ne touche que le monde WebGL2');
+    const feuilles0367=code=>feuillage0367.reduce((c,ajout)=>c.replace(ajout,''),code);
+    const sources=compiles.map(code=>sol0353(matieres0361(taa0360(feuilles0367(code))).replace(gardienGrain,'').replace(vent0352,vent0351)));
     assert(!sources.some(s=>/libEntry|libNormal|libraryEntry|macroOcclusion|\blibrary\b/.test(s)),nom+' : les ajouts 0.3.61 sont retirés des empreintes');
     assert(compiles.some(code=>code.includes('FERRO_GROUND_LIBRARY')),nom+' : le monde porte la bibliothèque de sols 0.3.53');
     assert(!sources.some(s=>/FERRO_GROUND_LIBRARY|naturalGround|groundLibrary|groundFetch|groundScale|uGroundAlbedo|uGroundDetail|uGroundReady|perspective aérienne/.test(s)),nom+' : les ajouts 0.3.53 sont retirés des empreintes');

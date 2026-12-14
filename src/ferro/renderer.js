@@ -1584,6 +1584,8 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       light+=uSunColor*vec3(.65,1.,.38)*leafTransmission*back*(.55+.45*forward)*sunlight;
     }
     specular+=uSunColor*sunlight*metalHighlight(n,view,uSunDirection,roughness,f0);
+    // 0.3.67 : même raison pour le reflet direct, qui blanchissait les feuilles vues en rasance : réparti, et à leur couleur.
+    if(recipe>6.5&&recipe<7.5)specular*=.22*mix(vec3(1.),base/max(max(base.r,max(base.g,base.b)),.02),.7);
     if(uTorchPosition.y>-90000.){
       vec3 torchVector=uTorchPosition-vWorld;
       float torchDistance=length(torchVector);
@@ -1631,6 +1633,8 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       vec3 halfV=normalize(view+sunDir);
       float glint=pow(max(dot(n,halfV),0.),mix(240.,28.,roughness))*mix(1.,.12,roughness);
       if(recipe>7.5)glint*=recipe>8.5?.06:.32;
+      // 0.3.67 : un triangle de feuillage vaut des dizaines de feuilles en désordre ; l'éclat plein le blanchissait d'un bloc.
+      if(recipe>6.5&&recipe<7.5)glint*=.05;
       if(naturalGround)glint*=.04;
       color+=uSunColor*glint*sunlight*1.5;
       if(recipe>8.5)color+=base*(uAmbient*.42+uSunColor*sunlight*.16)*pow(1.-nv,3.6)*.22;
