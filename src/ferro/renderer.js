@@ -712,6 +712,9 @@
       vec3 solar=metalHighlight(n,view,uSunDirection,mix(coatRough,max(.045,coatRough*.42),trees),vec3(.04))*sunlight*uSunColor*mix(.54,mix(.025,.012,trees),duskSky);
       solar/=1.+trees*1.5*dot(solar,vec3(.30,.55,.15));
       color=color*(1.-fresnel)+coatEnv*fresnel+solar*flakes;
+      // 0.3.80 : sous la voûte, la route ensoleillée éclaire les flancs par en dessous. Une part garde la teinte de la peinture,
+      // l'autre est le reflet clair du sol dans le vernis ; ni le dessus, ni le dessous des volumes, ni les faces au soleil n'en reçoivent.
+      color+=(base*.35+vec3(.16))*uSunColor*vec3(1.,.80,.60)*trees*.042*pow(max(1.-n.y*n.y,0.),1.5)*(1.-.75*sunlight)*outdoors;
     }
 `;
   // FERRO 0.3.74 : éclair localisé. uBolt.xyz va vers son entrée dans les nuages, uBolt.w est son éclat. Le halo s'étire vers le
@@ -1835,7 +1838,8 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
       if(objectPhoto){
         // Une face plate vue en rasance n'a pas d'arête : seule la courbure, lue sur la normale lisse, porte le liseré.
         float against=max(dot(-view,sunDir),0.),turned=smoothstep(-.35,.45,dot(n,sunDir)),bend=length(fwidth(geometricNormal)),curve=clamp(bend*130.,0.,1.)*(1.-smoothstep(.22,.70,bend));
-        color+=uSunColor*pow(1.-nv,3.2)*turned*curve*(.05+.34*against)*mix(.45,1.,sunlight);
+        // 0.3.80 : le liseré se resserre sur l'arête même. Plus large, il posait un voile clair sur tout un capot peu bombé.
+        color+=uSunColor*pow(1.-nv,7.)*turned*curve*(.05+.34*against)*mix(.45,1.,sunlight)*.20;
       }
       vec3 groundBounce=mix(vec3(.10,.085,.06),uAmbient*.5,.5);
       color+=groundBounce*environmentFresnel*(1.-smoothstep(-.4,.12,reflected.y))*(.3+.7*(1.-roughness))*(naturalGround?.25:1.);

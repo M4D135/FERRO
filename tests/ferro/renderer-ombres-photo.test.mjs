@@ -445,6 +445,11 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
     const vernis=code=>vernis0368.reduce((c,[neuf,ancien])=>c.replace(neuf,ancien),code);
     // FERRO 0.3.69 : horizon reflété par le mouillé, couchant du ciel et rayons dans l'air. Chaque passage est rétabli avant l'empreinte.
     const couchant0369=[
+      // 0.3.80 : liseré de contre-jour resserré sur l'arête, lumière de la route renvoyée sur les flancs laqués.
+      ["      color=color*(1.-fresnel)+coatEnv*fresnel+solar*flakes;\n      // 0.3.80 : sous la voûte, la route ensoleillée éclaire les flancs par en dessous. Une part garde la teinte de la peinture,\n      // l'autre est le reflet clair du sol dans le vernis ; ni le dessus, ni le dessous des volumes, ni les faces au soleil n'en reçoivent.\n      color+=(base*.35+vec3(.16))*uSunColor*vec3(1.,.80,.60)*trees*.042*pow(max(1.-n.y*n.y,0.),1.5)*(1.-.75*sunlight)*outdoors;\n",
+        "      color=color*(1.-fresnel)+coatEnv*fresnel+solar*flakes;\n"],
+      ["        float against=max(dot(-view,sunDir),0.),turned=smoothstep(-.35,.45,dot(n,sunDir)),bend=length(fwidth(geometricNormal)),curve=clamp(bend*130.,0.,1.)*(1.-smoothstep(.22,.70,bend));\n        // 0.3.80 : le liseré se resserre sur l'arête même. Plus large, il posait un voile clair sur tout un capot peu bombé.\n        color+=uSunColor*pow(1.-nv,7.)*turned*curve*(.05+.34*against)*mix(.45,1.,sunlight)*.20;\n",
+        "        float against=max(dot(-view,sunDir),0.),turned=smoothstep(-.35,.45,dot(n,sunDir)),bend=length(fwidth(geometricNormal)),curve=clamp(bend*130.,0.,1.)*(1.-smoothstep(.22,.70,bend));\n        color+=uSunColor*pow(1.-nv,3.2)*turned*curve*(.05+.34*against)*mix(.45,1.,sunlight);\n"],
       // 0.3.78 : laque vive sans voile sous la voûte, filet solaire net, canopée relevée, fond peint (paintedBackdrop).
       ["      float skyline=mix(.07+.20*noise(around*4.3+vec2(11.7,5.1))+.07*noise(around*17.+vec2(3.4,27.2)),\n        .64+.26*noise(around*2.3+vec2(11.7,5.1))+.13*noise(around*9.+vec2(3.4,27.2))+.05*(leaves-.5),trees);\n",
         "      float skyline=mix(.07+.20*noise(around*4.3+vec2(11.7,5.1))+.07*noise(around*17.+vec2(3.4,27.2)),\n        .46+.34*noise(around*2.3+vec2(11.7,5.1))+.15*noise(around*9.+vec2(3.4,27.2))+.05*(leaves-.5),trees);\n"],
