@@ -672,9 +672,9 @@
   const VEHICLE_PAINT_GLSL = `    // Automotive topcoat, explicitly requested by the host. Dielectric Fresnel
     // attenuates the base paint as it reflects the environment at grazing angles.
     // Variance and grain are already filtered in the object-space material pass.
-    bool coatedMetal=vMaterial==16.125;
-    if(coatedMetal||vMaterial==17.125){
-      float fresnel=.04+.96*grazing;
+    bool coatedMetal=vMaterial==16.125,polished=objectPhoto&&vMaterial>16.9&&vMaterial<17.1;
+    if(coatedMetal||vMaterial==17.125||polished){
+      float fresnel=polished?.018+.42*dot(base,vec3(.30,.55,.15))+.38*grazing:.04+.44*grazing;
       float variance=max(dot(ndx,ndx),dot(ndy,ndy));
       // 0.3.68 : vernis poli. La nappe est lisse ; seule la courbure sous un pixel l'élargit encore.
       float coatRough=sqrt(.0100+min(.18,.30*variance));
@@ -683,22 +683,29 @@
         float resolved=1.-smoothstep(.00025,.0012,pixelSpan);
         flakes+=.12*(hash(floor(uv*1800.))-.5)*resolved;
       }
-      // 0.3.68 : un vernis renvoie une image, pas une teinte. L'horizon s'y découpe en silhouette sombre et inégale sur la
-      // bande claire du ciel bas, plus vive vers le soleil ; le bord s'adoucit avec la courbure et avec l'éloignement.
-      vec2 around=normalize(reflected.xz+vec2(.0001));
-      float skyline=.07+.20*noise(around*4.3+vec2(11.7,5.1))+.07*noise(around*17.+vec2(3.4,27.2));
-      // 0.3.72 : sous une voûte d'arbres (effects.photo proche de 2), le vernis renvoie la lisière et ses trouées, pas le ciel nu.
-      float trees=clamp(uPhoto-1.,0.,1.),crowns=noise(around*9.+vec2(5.7,31.3)+reflected.y*2.3)*.6+noise(around*31.+vec2(17.1,3.9)+reflected.y*6.1)*.4;
-      skyline+=trees*(.10+.62*smoothstep(.30,.62,crowns));
-      float soft=.018+coatRough*.12+fwidth(reflected.y)+trees*.05;
-      float above=smoothstep(skyline-soft,skyline+soft,reflected.y);
-      float facing=max(dot(reflected,uSunDirection),0.),low=exp(-max(reflected.y,0.)*3.2);
-      vec3 coatSky=mix(uSkyTop,uSkyBottom,low)*(.62+.22*low)+uSunColor*(.07*pow(facing,7.)+.30*pow(facing,140.))*sunlight;
+      // 0.3.76 : ce que voit le vernis a la dynamique du dehors, pas celle d'une couleur : le ciel y est dix à trente fois plus
+      // vif que la peinture à l'ombre, si bien que quatre pour cent de reflet suffisent à dessiner la forme. Sous les arbres
+      // (effects.photo proche de 2), le ruban de ciel au-dessus de la route se découpe entre deux cimes, des trouées verticales
+      // passent entre les troncs, plus vives vers le soleil, et le bas renvoie le sol avec ses taches de lumière.
+      vec2 around=normalize(reflected.xz+vec2(.0001)),sunSide=normalize(uSunDirection.xz+vec2(.0001));
+      float trees=clamp(uPhoto-1.,0.,1.),lift=reflected.y,edge=.020+coatRough*.14+fwidth(reflected.y)*.8;
+      float toward=max(dot(around,sunSide),0.),facing=max(dot(reflected,uSunDirection),0.);
+      float leaves=noise(around*vec2(19.,19.)+lift*vec2(5.,7.)+vec2(17.1,3.9));
+      leaves=mix(leaves,.5,clamp(length(fwidth(around))*14.,0.,1.));
+      float skyline=mix(.07+.20*noise(around*4.3+vec2(11.7,5.1))+.07*noise(around*17.+vec2(3.4,27.2)),
+        .46+.34*noise(around*2.3+vec2(11.7,5.1))+.15*noise(around*9.+vec2(3.4,27.2))+.05*(leaves-.5),trees);
+      float above=smoothstep(skyline-edge,skyline+edge,lift);
+      float gaps=trees*smoothstep(.54,.72,noise(around*13.+vec2(7.1,2.3)))*smoothstep(0.,.05,lift)*(.16+.70*pow(toward,3.));
+      vec3 coatSky=mix(uSkyBottom,uSkyTop,smoothstep(.02,.75,lift))*mix(1.5,1.35,trees)*mix(1.,.40+.75*leaves,trees*(1.-smoothstep(.45,.95,lift)))+uSunColor*(.07*pow(facing,7.)+mix(.30,.9,trees)*pow(facing,160.))*sunlight;
       if(uBolt.w>0.)coatSky+=boltGlow(reflected);
-      vec3 coatGround=mix(mix(uAmbient*.10,uAmbient*vec3(.30,.26,.16)*(.5+crowns),trees*smoothstep(0.,.06,reflected.y)),uAmbient*.30,smoothstep(.02,-.30,reflected.y));
-      vec3 coatEnv=mix(inside,mix(coatGround,coatSky,above),outdoors);
+      vec3 wood=mix(uAmbient*.10,uAmbient*vec3(.26,.21,.13)*(.35+.9*leaves)+uSkyBottom*gaps*2.6,trees);
+      vec2 spot=vWorld.xz+reflected.xz*(max(vWorld.y,.02)/max(-lift,.03));
+      float patch0=trees*smoothstep(.42,.78,noise(spot*vec2(.55,1.6)+vec2(3.7,9.2))*.80+noise(spot*vec2(1.7,4.1)+vec2(21.4,1.8))*.20)*smoothstep(.03,.16,-lift);
+      vec3 floorLight=uAmbient*.30+uSunColor*patch0*.17;
+      vec3 coatEnv=mix(floorLight,mix(wood,coatSky,above),smoothstep(-.015-edge,.015+edge,lift));
+      coatEnv=mix(inside,coatEnv,outdoors);
       vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor;
-      color=color*(1.-fresnel)+coatEnv*fresnel+solar*(mix(.54,.07,duskSky)*flakes);
+      color=color*(1.-fresnel)+coatEnv*fresnel+solar*(mix(.54,.025,duskSky)*flakes);
     }
 `;
   // FERRO 0.3.74 : éclair localisé. uBolt.xyz va vers son entrée dans les nuages, uBolt.w est son éclat. Le halo s'étire vers le
@@ -1706,6 +1713,13 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
     // garde sa force, pas son bleu : sans cela la route, la gomme et les troncs à l'ombre viraient à l'encre.
     float treeCover=clamp(uPhoto-1.,0.,1.)*outdoors;
     light=mix(light,vec3(dot(light,vec3(.30,.55,.15)))*vec3(1.06,1.,.88),.80*treeCover);
+    // 0.3.76 : un objet dehors reçoit un ciel qui a un côté. Le flanc tourné vers le soleil prend l'or du bas du ciel, l'autre le gris
+    // froid de la voûte, et les dessous ne voient que le sol : c'est ce modelé, pas la couleur, qui donne le volume d'une photo.
+    bool objectPhoto=vObject>.5&&vOverlay<.5&&uPhoto>.5&&outdoors>.5&&vMaterial<19.5;
+    if(objectPhoto){
+      float sunwardSide=dot(n,normalize(vec3(uSunDirection.x,.0001,uSunDirection.z)));
+      light*=(.86+.34*n.y)*(1.+.20*sunwardSide)*mix(vec3(.96,.99,1.05),vec3(1.16,1.01,.82),.5+.5*sunwardSide);
+    }
     if(recipe>4.5)light*=cavity;
     if(groundLibrary&&recipe<4.5)light*=cavity;
     if(library&&recipe<4.5)light*=cavity;
@@ -1804,6 +1818,12 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
       if(recipe>5.5&&recipe<6.5)glint*=.03;
       color+=uSunColor*glint*sunlight*mix(1.5,.34,duskSky);
       if(recipe>8.5)color+=base*(uAmbient*.42+uSunColor*sunlight*.16)*pow(1.-nv,3.6)*.22;
+      // 0.3.76 : à contre-jour, la lumière basse accroche l'arête des volumes : un liseré fin, doré, du côté du soleil seulement.
+      if(objectPhoto){
+        // Une face plate vue en rasance n'a pas d'arête : seule la courbure, lue sur la normale lisse, porte le liseré.
+        float against=max(dot(-view,sunDir),0.),turned=smoothstep(-.35,.45,dot(n,sunDir)),curve=clamp(length(fwidth(geometricNormal))*130.,0.,1.);
+        color+=uSunColor*pow(1.-nv,3.2)*turned*curve*(.05+.34*against)*mix(.45,1.,sunlight);
+      }
       vec3 groundBounce=mix(vec3(.10,.085,.06),uAmbient*.5,.5);
       color+=groundBounce*environmentFresnel*(1.-smoothstep(-.4,.12,reflected.y))*(.3+.7*(1.-roughness))*(naturalGround?.25:1.);
       color+=environmentReflection*environmentFresnel*(1.-roughness)*(1.-roughness)*(recipe>8.5?.12:.5)*(naturalGround?.2:1.);
@@ -2115,6 +2135,120 @@ ${BOLT_GLSL}  out vec4 fragColor;
     c+=texture(uBloom,vUV-axis*3.230769).rgb*.070270;
     if(uPass==2){vec4 scene=texture(uScene,vUV),reflection=texture(uReflection,vUV);c=scene.rgb+c*.28;if(uReflections==1)c=mix(c,reflection.rgb/max(reflection.a,1e-5),min(.70,reflection.a)*step(.025,scene.a));}
     fragColor=vec4(c,1.);
+  }`;
+
+  // FERRO 0.3.76 : finition optique, demandée par l'hôte avec effects.optique. Le monde est déjà tracé ; sa profondeur réelle donne
+  // l'ombre de contact (deux portées : le joint et le volume), le flou de mise au point et le halo large d'un objectif. La passe
+  // s'insère avant l'habitacle et les volumes d'interface : eux restent nets. L'image 8 bits est ramenée en lumière avant le flou,
+  // pour qu'un point brillant s'ouvre en disque au lieu de se diluer dans un gris.
+  const OPTIQUE_AO_FRAG=`#version 300 es
+  precision highp float;
+  in vec2 vUV;
+  uniform sampler2D uDepth;
+  uniform vec4 uProjection;   // 1/P00, 1/P11, P22, P32
+  uniform vec4 uContact;      // force, portée courte (m), portée longue (m), distance limite (m)
+  uniform vec2 uPixel;
+  out vec4 fragColor;
+  float metres(vec2 uv){return uProjection.w/(textureLod(uDepth,uv,0.).r*2.-1.+uProjection.z);}
+  vec3 point(vec2 uv,float z){return vec3((uv*2.-1.)*uProjection.xy*z,-z);}
+  void main(){
+    float z=metres(vUV);
+    if(z>uContact.w){fragColor=vec4(1.,1.,1.,1.);return;}
+    vec3 p=point(vUV,z);
+    vec2 dx=vec2(uPixel.x,0.),dy=vec2(0.,uPixel.y);
+    vec3 l=point(vUV-dx,metres(vUV-dx)),r=point(vUV+dx,metres(vUV+dx)),b=point(vUV-dy,metres(vUV-dy)),h=point(vUV+dy,metres(vUV+dy));
+    vec3 ex=abs(r.z-p.z)<abs(p.z-l.z)?r-p:p-l,ey=abs(h.z-p.z)<abs(p.z-b.z)?h-p:p-b;
+    vec3 n=normalize(cross(ex,ey));
+    float angle=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+    float court=0.,ample=0.;
+    for(int i=0;i<28;i++){
+      float k=(float(i)+.5)/28.,portee=i%2==0?uContact.y:uContact.z;
+      float a=angle+float(i)*2.3999632,rayon=portee*sqrt(k);
+      vec2 ecart=vec2(cos(a),sin(a))*rayon/(z*uProjection.xy)*.5;
+      vec2 q=vUV+ecart;
+      if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;
+      vec3 v=point(q,metres(q))-p;
+      float d2=dot(v,v),creux=max(0.,dot(v,n)-z*.0016)/(sqrt(d2)+.0015)*max(0.,1.-d2/(portee*portee*1.6));
+      if(i%2==0)court+=creux;else ample+=creux;
+    }
+    float loin=1.-smoothstep(uContact.w*.55,uContact.w,z);
+    fragColor=vec4(1.-clamp(court/14.*2.1*loin,0.,1.),1.-clamp(ample/14.*2.0*loin,0.,1.),0.,1.);
+  }`;
+  const OPTIQUE_FRAG=`#version 300 es
+  precision highp float;
+  in vec2 vUV;
+  uniform sampler2D uScene;
+  uniform sampler2D uDepth;
+  uniform sampler2D uOcclusion;
+  uniform vec4 uProjection;
+  uniform vec4 uContact;
+  uniform vec4 uPoint;        // début et fin du net (m), flou du lointain, flou du premier plan (fraction de hauteur)
+  uniform vec4 uFilm;         // halo, courbe, grain, graine
+  uniform vec3 uTeinteHalo;uniform float uSaturation;
+  uniform vec2 uPixel;
+  out vec4 fragColor;
+  float metres(vec2 uv){return uProjection.w/(textureLod(uDepth,uv,0.).r*2.-1.+uProjection.z);}
+  vec3 lumiere(vec3 c){vec3 x=pow(min(c,vec3(.985)),vec3(2.2));return .76*x/(1.-x);}
+  vec3 tirage(vec3 x){return pow(x/(x+.76),vec3(.4545));}
+  // Cercle de confusion en fraction de hauteur : positif au-delà du net, négatif en deçà.
+  float cercle(float z){return z>uPoint.y?uPoint.z*(1.-uPoint.y/z):-uPoint.w*(uPoint.x/max(z,.05)-1.)*step(z,uPoint.x);}
+  void main(){
+    vec4 source=textureLod(uScene,vUV,0.);
+    float z=metres(vUV),c0=cercle(z),haut=1./uPixel.y;
+    vec3 image=lumiere(source.rgb);
+    // Contact : lissage du motif 4 x 4 sans traverser une arête de profondeur.
+    if(uContact.x>0.&&z<uContact.w){
+      vec2 somme=vec2(0.);float poids=0.;
+      for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){
+        vec2 q=vUV+(vec2(x,y)-.5)*uPixel*1.5;float w=1./(.004+abs(metres(q)-z)/z);
+        somme+=textureLod(uOcclusion,q,0.).rg*w;poids+=w;
+      }
+      vec2 ouvert=somme/poids;float part=pow(ouvert.x,1.35)*pow(ouvert.y,1.25);
+      // Une ombre garde la couleur de la matière : elle se sature un peu en fonçant, et épargne ce qui brille.
+      float clair=dot(image,vec3(.30,.55,.15));
+      part=mix(part,1.,smoothstep(1.2,3.5,clair)*.75);
+      image*=mix(vec3(1.),pow(vec3(part),vec3(.94,1.02,1.08)),uContact.x);
+    }
+    // Mise au point. Un pixel voisin n'apporte que ce que son propre disque étale jusqu'ici ; la voiture nette ne bave pas.
+    float proche=0.;
+    if(uPoint.w>0.)for(int i=0;i<12;i++){float a=float(i)*2.3999632;vec2 q=vUV+vec2(cos(a)*uPixel.x/uPixel.y,sin(a))*uPoint.w*sqrt((float(i)+.5)/12.);proche=max(proche,-cercle(metres(q)));}
+    float rayon=max(abs(c0),proche);
+    if(rayon*haut>.7){
+      float tour=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      vec3 cumul=image;float total=1.;float niveau=max(0.,log2(rayon*haut/8.)+.4);
+      for(int i=0;i<56;i++){
+        float k=sqrt((float(i)+.5)/56.),a=tour+float(i)*2.3999632;
+        vec2 q=vUV+vec2(cos(a)*uPixel.x/uPixel.y,sin(a))*rayon*k;
+        float zq=metres(q),cq=abs(cercle(zq)),d=rayon*k;
+        float w=zq>z*.985?smoothstep(d*.82-.0004,d+.0004,min(cq,max(abs(c0),.0))):smoothstep(d*.82-.0004,d+.0004,cq);
+        if(w<=0.)continue;
+        vec3 autre=lumiere(textureLod(uScene,q,niveau).rgb);
+        // Le bord du disque est un peu plus vif que son centre, comme dans un objectif photo.
+        w*=.75+.5*k;cumul+=autre*w;total+=w;
+      }
+      image=cumul/total;
+    }
+    // Halo large : la lumière vive déborde sur ce qui l'entoure, teintée comme sur une pellicule.
+    if(uFilm.x>0.){
+      vec3 halo=vec3(0.);
+      for(int n=0;n<3;n++){
+        float lod=3.5+float(n)*1.5,pas=exp2(lod)*.75;vec3 s=vec3(0.);
+        for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+          vec3 v=lumiere(textureLod(uScene,vUV+vec2(x,y)*uPixel*pas,lod).rgb);
+          s+=max(v-vec3(.75),vec3(0.))*(x==0?2.:1.)*(y==0?2.:1.);
+        }
+        halo+=s/16.*(n==0?.42:n==1?.34:.24);
+      }
+      image+=halo*uTeinteHalo*uFilm.x;
+    }
+    image=max(vec3(0.),mix(vec3(dot(image,vec3(.30,.55,.15))),image,uSaturation));
+    vec3 couleur=tirage(image);
+    if(uFilm.y>0.){vec3 s=couleur*couleur*(3.-2.*couleur);couleur=mix(couleur,s,uFilm.y);}
+    if(uFilm.z>0.){
+      float g=fract(sin(dot(gl_FragCoord.xy+uFilm.w,vec2(12.9898,78.233)))*43758.5453)+fract(sin(dot(gl_FragCoord.xy+uFilm.w,vec2(39.346,11.135)))*24634.6345)-1.;
+      float l=dot(couleur,vec3(.30,.55,.15));couleur+=g*uFilm.z*(.35+2.6*l*(1.-l));
+    }
+    fragColor=vec4(clamp(couleur,0.,1.),source.a);
   }`;
 
   // PDR (éclairage) : bibliothèque d'éclairage pour les shaders du jeu (la foule sur le GPU). Ce sont les formules du shader
@@ -3968,7 +4102,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
     const watch=native?window.FSurface.budget({target:60,onBudget:options.onBudget}):null;
     let runtimeMaxPixels=options.maxPixels>0?options.maxPixels:0;
     if(surface){stats.native=surface.stats;stats.budget=watch.stats;stats.budgetLog=watch.log;}
-    let drawing=false,profiler=null,profileOptions=null,reflections=null,probeBuffer=null,probeBatch=null,probeKey='';
+    let optiqueProgrammes=null,drawing=false,profiler=null,profileOptions=null,reflections=null,probeBuffer=null,probeBatch=null,probeKey='';
     const probeView=new Float32Array(16),probeProjection=new Float32Array(16),probeVP=new Float32Array(16);
     const screenCaches=new Map(),screenValues=new Float32Array(4);let composeScreen=false;
     let fskyProgram=null,fskyBound=null,fskyCache={},skyFrame={},fogCaches=new Map();
@@ -4083,7 +4217,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       if(!post){target.resolve=colorTarget(width,height,false);if(!target.resolve){deleteMsaa(target);return null;}}
       return target;
     }
-    function freePost(){if(post){deleteTarget(post.scene);deleteTarget(post.a);deleteTarget(post.b);deleteTarget(post.reflectSource);deleteTarget(post.reflection);post=null;}deleteMsaa(msaaBuffer);msaaBuffer=undefined;msaaIdle=0;stats.msaa=0;stats.reflections=false;}
+    function freePost(){if(post){deleteTarget(post.scene);deleteTarget(post.a);deleteTarget(post.b);deleteTarget(post.reflectSource);deleteTarget(post.reflection);deleteTarget(post.optique);deleteTarget(post.occlusion);post=null;}deleteMsaa(msaaBuffer);msaaBuffer=undefined;msaaIdle=0;stats.msaa=0;stats.reflections=false;}
     function ensureTargets(){
       const key=canvas.width+'x'+canvas.height+':'+quality;if(key===targetKey)return;targetKey=key;
       freePost();
@@ -4213,7 +4347,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       multiDrawNappes=gl.getExtension('WEBGL_multi_draw');
       maxShadowTileSize=Math.max(1,Math.floor((Number(gl.getParameter(gl.MAX_TEXTURE_SIZE))||2048)/2));
       if(profiler){profiler.dispose();profiler=window.FGPUProfile.create(gl,profileOptions);}
-      fskyProgram=null;fskyBound=null;fskyCache={};skyFrame={};fogCaches.clear();screenCaches.clear();
+      fskyProgram=null;fskyBound=null;fskyCache={};skyFrame={};fogCaches.clear();screenCaches.clear();optiqueProgrammes=null;
       // skyFogShader lit fskyProgram : le marquer avant de composer les sources ; le programme réel sort du lien groupé.
       // FX_VERT diffère de VERT depuis 0.3.37 (anneaux, grain borné, poids de brouillard) : monde et profondeur
       // partagent un shader de sommets compilé, les effets ont le leur.
@@ -4846,7 +4980,11 @@ ${BOLT_GLSL}  out vec4 fragColor;
       worldRevision=revision===undefined?worldRevision+1:revision;stats.worldRevision=worldRevision;stats.staticTotal=world.length+backgroundIndex.entries.length;
       return true;
     }
-    function resize(next) {
+    let ratioMinimum=0;
+    // resize(qualité, {minimum}) : pixels de rendu par pixel CSS au moins égaux à minimum (2 au plus). Sert aux vues fixes, où un
+    // sur-échantillonnage vaut mieux qu'un filtre ; l'appel suivant sans minimum le retire.
+    function resize(next,mesure) {
+      if(next!==undefined)ratioMinimum=Math.max(0,Math.min(2,Number(mesure?.minimum)||0));
       if(next!==undefined&&next!==quality){quality=next;governor.reset();autoScale=1;}
       if(surface){
         if(next!==undefined)surface.measure();const size=surface.size(),{width,height,ratio}=size;
@@ -4860,7 +4998,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       const pixelRatio=window.devicePixelRatio||1;
       let ratio=typeof quality==='number'?quality:quality==='low'?.8:quality==='high'?Math.min(pixelRatio,2):Math.min(pixelRatio,1.5);
       const cssWidth=canvas.clientWidth||window.innerWidth||800,cssHeight=canvas.clientHeight||window.innerHeight||600;
-      ratio=Math.max(.5,Math.min(2,ratio));
+      ratio=Math.max(.5,ratioMinimum,Math.min(2,ratio));
       if(quality==='auto')ratio=Math.min(ratio,Math.sqrt(1800000/(cssWidth*cssHeight)))*autoScale;
       if(runtimeMaxPixels>0)ratio=Math.min(ratio,Math.sqrt(runtimeMaxPixels/(cssWidth*cssHeight)));
       const width=Math.max(1,Math.round(cssWidth*ratio)),height=Math.max(1,Math.round(cssHeight*ratio));
@@ -5135,6 +5273,50 @@ ${BOLT_GLSL}  out vec4 fragColor;
       gl.uniform1i(ssrUniforms.uReceiverTiles,2);gl.uniform1i(ssrUniforms.uReceiverMask,useMask?1:0);
       if(fovea||foveaSsrPose){if(fovea)gl.uniform4fv(ssrUniforms.uFovea,fovea);else gl.uniform4f(ssrUniforms.uFovea,0,0,0,0);foveaSsrPose=!!fovea;}
       gl.uniform4f(ssrUniforms.uProjection,1/projection[0],1/projection[5],projection[10],projection[14]);gl.uniform2f(ssrUniforms.uPixel,1/canvas.width,1/canvas.height);gl.drawArrays(gl.TRIANGLES,0,3);stats.drawCalls++;
+    }
+    // FERRO 0.3.76 : finition optique (OPTIQUE_*). Programmes et cibles naissent au premier rendu qui la demande ; un échec de
+    // compilation ou d'allocation est mémorisé, et l'image reste celle d'avant.
+    function optiquePrete(){
+      if(!post||optiqueProgrammes===false)return false;
+      if(!optiqueProgrammes){
+        try{
+          const [ao,fin]=linkAll([[POST_VERT,OPTIQUE_AO_FRAG],[POST_VERT,OPTIQUE_FRAG]]),lire=(p,noms)=>Object.fromEntries(noms.map(n=>[n,gl.getUniformLocation(p,n)]));
+          optiqueProgrammes={ao,fin,contexte:gl,uAo:lire(ao,['uDepth','uProjection','uContact','uPixel']),uFin:lire(fin,['uScene','uDepth','uOcclusion','uProjection','uContact','uPoint','uFilm','uTeinteHalo','uSaturation','uPixel'])};
+        }catch(erreur){optiqueProgrammes=false;stats.optiqueErreur=String(erreur&&erreur.message||erreur).slice(0,400);return false;}
+      }
+      if(post.optique===undefined){
+        post.optique=colorTarget(canvas.width,canvas.height,'texture');post.occlusion=post.optique?colorTarget(canvas.width,canvas.height,false):null;
+        if(!post.occlusion){deleteTarget(post.optique);post.optique=null;}
+        else{gl.bindTexture(gl.TEXTURE_2D,post.optique.texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);}
+      }
+      return !!post.optique;
+    }
+    function optiquePass(demande,cible,temps){
+      if(!cible||!optiquePrete()){stats.optique=false;return;}
+      const w=canvas.width,h=canvas.height,o=post.optique,nombre=(v,d)=>Number.isFinite(v)?v:d,net=demande.net||[],{ao,fin,uAo,uFin}=optiqueProgrammes;
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,cible);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,o.framebuffer);
+      gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,o.texture);gl.generateMipmap(gl.TEXTURE_2D);
+      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,o.depthTexture);
+      gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(false);gl.bindVertexArray(postVao);
+      const contact=demande.contact||{},force=Math.max(0,Math.min(1,nombre(contact.force,.85))),reglage=[force,nombre(contact.court,.07),nombre(contact.ample,.42),nombre(contact.limite,45)];
+      const proj=[1/projection[0],1/projection[5],projection[10],projection[14]];
+      if(force>0){
+        gl.bindFramebuffer(gl.FRAMEBUFFER,post.occlusion.framebuffer);gl.viewport(0,0,w,h);gl.useProgram(ao);
+        gl.uniform1i(uAo.uDepth,1);gl.uniform4f(uAo.uProjection,...proj);gl.uniform4f(uAo.uContact,...reglage);gl.uniform2f(uAo.uPixel,1/w,1/h);
+        gl.drawArrays(gl.TRIANGLES,0,3);stats.drawCalls++;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER,cible);gl.viewport(0,0,w,h);gl.useProgram(fin);
+      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,post.occlusion.texture);
+      gl.uniform1i(uFin.uScene,0);gl.uniform1i(uFin.uDepth,1);gl.uniform1i(uFin.uOcclusion,3);
+      gl.uniform4f(uFin.uProjection,...proj);gl.uniform4f(uFin.uContact,...reglage);gl.uniform2f(uFin.uPixel,1/w,1/h);
+      gl.uniform4f(uFin.uPoint,nombre(net[0],0),nombre(net[1],1e6),Math.max(0,Math.min(.03,nombre(demande.lointain,0))),Math.max(0,Math.min(.03,nombre(demande.avant,0))));
+      gl.uniform4f(uFin.uFilm,nombre(demande.halo,0),nombre(demande.courbe,0),nombre(demande.grain,0),demande.grainFixe===false?(temps*61)%97:0);
+      gl.uniform1f(uFin.uSaturation,nombre(demande.saturation,1));gl.uniform3fv(uFin.uTeinteHalo,demande.teinteHalo||[1,.86,.66]);
+      gl.drawArrays(gl.TRIANGLES,0,3);stats.drawCalls++;stats.optique=true;
+      gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,null);
+      gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,stats.shadows?shadowTarget.texture:whiteTexture);
+      gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.useProgram(program);gl.bindVertexArray(vao);
     }
     function postPass(sceneTexture,hasOverlay,fovea){
       gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.bindVertexArray(postVao);gl.useProgram(postProgram);bindScreen(postProgram);
@@ -5422,6 +5604,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       prof?.end();prof?.begin('effects');
       if(particles.length)renderEffects(particles,eye,t);prof?.end();
       if(sceneMode==='screen'&&post){gl.drawBuffers([gl.COLOR_ATTACHMENT0]);reflections.resolve(post.scene,reflectionMode,{pos:eye},axes,projection,view,t,worldRevision,reflections.key);gl.useProgram(program);gl.bindVertexArray(vao);reflections.bind(uniforms);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,stats.shadows?shadowTarget.texture:whiteTexture);gl.activeTexture(gl.TEXTURE0);}
+      stats.optique=false;if(fx.optique&&!warm)optiquePass(fx.optique,cibleMonde,t);
       if(stats.reflections&&avecOverlay){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,cibleMonde);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,post.reflectSource.framebuffer);gl.blitFramebuffer(0,0,canvas.width,canvas.height,0,0,canvas.width,canvas.height,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,cibleMonde);}
       if(avecOverlay) {
         // EMPRISE: weapon/muzzle meshes already render after a depth clear.
@@ -5726,7 +5909,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
       // PDR (lots) : tampons des lots du jeu.
       for(const slot of pdrSlots)if(slot)gl.deleteBuffer(slot.buffer);pdrSlots=[];pdrLots.length=0;
       freePost();deleteTarget(shadowTarget);if(photo)photoDispose();gl.deleteTexture(whiteTexture);for(const tex of pbrTextures)gl.deleteTexture(tex);pbrTextures=[];
-      gl.deleteVertexArray(vao);gl.deleteVertexArray(postVao);gl.deleteProgram(program);gl.deleteProgram(depthProgram);gl.deleteProgram(postProgram);gl.deleteProgram(skyProgram);gl.deleteProgram(fxProgram);gl.deleteProgram(ssrProgram);
+      gl.deleteVertexArray(vao);gl.deleteVertexArray(postVao);gl.deleteProgram(program);gl.deleteProgram(depthProgram);gl.deleteProgram(postProgram);if(optiqueProgrammes){gl.deleteProgram(optiqueProgrammes.ao);gl.deleteProgram(optiqueProgrammes.fin);optiqueProgrammes=null;}gl.deleteProgram(skyProgram);gl.deleteProgram(fxProgram);gl.deleteProgram(ssrProgram);
     }
     async function calibrate(camera,dynamic,fx={},frames=30){
       const times=[],gaps=[],pixel=new Uint8Array(4),now=()=>window.performance?.now?.()??Date.now();let previous=0;
