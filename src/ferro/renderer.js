@@ -737,6 +737,10 @@ ${SURFACE_NOISE_RESULT}
     float b=smoothstep(.3,.7,f+(a2.a-a1.a)*.8);
     albedo=mix(a1,a2,b);detail=mix(d1,d2,b);
   }
+  // Lecture simple, quand l'appelant mêle déjà deux échelles décorrélées : moitié moins de textures que groundFetch.
+  void groundRead(float layer,vec2 p,vec2 gx,vec2 gy,out vec4 albedo,out vec4 detail){
+    albedo=textureGrad(uGroundAlbedo,vec3(p,layer),gx,gy);detail=textureGrad(uGroundDetail,vec3(p,layer),gx,gy);
+  }
   // Part de b dans un mélange a/b de poids t, selon les hauteurs : le sable comble les creux, la roche affleure.
   float groundHeightBlend(float ha,float hb,float t){
     float a=ha+(1.-t)*1.15,b=hb+t*1.15,top=max(a,b)-.22;
@@ -1422,26 +1426,53 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       }
       vec3 gPert=vec3(gD.x*2.-1.,0.,gD.y*2.-1.);
       if(wRock>.01){
-        // Roche : dessus sur les replats, de côté sur les parois ; deux échelles (4 m près, 40 m au loin) pour que les
-        // montagnes gardent blocs, fractures et strates jusqu'à l'horizon.
-        float topW=smoothstep(.55,.85,an.y),farW=smoothstep(60.,360.,gDist);
+        // Roche : dessus sur les replats, de côté sur les parois. De près, la tuile de 4 m.
+        float topW=smoothstep(.55,.85,an.y),farW=smoothstep(45.,150.,gDist);
         bool sideX=an.x>an.z;
         vec2 sideP=sideX?vWorld.zy:vWorld.xy,sideGX=sideX?dwx.zy:dwx.xy,sideGY=sideX?dwy.zy:dwy.xy;
         vec4 rA=vec4(0.),rD=vec4(0.),qA=vec4(.5),qD=vec4(.5);
         vec3 rPert=vec3(0.);
-        for(int s=0;s<2;s++){
-          float scale=s==0?4.:40.,w=s==0?1.-farW:farW,relief=s==0?1.:.7;
-          if(w<.02)continue;
+        // 0.3.66 : la tuile seule, de près comme agrandie dix fois au loin, dessinait un dallage régulier. Chaque distance
+        // mêle deux lectures décorrélées, tournées et déformées. Le plan dominant change le long d'une limite irrégulière.
+        const mat2 turn=mat2(.829,.559,-.559,.829);
+        float flatP=step(.5,topW+gBreak*.45);
+        vec2 domP=mix(sideP,wp,flatP),domGX=mix(sideGX,dwx.xz,flatP),domGY=mix(sideGY,dwy.xz,flatP);
+        vec2 warp=vec2(noise(wp*.021+vWorld.y*.013),noise(wp*.017-vWorld.y*.019+9.1))-.5;
+        if(farW<.98){
+          float share=mix(.12,.60,smoothstep(.34,.66,noise(domP*.31+7.7))),w=(1.-farW)*share;
+          vec2 near=turn*(domP+(vec2(noise(domP*.83),noise(domP*.83+3.1))-.5)*1.5)/9.7;
+          groundRead(2.,near,turn*domGX/9.7,turn*domGY/9.7,qA,qD);
+          {float k=(1.-farW)*(1.-share);vec2 q=(qD.xy*2.-1.)*turn;
+          rA+=qA*k;rD+=qD*k;rPert+=(flatP>.5?vec3(q.x,0.,q.y):sideX?vec3(0.,q.y,q.x):vec3(q.x,q.y,0.))*k*1.2;}
           if(topW<.98){
-            groundFetch(2.,sideP/scale,sideGX/scale,sideGY/scale,qA,qD);
+            groundFetch(2.,sideP/4.,sideGX/4.,sideGY/4.,qA,qD);
             vec2 q=qD.xy*2.-1.;float k=w*(1.-topW);
-            rA+=qA*k;rD+=qD*k;rPert+=(sideX?vec3(0.,q.y,q.x):vec3(q.x,q.y,0.))*k*relief;
+            rA+=qA*k;rD+=qD*k;rPert+=(sideX?vec3(0.,q.y,q.x):vec3(q.x,q.y,0.))*k;
           }
           if(topW>.02){
-            groundFetch(2.,wp/scale,dwx.xz/scale,dwy.xz/scale,qA,qD);
+            groundFetch(2.,wp/4.,dwx.xz/4.,dwy.xz/4.,qA,qD);
             vec2 q=qD.xy*2.-1.;float k=w*topW;
-            rA+=qA*k;rD+=qD*k;rPert+=vec3(q.x,0.,q.y)*k*relief;
+            rA+=qA*k;rD+=qD*k;rPert+=vec3(q.x,0.,q.y)*k;
           }
+        }
+        if(farW>.02){
+          // Au loin : des bancs de 17 m par 4 et des blocs de 2,6 m.
+          const vec2 bed=vec2(86.,19.);
+          float share=mix(.30,.62,smoothstep(.32,.68,noise(domP*vec2(.014,.022)+4.)));
+          groundRead(2.,(domP+warp*vec2(26.,9.))/bed,domGX/bed,domGY/bed,qA,qD);
+          vec4 fA=qA*share,fD=qD*share;vec2 q=(qD.xy*2.-1.)*share*1.7;
+          groundRead(2.,(turn*domP+warp.yx*6.)/13.,turn*domGX/13.,turn*domGY/13.,qA,qD);
+          fA+=qA*(1.-share);fD+=qD*(1.-share);q+=(qD.xy*2.-1.)*turn*(1.-share)*1.4;
+          // Ravines le long de la pente, bancs selon l'altitude : le relief se lit de loin. Chaque ravine a un versant clair
+          // et un versant sombre : sa pente entre dans la normale.
+          vec2 gp=vec2(domP.x*.052+warp.x*2.6,domP.y*.009+warp.y*.8);
+          float gully=noise(gp)*.65+noise(gp*vec2(2.7,2.1)+5.3)*.35,side=noise(gp+vec2(.16,0.))*.65+noise(gp*vec2(2.7,2.1)+vec2(5.73,5.3))*.35-gully;
+          float bank=noise(vec2(vWorld.y*.13+warp.y*6.,domP.x*.005+2.7));
+          float steep=1.-topW;
+          fA.rgb*=mix(1.,mix(.52,1.20,smoothstep(.22,.74,gully))*mix(.80,1.12,smoothstep(.30,.62,bank)),steep);
+          fD.w*=mix(1.,mix(.62,1.,smoothstep(.20,.55,gully)),steep);q.x-=side*2.6*steep;
+          rA+=fA*farW;rD+=fD*farW;
+          rPert+=(flatP>.5?vec3(q.x,0.,q.y):sideX?vec3(0.,q.y,q.x):vec3(q.x,q.y,0.))*farW;
         }
         float t=wRock>.99?1.:groundHeightBlend(gA.a,rA.a,wRock);
         gA=mix(gA,rA,t);gD=mix(gD,rD,t);gPert=mix(gPert,rPert,t);
