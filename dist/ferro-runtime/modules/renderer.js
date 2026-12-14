@@ -676,6 +676,8 @@
     if(coatedMetal||vMaterial==17.125||polished){
       float fresnel=polished?.018+.42*dot(base,vec3(.30,.55,.15))+.38*grazing:.04+.44*grazing;
       float variance=max(dot(ndx,ndx),dot(ndy,ndy));
+      // 0.3.77 : une arête plus fine que le pixel ne porte plus de reflet entier ; elle scintillait en pointillés.
+      fresnel*=1.-.75*smoothstep(.22,.70,length(fwidth(geometricNormal)));
       // 0.3.68 : vernis poli. La nappe est lisse ; seule la courbure sous un pixel l'élargit encore.
       float coatRough=sqrt(.0100+min(.18,.30*variance));
       float flakes=1.;
@@ -695,17 +697,20 @@
       float skyline=mix(.07+.20*noise(around*4.3+vec2(11.7,5.1))+.07*noise(around*17.+vec2(3.4,27.2)),
         .46+.34*noise(around*2.3+vec2(11.7,5.1))+.15*noise(around*9.+vec2(3.4,27.2))+.05*(leaves-.5),trees);
       float above=smoothstep(skyline-edge,skyline+edge,lift);
-      float gaps=trees*smoothstep(.54,.72,noise(around*13.+vec2(7.1,2.3)))*smoothstep(0.,.05,lift)*(.16+.70*pow(toward,3.));
-      vec3 coatSky=mix(uSkyBottom,uSkyTop,smoothstep(.02,.75,lift))*mix(1.5,1.35,trees)*mix(1.,.40+.75*leaves,trees*(1.-smoothstep(.45,.95,lift)))+uSunColor*(.07*pow(facing,7.)+mix(.30,.9,trees)*pow(facing,160.))*sunlight;
+      float gaps=trees*smoothstep(.56,.76,noise(around*31.+vec2(7.1,2.3))*.7+noise(around*11.+vec2(1.4,8.8))*.3)*smoothstep(0.,.05,lift)*(.16+.70*pow(toward,3.));
+      vec3 coatSky=mix(uSkyBottom,uSkyTop,smoothstep(.02,.75,lift))*mix(1.5,1.35,trees)*mix(1.,.40+.75*leaves,trees*(1.-smoothstep(.45,.95,lift)))+uSunColor*(mix(.07,.025,trees)*pow(facing,7.)+mix(.30,.9,trees)*pow(facing,160.))*sunlight;
       if(uBolt.w>0.)coatSky+=boltGlow(reflected);
-      vec3 wood=mix(uAmbient*.10,uAmbient*vec3(.26,.21,.13)*(.35+.9*leaves)+uSkyBottom*gaps*2.6,trees);
+      vec3 wood=mix(uAmbient*.10,uAmbient*vec3(.26,.21,.13)*(.35+.9*leaves)+uSkyBottom*gaps*1.35,trees);
       vec2 spot=vWorld.xz+reflected.xz*(max(vWorld.y,.02)/max(-lift,.03));
       float patch0=trees*smoothstep(.42,.78,noise(spot*vec2(.55,1.6)+vec2(3.7,9.2))*.80+noise(spot*vec2(1.7,4.1)+vec2(21.4,1.8))*.20)*smoothstep(.03,.16,-lift);
       vec3 floorLight=uAmbient*.30+uSunColor*patch0*.17;
       vec3 coatEnv=mix(floorLight,mix(wood,coatSky,above),smoothstep(-.015-edge,.015+edge,lift));
+      // 0.3.77 : sous la voûte, les reflets vifs se tassent avant de brûler la peinture ; la forme reste lisible.
+      coatEnv/=1.+trees*.85*dot(coatEnv,vec3(.30,.55,.15));
       coatEnv=mix(inside,coatEnv,outdoors);
-      vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor;
-      color=color*(1.-fresnel)+coatEnv*fresnel+solar*(mix(.54,.025,duskSky)*flakes);
+      vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor*mix(.54,mix(.025,.012,trees),duskSky);
+      solar/=1.+trees*2.6*dot(solar,vec3(.30,.55,.15));
+      color=color*(1.-fresnel)+coatEnv*fresnel+solar*flakes;
     }
 `;
   // FERRO 0.3.74 : éclair localisé. uBolt.xyz va vers son entrée dans les nuages, uBolt.w est son éclat. Le halo s'étire vers le
@@ -765,7 +770,8 @@
         float toSun=max(dot(-view,sunAxis),0.);
         vec2 spoke=normalize(vec2(dot(-view,sunSide),dot(-view,sunOver))+vec2(.0001));
         float shafts=smoothstep(.36,.74,noise(spoke*4.1+vec2(9.7,3.1))*.6+noise(spoke*13.+vec2(5.3,21.7))*.4);
-        float air=1.-exp(-distanceToEye*.016);
+        // 0.3.77 : un air plus sec que .0004 diffuse moins ; au-dessus, rien ne change.
+        float air=(1.-exp(-distanceToEye*.016))*smoothstep(0.,.0004,uEnvironment.y);
         color+=uSunColor*vec3(.90,.98,1.20)*dusk*air*(pow(toSun,5.)*(.006+.050*shafts)+pow(toSun,60.)*.040);
       }
     }
@@ -1749,6 +1755,8 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
       light+=uSunColor*vec3(.65,1.,.38)*leafTransmission*back*(.55+.45*forward)*sunlight*(uPhoto>.5?1.+.9*smoothstep(.18,.46,1.-uSkyBottom.b/max(uSkyBottom.r,.001)):1.);
     }
     specular+=uSunColor*sunlight*metalHighlight(n,view,uSunDirection,roughness,f0);
+    // 0.3.77 : sous les arbres, un dessus plat pris à contre-jour garde sa couleur au lieu de virer au blanc pur.
+    if(objectPhoto)specular/=1.+treeCover*2.6*dot(specular,vec3(.30,.55,.15));
     // 0.3.67 : même raison pour le reflet direct, qui blanchissait les feuilles vues en rasance : réparti, et à leur couleur.
     if(recipe>6.5&&recipe<7.5)specular*=.22*mix(vec3(1.),base/max(max(base.r,max(base.g,base.b)),.02),.7);
     if(uTorchPosition.y>-90000.){
@@ -1816,12 +1824,13 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
       if(naturalGround)glint*=.04;
       // 0.3.74 : sur un fût, l'éclat solaire ajouté dessinait une bande blanche de haut en bas (David, 14/12).
       if(recipe>5.5&&recipe<6.5)glint*=.03;
+      if(objectPhoto)glint/=1.+treeCover*4.*glint; // 0.3.77 : même tassement que le reflet direct.
       color+=uSunColor*glint*sunlight*mix(1.5,.34,duskSky);
       if(recipe>8.5)color+=base*(uAmbient*.42+uSunColor*sunlight*.16)*pow(1.-nv,3.6)*.22;
       // 0.3.76 : à contre-jour, la lumière basse accroche l'arête des volumes : un liseré fin, doré, du côté du soleil seulement.
       if(objectPhoto){
         // Une face plate vue en rasance n'a pas d'arête : seule la courbure, lue sur la normale lisse, porte le liseré.
-        float against=max(dot(-view,sunDir),0.),turned=smoothstep(-.35,.45,dot(n,sunDir)),curve=clamp(length(fwidth(geometricNormal))*130.,0.,1.);
+        float against=max(dot(-view,sunDir),0.),turned=smoothstep(-.35,.45,dot(n,sunDir)),bend=length(fwidth(geometricNormal)),curve=clamp(bend*130.,0.,1.)*(1.-smoothstep(.22,.70,bend));
         color+=uSunColor*pow(1.-nv,3.2)*turned*curve*(.05+.34*against)*mix(.45,1.,sunlight);
       }
       vec3 groundBounce=mix(vec3(.10,.085,.06),uAmbient*.5,.5);

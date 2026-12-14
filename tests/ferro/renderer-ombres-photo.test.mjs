@@ -445,6 +445,25 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
     const vernis=code=>vernis0368.reduce((c,[neuf,ancien])=>c.replace(neuf,ancien),code);
     // FERRO 0.3.69 : horizon reflété par le mouillé, couchant du ciel et rayons dans l'air. Chaque passage est rétabli avant l'empreinte.
     const couchant0369=[
+      ["        // 0.3.77 : un air plus sec que .0004 diffuse moins ; au-dessus, rien ne change.\n        float air=(1.-exp(-distanceToEye*.016))*smoothstep(0.,.0004,uEnvironment.y);\n",
+        "        float air=1.-exp(-distanceToEye*.016);\n"],
+      // 0.3.77 : reflets tassés sous la voûte, arêtes fines sans scintillement, air sec moins lumineux.
+      ["      float variance=max(dot(ndx,ndx),dot(ndy,ndy));\n      // 0.3.77 : une arête plus fine que le pixel ne porte plus de reflet entier ; elle scintillait en pointillés.\n      fresnel*=1.-.75*smoothstep(.22,.70,length(fwidth(geometricNormal)));\n",
+        "      float variance=max(dot(ndx,ndx),dot(ndy,ndy));\n"],
+      ["      float above=smoothstep(skyline-edge,skyline+edge,lift);\n      float gaps=trees*smoothstep(.56,.76,noise(around*31.+vec2(7.1,2.3))*.7+noise(around*11.+vec2(1.4,8.8))*.3)*smoothstep(0.,.05,lift)*(.16+.70*pow(toward,3.));\n      vec3 coatSky=mix(uSkyBottom,uSkyTop,smoothstep(.02,.75,lift))*mix(1.5,1.35,trees)*mix(1.,.40+.75*leaves,trees*(1.-smoothstep(.45,.95,lift)))+uSunColor*(mix(.07,.025,trees)*pow(facing,7.)+mix(.30,.9,trees)*pow(facing,160.))*sunlight;\n",
+        "      float above=smoothstep(skyline-edge,skyline+edge,lift);\n      float gaps=trees*smoothstep(.54,.72,noise(around*13.+vec2(7.1,2.3)))*smoothstep(0.,.05,lift)*(.16+.70*pow(toward,3.));\n      vec3 coatSky=mix(uSkyBottom,uSkyTop,smoothstep(.02,.75,lift))*mix(1.5,1.35,trees)*mix(1.,.40+.75*leaves,trees*(1.-smoothstep(.45,.95,lift)))+uSunColor*(.07*pow(facing,7.)+mix(.30,.9,trees)*pow(facing,160.))*sunlight;\n"],
+      ["      if(uBolt.w>0.)coatSky+=boltGlow(reflected);\n      vec3 wood=mix(uAmbient*.10,uAmbient*vec3(.26,.21,.13)*(.35+.9*leaves)+uSkyBottom*gaps*1.35,trees);\n",
+        "      if(uBolt.w>0.)coatSky+=boltGlow(reflected);\n      vec3 wood=mix(uAmbient*.10,uAmbient*vec3(.26,.21,.13)*(.35+.9*leaves)+uSkyBottom*gaps*2.6,trees);\n"],
+      ["      vec3 coatEnv=mix(floorLight,mix(wood,coatSky,above),smoothstep(-.015-edge,.015+edge,lift));\n      // 0.3.77 : sous la voûte, les reflets vifs se tassent avant de brûler la peinture ; la forme reste lisible.\n      coatEnv/=1.+trees*.85*dot(coatEnv,vec3(.30,.55,.15));\n",
+        "      vec3 coatEnv=mix(floorLight,mix(wood,coatSky,above),smoothstep(-.015-edge,.015+edge,lift));\n"],
+      ["      coatEnv=mix(inside,coatEnv,outdoors);\n      vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor*mix(.54,mix(.025,.012,trees),duskSky);\n      solar/=1.+trees*2.6*dot(solar,vec3(.30,.55,.15));\n      color=color*(1.-fresnel)+coatEnv*fresnel+solar*flakes;\n",
+        "      coatEnv=mix(inside,coatEnv,outdoors);\n      vec3 solar=metalHighlight(n,view,uSunDirection,coatRough,vec3(.04))*sunlight*uSunColor;\n      color=color*(1.-fresnel)+coatEnv*fresnel+solar*(mix(.54,.025,duskSky)*flakes);\n"],
+      ["    specular+=uSunColor*sunlight*metalHighlight(n,view,uSunDirection,roughness,f0);\n    // 0.3.77 : sous les arbres, un dessus plat pris à contre-jour garde sa couleur au lieu de virer au blanc pur.\n    if(objectPhoto)specular/=1.+treeCover*2.6*dot(specular,vec3(.30,.55,.15));\n",
+        "    specular+=uSunColor*sunlight*metalHighlight(n,view,uSunDirection,roughness,f0);\n"],
+      ["      if(recipe>5.5&&recipe<6.5)glint*=.03;\n      if(objectPhoto)glint/=1.+treeCover*4.*glint; // 0.3.77 : même tassement que le reflet direct.\n",
+        "      if(recipe>5.5&&recipe<6.5)glint*=.03;\n"],
+      ["        // Une face plate vue en rasance n'a pas d'arête : seule la courbure, lue sur la normale lisse, porte le liseré.\n        float against=max(dot(-view,sunDir),0.),turned=smoothstep(-.35,.45,dot(n,sunDir)),bend=length(fwidth(geometricNormal)),curve=clamp(bend*130.,0.,1.)*(1.-smoothstep(.22,.70,bend));\n",
+        "        // Une face plate vue en rasance n'a pas d'arête : seule la courbure, lue sur la normale lisse, porte le liseré.\n        float against=max(dot(-view,sunDir),0.),turned=smoothstep(-.35,.45,dot(n,sunDir)),curve=clamp(length(fwidth(geometricNormal))*130.,0.,1.);\n"],
       // 0.3.76 : vernis à forte dynamique, lumière d'objet à deux côtés, liseré de contre-jour sur les arêtes courbes.
       ["    // Variance and grain are already filtered in the object-space material pass.\n    bool coatedMetal=vMaterial==16.125,polished=objectPhoto&&vMaterial>16.9&&vMaterial<17.1;\n    if(coatedMetal||vMaterial==17.125||polished){\n      float fresnel=polished?.018+.42*dot(base,vec3(.30,.55,.15))+.38*grazing:.04+.44*grazing;\n",
         "    // Variance and grain are already filtered in the object-space material pass.\n    bool coatedMetal=vMaterial==16.125;\n    if(coatedMetal||vMaterial==17.125){\n      float fresnel=.04+.96*grazing;\n"],
