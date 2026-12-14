@@ -595,14 +595,14 @@
       vWorld.xz+=movement*height*strength;
       if(uWindGale.z>0.){
         float gale=uWindGale.z*root*root,surge=galeGust(windPosition.xz);
-        vWorld.xz+=uWindGale.xy*height*gale*(.26+.40*surge+.05*flutter);
-        vWorld.y-=height*gale*uWindGale.z*(.06+.16*surge*surge);
+        vWorld.xz+=uWindGale.xy*height*gale*(.24+.56*surge+.08*flutter);
+        vWorld.y-=height*gale*uWindGale.z*(.06+.24*surge*surge);
       }
     }else if(iPosition.w>10.5&&iPosition.w<11.5){
       float phase=uWindTime.y*.85+anchor.x*.37+anchor.z*.21;
       float bend=(aPosition.y+.5)*uWindTime.x*.055;
       vWorld.x+=sin(phase)*bend;vWorld.z+=cos(phase*.73)*bend*.6;
-      if(uWindGale.z>0.)vWorld.xz+=uWindGale.xy*(aPosition.y+.5)*uWindGale.z*min(abs(iScale.y),6.)*(.05+.11*galeGust(anchor.xz));
+      if(uWindGale.z>0.)vWorld.xz+=uWindGale.xy*(aPosition.y+.5)*uWindGale.z*min(abs(iScale.y),6.)*(.05+.20*galeGust(anchor.xz));
     }else if(iPosition.w>25.5&&iPosition.w<27.5){
       // Hierarchical tree wind: fibrousBark (26) and botanicalFoliage (27) share trunk
       // sway and radial branch oscillation in colour and shadow passes; leaves add flutter.
@@ -621,15 +621,26 @@
           *root*(.25+.75*reach)*windAmp*.013*min(abs(iScale.y),2.2);
         vWorld.x+=flutter;vWorld.z-=flutter*.6;vWorld.y+=flutter*.25;
       }
-      // Grand vent : le fût se couche sous le vent et revient entre deux rafales, sans s'allonger ; les branches
-      // filent sous le vent et battent. Le tout reste sous 3,4 m, marge des ombres et du tri (GALE_REACH).
+      // Grand vent (David, 14/12 : « pas courber les gros troncs mais leurs branches et feuilles ») : le fût ne bouge pas
+      // sur ses sept premiers mètres, sa flèche fine plie un peu ; tout ce qui s'écarte du fût file sous le vent,
+      // fouette et revient entre deux rafales. Le déplacement ne dépend que de la place : bois et feuilles restent unis.
+      // Tout se mesure en mètres depuis le pied, pour les formes unitaires comme pour les arbres modelés en mètres.
+      // Le tout reste sous 9 m, marge des ombres et du tri (GALE_REACH).
       if(uWindGale.z>0.){
-        float gale=uWindGale.z,surge=galeGust(phasePosition),height=clamp(abs(iScale.y),.25,16.);
-        float lean=root*root*height*gale*(.030+.100*surge+.020*sin(uWindTime.y*2.4+phasePosition.x*.61+phasePosition.y*.47));
-        float whip=root*reach*gale*clamp(min(abs(iScale.x),abs(iScale.y)),.25,6.);
-        float shake=.6*sin(uWindTime.y*5.1+branchPhase*1.7)+.4*sin(uWindTime.y*8.3+branchPhase*2.9);
-        vWorld.xz+=uWindGale.xy*(lean+whip*(.030*surge+.014*shake))+vec2(-uWindGale.y,uWindGale.x)*whip*.010*shake;
-        vWorld.y+=whip*(.016*shake-.010*surge)-lean*lean/(height*1.5);
+        float gale=uWindGale.z*(.45+.55*uWindGale.z),surge=galeGust(phasePosition);
+        float rise=clamp((aPosition.y+.5)*abs(iScale.y),0.,22.);vec2 radial=aPosition.xz*abs(iScale.xz);
+        float limb=clamp(length(radial)-.45,0.,6.)*min(rise*.35,1.)*gale,tip=max(rise-7.,0.)*gale;
+        float beat=uWindTime.y*1.95+dot(radial,vec2(.61,-.47))+phasePosition.x*1.31+phasePosition.y*.89+rise*.17;
+        float shake=.6*sin(uWindTime.y*5.1+beat*1.7)+.4*sin(uWindTime.y*8.3+beat*2.9);
+        float push=.08+.92*surge*surge+.20*sin(uWindTime.y*2.4+phasePosition.x*.61+phasePosition.y*.47);
+        float stream=limb*(.40*push+.13*shake)+tip*(.15*push+.02*shake);
+        vWorld.xz+=uWindGale.xy*stream+vec2(-uWindGale.y,uWindGale.x)*limb*.09*shake;
+        vWorld.y+=limb*(.14*shake-.10*push)-stream*stream*.045;
+        if(iPosition.w>26.5){
+          // Chaque bouquet bat pour lui-même : le houppier frémit entier, envers et endroit.
+          float flap=sin(uWindTime.y*13.+dot(aPosition*iScale.xyz,vec3(3.1,2.3,-2.7))+anchor.x)*gale*.11*min(rise*.35,1.);
+          vWorld+=vec3(flap,flap*.7,-flap*.8);
+        }
       }
     }
     if(windResponsive&&uLocalWindCount>0)vWorld.xz+=localVegetationWind(windPosition,clamp(aPosition.y+.5,0.,1.),abs(iScale.y));
@@ -3552,7 +3563,7 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
   // Les tableaux restent stables : ni allocation par couleur, ni mutation de l’environnement de base.
   const weatherUnit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0; // BITUME : borne partagée sans fermeture par image.
   // Déplacement maximal d'un sommet d'arbre par grand vent, en mètres.
-  const GALE_REACH=3.4;
+  const GALE_REACH=9;
   function bitumeWeather(env,value,time,out){
     const base=env||PDR_INDOOR,w=value??[0,.4,0,0],unit=weatherUnit;
     out=out||{values:new Float32Array(4),skyTop:new Float32Array(3),skyBottom:new Float32Array(3),fog:new Float32Array(3),sunColor:new Float32Array(3),ambient:new Float32Array(3),cloudOffset:new Float32Array(2),gale:new Float32Array(4)};
@@ -4445,7 +4456,7 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
     let cacheLignesLots=false,dispositions=new WeakMap(),curseurDisposition=0,budgetDispositions=0;
     // CPU-only index of the immutable packed rows, private to this WebGL context and LOD.
     // Cold or invalidated pages remain drawable while their bounds are computed over successive views.
-    let sunLotPlans=new WeakMap();
+    let sunLotPlans=new WeakMap(),treeReach=.95;
     const sunPageSize=8,sunIndexBudget={rows:0,vertices:0},sunLotSelection={groups:[]},sunLotRecords=[],sunPlaneAbs=new Float64Array(12);
     const casesDisposition=[],casesLibres=[],MAX_DISPOSITIONS=768;
     const etatDispositions={residentes:0,reutilisations:0,replis:0};
@@ -4607,6 +4618,9 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
       stats.lots=lots.length;
     }
     function sunLotPlan(batch){
+      // Grand vent : les arbres couchés débordent davantage ; les bornes sont refaites une fois quand il se lève ou tombe.
+      const reach=weather.gale[2]>0?GALE_REACH:.95;
+      if(reach!==treeReach){treeReach=reach;sunLotPlans=new WeakMap();}
       let plan=sunLotPlans.get(batch);
       if(!plan){
         if(sunIndexBudget.rows<sunPageSize||sunIndexBudget.vertices<=0)return null;
@@ -4630,7 +4644,7 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
           // The depth vertex program caps wind at 2. Foliage bends by (.5+y)*wind*.055
           // in X and at most .6 of that in Z. Materials 26 and 27 remain within .95 m,
           // and within GALE_REACH when a gale leans them.
-          const wind=material>10.5&&material<11.5 ? (.14+.16*6)*(half[1]+.5) : material>25.5&&material<27.5 ? GALE_REACH : 0;
+          const wind=material>10.5&&material<11.5 ? (treeReach>1?1.7:.14)*(half[1]+.5) : material>25.5&&material<27.5 ? treeReach : 0;
           const r=Math.sqrt(sx*sx+sy*sy+sz*sz)*1.00001+wind+.003+.000002*(1+Math.abs(x)+Math.abs(y)+Math.abs(z));
           if(!Number.isFinite(r+x+y+z)){unbounded=true;break;}
           xmin=Math.min(xmin,x-r);xmax=Math.max(xmax,x+r);ymin=Math.min(ymin,y-r);ymax=Math.max(ymax,y+r);zmin=Math.min(zmin,z-r);zmax=Math.max(zmax,z+r);

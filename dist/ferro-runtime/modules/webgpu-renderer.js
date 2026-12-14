@@ -421,8 +421,9 @@ async function create(canvas,options={}){
  let shapeRevision=0;
  function lotRadii(model,batch,group,shape){
   if(shape.count<240||group.offset%64!==0)return null;
-  if(model.radiusRevision!==shapeRevision||model.radiusBatch!==batch){
-   model.radiusRevision=shapeRevision;model.radiusBatch=batch;model.radii=new Map();
+  const gale=weatherFrame?.gale[2]>0;
+  if(model.radiusRevision!==shapeRevision||model.radiusBatch!==batch||model.radiusGale!==gale){
+   model.radiusGale=gale;model.radiusRevision=shapeRevision;model.radiusBatch=batch;model.radii=new Map();
   }
   if(model.radii.has(group))return model.radii.get(group);
   lotShapeBounds||=S.rigidOverlayView(source);
@@ -433,8 +434,8 @@ async function create(canvas,options={}){
    if((flags&24)||flags>=32||(m>10.5&&m<12.5)){r[j]=Infinity;continue;}
    // FERRO's tree vertex path clamps wind amplitude to four. The sum of
    // trunk sway, branch motion and leaf flutter stays inside a 2 m sphere,
-   // and inside GALE_REACH (3.4 m) when a gale leans the tree.
-   const wind=m>25.5&&m<27.5?3.4:0;
+   // and inside GALE_REACH (9 m) when a gale throws the limbs.
+   const wind=m>25.5&&m<27.5?(gale?9:2):0;
    const pad=.06+.000003*(Math.abs(v[at])+Math.abs(v[at+1])+Math.abs(v[at+2]));
    r[j]=Math.hypot(v[at+4]*half[0],v[at+5]*half[1],v[at+6]*half[2])*1.00001+wind+pad;
   }

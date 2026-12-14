@@ -1235,7 +1235,7 @@
   }
   const weatherUnit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0; // BITUME : borne partagée sans fermeture par image.
   // Déplacement maximal d'un sommet d'arbre par grand vent, en mètres.
-  const GALE_REACH=3.4;
+  const GALE_REACH=9;
   function bitumeWeather(env,value,time,out){
     const base=env||PDR_INDOOR,w=value??[0,.4,0,0],unit=weatherUnit;
     out=out||{values:new Float32Array(4),skyTop:new Float32Array(3),skyBottom:new Float32Array(3),fog:new Float32Array(3),sunColor:new Float32Array(3),ambient:new Float32Array(3),cloudOffset:new Float32Array(2),gale:new Float32Array(4)};

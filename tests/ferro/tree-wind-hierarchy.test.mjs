@@ -46,7 +46,7 @@ function computeWindDisplacement(aPosition, iScale, iPositionW, uWindTime, uWind
 describe('FERRO 0.3.52 Tree Wind Hierarchy Tests', () => {
   test('1. Source Code Verification: Range 25.5..27.5 and Culling Guards', () => {
     assert.ok(rendererSrc.includes('iPosition.w>25.5&&iPosition.w<27.5'), 'renderer.js must animate materials 26 and 27');
-    assert.ok(rendererSrc.includes('material>25.5&&material<27.5 ? GALE_REACH : 0') && rendererSrc.includes('const GALE_REACH=3.4;'), 'sunLotPlan must reserve the gale margin for 26..27');
+    assert.ok(rendererSrc.includes('material>25.5&&material<27.5 ? treeReach : 0') && rendererSrc.includes('treeReach=.95') && rendererSrc.includes('const GALE_REACH=9;'), 'sunLotPlan must reserve the gale margin for 26..27');
     assert.ok(renderSharedSrc.includes('25.5&&') && renderSharedSrc.includes('<27.5'), 'render-shared.js culling guards must cover 26..27');
     const ctx = { globalThis: {} };
     vm.runInNewContext(webgpuShadersSrc, ctx);
@@ -90,31 +90,37 @@ describe('FERRO 0.3.52 Tree Wind Hierarchy Tests', () => {
   });
 
   // Miroir du grand vent (0.3.73), extrait du source : le shader et le calcul ne peuvent pas diverger en silence.
-  test('3. Gale: directional lean, travelling gusts, fixed foot and GALE_REACH bound', () => {
-    const corps = rendererSrc.match(/if\(uWindGale\.z>0\.\)\{\n\s+float gale=uWindGale\.z,surge=galeGust\(phasePosition\)[\s\S]*?\n      \}/);
+  test('3. Gale: rigid trunk, streaming limbs, travelling gusts and GALE_REACH bound', () => {
+    const corps = rendererSrc.match(/if\(uWindGale\.z>0\.\)\{\n\s+float gale=uWindGale\.z\*\(\.45\+\.55\*uWindGale\.z\),surge=galeGust\(phasePosition\);[\s\S]*?\n      \}/);
     assert.ok(corps, 'bloc du grand vent présent dans renderer.js');
     const gust = (x, z, t, [dx, dz]) => { const al = x * dx + z * dz, ac = -x * dz + z * dx;
       return Math.max(0, Math.min(1, .5 + .34 * Math.sin(al * .052 - t * .95 + 1.4 * Math.sin(ac * .031 + t * .11)) + .22 * Math.sin(al * .121 - t * 2.1 + ac * .067))); };
     for (const c of ['al*.052-t*.95', '.121-t*2.1']) assert.ok(rendererSrc.includes(c.replaceAll('al', 'along').replaceAll('-t*', '-time*')), c);
-    const gale = (a, s, anchor, t, dir, force) => {
-      const root = Math.max(0, Math.min(1, a[1] + .5)), reach = Math.max(0, Math.min(1, Math.hypot(a[0], a[2]) * 2)), [px, , pz] = anchor;
-      const surge = gust(px, pz, t, dir), h = Math.max(.25, Math.min(16, Math.abs(s[1])));
-      const lean = root * root * h * force * (.030 + .100 * surge + .020 * Math.sin(t * 2.4 + px * .61 + pz * .47));
-      const whip = root * reach * force * Math.max(.25, Math.min(6, Math.min(Math.abs(s[0]), Math.abs(s[1]))));
-      const bp = t * 1.95 + a[0] * 3.7 - a[2] * 2.9 + px * 1.31 + pz * .89 + root * 2.1;
-      const shake = .6 * Math.sin(t * 5.1 + bp * 1.7) + .4 * Math.sin(t * 8.3 + bp * 2.9), k = lean + whip * (.030 * surge + .014 * shake);
-      return [dir[0] * k - dir[1] * whip * .010 * shake, whip * (.016 * shake - .010 * surge) - lean * lean / (h * 1.5), dir[1] * k + dir[0] * whip * .010 * shake];
+    const gale = (a, s, anchor, t, dir, force0, feuille = true) => {
+      const force = force0 * (.45 + .55 * force0), [px, , pz] = anchor, surge = gust(px, pz, t, dir);
+      const rise = Math.max(0, Math.min(22, (a[1] + .5) * Math.abs(s[1]))), rx = a[0] * Math.abs(s[0]), rz = a[2] * Math.abs(s[2]);
+      const limb = Math.max(0, Math.min(6, Math.hypot(rx, rz) - .45)) * Math.min(rise * .35, 1) * force, tip = Math.max(rise - 7, 0) * force;
+      const beat = t * 1.95 + rx * .61 - rz * .47 + px * 1.31 + pz * .89 + rise * .17;
+      const shake = .6 * Math.sin(t * 5.1 + beat * 1.7) + .4 * Math.sin(t * 8.3 + beat * 2.9);
+      const push = .08 + .92 * surge * surge + .20 * Math.sin(t * 2.4 + px * .61 + pz * .47);
+      const k = limb * (.40 * push + .13 * shake) + tip * (.15 * push + .02 * shake);
+      const flap = feuille ? Math.sin(t * 13 + rx * 3.1 + a[1] * s[1] * 2.3 - rz * 2.7 + px) * force * .11 * Math.min(rise * .35, 1) : 0;
+      return [dir[0] * k - dir[1] * limb * .09 * shake + flap, limb * (.14 * shake - .10 * push) - k * k * .045 + flap * .7, dir[1] * k + dir[0] * limb * .09 * shake - flap * .8];
     };
     const dir = [Math.cos(.3), Math.sin(.3)], echelle = [12, 22, 12];
-    let max = 0, sous = Infinity, cime = -Infinity;
+    let max = 0, fut = 0, calme = Infinity, rafale = -Infinity;
     for (let t = 0; t < 40; t += .37) for (const p of [[.5, .5, .5], [-.5, .5, .3], [0, .5, 0], [.4, 0, -.4]]) {
       const ancre = [t * 13.7, 0, -t * 4.1], d = gale(p, echelle, ancre, t, dir, 1), w = computeWindDisplacement(p, echelle, 27, [2, t], 1, ancre);
       max = Math.max(max, Math.hypot(d[0] + w[0], d[1] + w[1], d[2] + w[2]));
-      const long = d[0] * dir[0] + d[2] * dir[1]; if (p[0] === 0) { sous = Math.min(sous, long); cime = Math.max(cime, long); }
+      const long = d[0] * dir[0] + d[2] * dir[1]; if (p[0] === .4) { calme = Math.min(calme, long); rafale = Math.max(rafale, long); }
+      // Gros tronc : 45 cm de rayon, jusqu'à 7 m de haut, strictement immobile (David, 14/12).
+      for (const y of [-.4, -.3, -.19]) fut = Math.max(fut, Math.hypot(...gale([.03, y, .02], echelle, ancre, t, dir, 1, false)));
     }
-    assert.ok(max < 3.4, `déplacement total ${max.toFixed(2)} m sous la marge des ombres`);
-    assert.ok(sous > .1, `la cime reste toujours sous le vent (${sous.toFixed(2)} m)`);
-    assert.ok(cime > 1.6 && cime - sous > 1, `les rafales se voient : ${sous.toFixed(2)} à ${cime.toFixed(2)} m`);
+    assert.ok(max < 9, `déplacement total ${max.toFixed(2)} m sous la marge des ombres`);
+    assert.equal(fut, 0, 'le gros du tronc ne bouge pas');
+    assert.ok(rafale > 2 && rafale - calme > 2, `les branches se voient : ${calme.toFixed(2)} à ${rafale.toFixed(2)} m`);
+    // Un arbre modelé en mètres (échelle 1, pied à y = 0) se couche comme le même arbre unitaire.
+    for (const t of [.4, 2.2, 7.9]) { const u = gale([.25, .5, 0], [8, 18, 8], [3, 0, 4], t, dir, 1, false), m = gale([2, 17.5, 0], [1, 1, 1], [3, 0, 4], t, dir, 1, false); for (let k = 0; k < 3; k++) assert.ok(Math.abs(u[k] - m[k]) < 1e-9); }
     assert.ok(Math.hypot(...gale([.3, -.5, .2], echelle, [5, 0, 9], 3, dir, 1)) === 0, 'le pied ne bouge pas');
     assert.ok(Math.hypot(...gale([.3, .5, .2], echelle, [5, 0, 9], 3, dir, 0)) === 0, 'force nulle : image inchangée');
     // Le front se déplace dans le sens du vent à 18 m/s : même rafale 18,27 m plus loin une seconde après (front principal).
