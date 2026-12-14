@@ -4122,7 +4122,7 @@ ${BOLT_GLSL}  out vec4 fragColor;
     const watch=native?window.FSurface.budget({target:60,onBudget:options.onBudget}):null;
     let runtimeMaxPixels=options.maxPixels>0?options.maxPixels:0;
     if(surface){stats.native=surface.stats;stats.budget=watch.stats;stats.budgetLog=watch.log;}
-    let optiqueProgrammes=null,drawing=false,profiler=null,profileOptions=null,reflections=null,probeBuffer=null,probeBatch=null,probeKey='';
+    let ratioMinimum=0,optiqueProgrammes=null,drawing=false,profiler=null,profileOptions=null,reflections=null,probeBuffer=null,probeBatch=null,probeKey='';
     const probeView=new Float32Array(16),probeProjection=new Float32Array(16),probeVP=new Float32Array(16);
     const screenCaches=new Map(),screenValues=new Float32Array(4);let composeScreen=false;
     let fskyProgram=null,fskyBound=null,fskyCache={},skyFrame={},fogCaches=new Map();
@@ -5000,7 +5000,6 @@ ${BOLT_GLSL}  out vec4 fragColor;
       worldRevision=revision===undefined?worldRevision+1:revision;stats.worldRevision=worldRevision;stats.staticTotal=world.length+backgroundIndex.entries.length;
       return true;
     }
-    let ratioMinimum=0;
     // resize(qualité, {minimum}) : pixels de rendu par pixel CSS au moins égaux à minimum (2 au plus). Sert aux vues fixes, où un
     // sur-échantillonnage vaut mieux qu'un filtre ; l'appel suivant sans minimum le retire.
     function resize(next,mesure) {

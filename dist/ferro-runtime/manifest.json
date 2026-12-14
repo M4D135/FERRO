@@ -191,8 +191,8 @@
       "id": "render",
       "path": "src/ferro/renderer.js",
       "packagePath": "modules/renderer.js",
-      "bytes": 431674,
-      "sha256": "5845b520adaab3f0dcb7c3653d4456722a2cbe3474d2a2d3035f27010f4927fa"
+      "bytes": 431665,
+      "sha256": "c96b14b1c9483aad37fa9327c755f593dfadb377381388bc8d758ea72ea9f723"
     },
     {
       "id": "webgpu-shaders",
@@ -428,8 +428,8 @@
     {
       "id": "ferro-runtime.js",
       "packagePath": "ferro-runtime.js",
-      "bytes": 15158246,
-      "sha256": "29bb8585e56bdc8bc53b53fe73deaf79e106c115f54de20997b1423081227631"
+      "bytes": 15158237,
+      "sha256": "bb73d93933339cb8ad91182ab9fe72be6679c46e5c1fe8b12e7761e1098f8ff5"
     },
     {
       "id": "ferro-music.js",

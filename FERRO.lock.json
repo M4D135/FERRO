@@ -12,7 +12,7 @@
     {
       "id": "render",
       "path": "src/ferro/renderer.js",
-      "sha256": "5845b520adaab3f0dcb7c3653d4456722a2cbe3474d2a2d3035f27010f4927fa"
+      "sha256": "c96b14b1c9483aad37fa9327c755f593dfadb377381388bc8d758ea72ea9f723"
     },
     {
       "id": "webgpu-shaders",
