@@ -738,7 +738,9 @@
         // le rai et réduit son intensité quand le tube s'éloigne.
         float width=.032+.32*fwidth(lift),band=(lift-.82)/width;
         float stripe=.032/width*exp(-band*band);
-        color+=stripe*(uSkyBottom*.98+uSunColor*.32)*(.34+.66*sunlight);
+        float closeTrim=1.-smoothstep(2.6,4.4,distanceToEye);
+        color+=stripe*(uSkyBottom*1.14+uSunColor*.48)*(.34+.66*sunlight+.86*closeTrim);
+        color+=closeTrim*(uAmbient*.25+uSkyBottom*.115)*smoothstep(-.25,.78,n.y);
       }
       // La réflexion se déplace avec le regard. Les deux échelles de feuillage
       // se fondent quand le rayon couvre plus d'une trouée (jantes, voitures lointaines).
@@ -752,9 +754,14 @@
         float clearing=smoothstep(.52,.71,.22*leaves+.42*speck+.36*crown);
         float slit=smoothstep(.04,.44,lift)*(1.-smoothstep(.76,.98,lift));
         float wet=clamp(uWeather.x,0.,1.);
-        float sheen=(.32+.68*pow(1.-nv,2.))*(vMaterial==17.125?.46+.75*wet:.078);
+        float sheen=(.32+.68*pow(1.-nv,2.))*(vMaterial==17.125?.62+1.50*wet:.104);
         vec3 highlight=uSkyBottom*.74+uSunColor*vec3(.86,.78,.62)*(.14+.58*pow(toward,4.));
         color+=highlight*sheen*trees*slit*(.045+.955*clearing);
+        if(vMaterial==17.125){
+          // Le bourrelet du cockpit passe du reflet des arbres à celui du ciel.
+          float gloss=pow(1.-nv,2.)*smoothstep(.42,.88,lift);
+          color+=trees*gloss*highlight*(.22+.78*clearing)*(.032+.72*wet);
+        }
       }
     }
 `;
@@ -811,7 +818,10 @@
         float glade=noise(vWorld.xz*vec2(2.3,1.9)+bearing*7.);
         float streak=smoothstep(.45,.81,.33*gap+.38*fleck+.29*glade);
         horizon*=.58+.47*glade+.20*fleck;
-        horizon+=nearRoad*canopy*pool*(softSky*.54+uSunColor*vec3(.48,.33,.22)*(.32+.68*facing))*streak;
+        vec3 warm=softSky*vec3(.95,.74,.57)+uSunColor*vec3(.58,.39,.24)*(.27+.73*facing);
+        // Une trouée se fragmente en éclats espacés, au lieu de produire une colonne uniforme.
+        float glimmer=smoothstep(.57,.84,fleck*.58+glade*.42);
+        horizon+=nearRoad*canopy*pool*warm*(streak*(.71+.64*glimmer)+glimmer*gap*1.56);
         sheen*=1.+nearRoad*(.23+.46*fleck);
       }
       float film=rainSkin*sheen*(.035+.965*pow(1.-nv,trackAsphalt?3.:5.));
@@ -1803,6 +1813,14 @@ ${MATERIAL_LIBRARY_GLSL}  // Plan k (0 : x dominant → zy, 1 : y → xz, 2 : z 
     }
     float sunlight=outdoors>.5?shadow(geometricNormal,uSunDirection,1):0.;
     float leafBack=m>10.5&&m<11.5&&recipe<6.5?max(dot(-n,uSunDirection),0.)*.24:0.;
+    // Une caméra placée à la tête du pilote ne dessine pas son casque.
+    // À soleil rasant dans le dos, la tête et les épaules occultent néanmoins
+    // le faisceau direct sur les mains et les instruments, pas sur les roues.
+    if(vObject>.5&&vOverlay<.5&&uPhoto>.5&&outdoors>.5&&distanceToEye<1.86){
+      float backlight=smoothstep(.42,.79,dot(view,normalize(uSunDirection)));
+      float shoulder=(1.-smoothstep(1.28,1.86,distanceToEye))*(1.-smoothstep(.20,.56,uSunDirection.y));
+      sunlight*=1.-backlight*shoulder;
+    }
     light+=uSunColor*(max(dot(n,uSunDirection),0.)+leafBack)*sunlight;
     if(recipe>6.5){
       // Thin leaf transmission is shadow-aware, coloured by chlorophyll and
@@ -1901,11 +1919,17 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
     // En contre-jour les grains du macadam sec éclatent ponctuellement.
     // Les hautes fréquences sont filtrées par la largeur réelle du pixel.
     if(uPhoto>.5&&trackAsphalt&&rainSkin<.8&&distanceToEye<24.){
-      float resolu=1.-smoothstep(.004,.016,pixelSpan);
-      float grit=noise(vWorld.xz*154.+vec2(4.7,8.1));
-      float flash=smoothstep(.72,.93,grit)*(.16+.84*sunlight);
-      color*=1.+(grit-.5)*.49*resolu*(1.-rainSkin);
-      color+=uSunColor*flash*resolu*(1.-rainSkin)*.05;
+      // Le granulat apparaît par facettes dans la nappe de lumière incidente.
+      // Les deux tailles de pierre s'effacent indépendamment à distance.
+      float footprint=max(length(dFdx(vWorld.xz)),length(dFdy(vWorld.xz)));
+      float resolved=1.-smoothstep(.004,.023,footprint);
+      float fine=1.-smoothstep(.0012,.009,footprint);
+      float grit=noise(vWorld.xz*143.+vec2(4.7,8.1));
+      float gravel=noise(vWorld.xz*324.+vec2(17.9,42.6));
+      float stone=(grit-.5)*resolved*.68+(gravel-.5)*fine*.72;
+      float flash=smoothstep(.15,.55,stone)*(.14+.86*sunlight);
+      color*=1.+stone*.85*(1.-rainSkin);
+      color+=uSunColor*vec3(.90,.92,.89)*flash*(.043+.095*duskSky)*(1.-rainSkin);
     }
     // 0.3.82 (BITUME) : la gomme usée et le cuir souple reçoivent le jour diffus de la voûte,
     // avec un reflet plus étroit sur les reliefs mouillés et sur les plis vus de biais.
@@ -1913,10 +1937,32 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
       float top=smoothstep(-.66,.86,n.y),edge=pow(1.-clamp(nv,0.,1.),3.);
       vec3 day=uAmbient*.65+uSkyBottom*.22;
       if(vMaterial==7.25){
-        float damp=clamp(uWeather.x,0.,1.);
-        float grazingBand=pow(max(0.,dot(n,normalize(view+vec3(0.,1.4,0.)))),12.);
-        color+=day*(.009+.016*top+.046*top*edge)+uSunColor*edge*edge*edge*top*.065;
-        color+=damp*day*(.036+.12*top+.21*grazingBand)*(.58+.42*noise(vSurface.xy*42.+vSurface.z*65.));
+        // 0.3.83 : la gomme retient un film irrégulier entre ses deux épaules.
+        // Le reflet est orienté par le ciel et le regard. Le grain et les perles
+        // restent dans le repère du pneu, y compris au braquage et au roulage.
+        float damp=clamp(uWeather.x,0.,1.),closeTyre=1.-smoothstep(2.6,4.8,distanceToEye);
+        vec3 tyre=vLocal*vDimensions;
+        vec2 st=tyre.xy+tyre.z*vec2(.714,-.861);
+        float resolved=1.-smoothstep(.0012,.006,length(fwidth(st)));
+        float wear=mix(.50,noise(st*346.),resolved);
+        float bead=mix(.50,noise(st*189.+vec2(4.5,8.2)),resolved);
+        float flecks=smoothstep(.71,.96,bead)*(.12+.88*wear);
+        float film=(.39+.72*noise(st*41.))*(.62+.76*wear);
+        float rimBand=pow(1.-clamp(nv,0.,1.),5.)*top;
+        float grazingBand=pow(max(0.,dot(n,normalize(view+vec3(0.,1.4,0.)))),19.);
+        float horizon=exp(-pow(abs(reflect(-view,n).y-.34)/.23,2.));
+        float towardsSun=max(dot(-view,normalize(uSunDirection)),0.);
+        float crown=smoothstep(.34,.98,n.y);
+        vec3 skyBand=day+uSunColor*vec3(.39,.31,.26)*(.12+.31*towardsSun)*(.4+.6*sunlight);
+        color*=mix(1.,.53+.15*crown,damp*(1.-closeTyre))*(.86+.26*wear);
+        color+=day*(.008+.017*top+.026*crown+.039*top*edge)+uSunColor*rimBand*rimBand*.11;
+        color*=1.-.36*crown*(1.-damp)*(1.-closeTyre);
+        color+=skyBand*film*(.025*crown+.090*rimBand+.067*grazingBand)*(.35+.65*top);
+        color+=damp*skyBand*(.011+.063*crown+.134*grazingBand+.29*rimBand)*film;
+        // La crête humide reflète aussi la trouée du ciel, même à l'ombre du stand.
+        color+=closeTyre*day*vec3(1.09,.93,.82)*(.054+.058*top+.44*crown+.64*horizon*crown)*film;
+        color+=closeTyre*skyBand*(.20*grazingBand+.54*rimBand+.23*damp*horizon)*film*top;
+        color+=skyBand*flecks*crown*(.35+2.25*damp+.66*closeTyre);
       }else{
         float fold=pow(max(0.,dot(n,normalize(view+vec3(0.,1.1,0.)))),24.);
         vec2 hide=vSurface.xy+vSurface.z*vec2(.35,.8);
@@ -1934,11 +1980,17 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
       float stripe=exp(-pow(abs(reflected.y-.52)/(.12+.7*fwidth(reflected.y)),2.));
       vec3 glint=uSkyBottom*.42+uSunColor*vec3(.32,.23,.15);
       color*=vec3(.79,.73,.68)*(.85+.30*n.y);
-      color+=glint*(.10*stripe+.14*rim+.06*max(0.,reflected.y));
+      // La direction d'usinage suit la pièce à chaque rotation du volant.
+      vec3 part=vLocal*vDimensions;
+      float scratch=mix(noise(part.yz*vec2(2150.,86.)),.5,smoothstep(.00045,.0019,pixelSpan));
+      color*=.85+.30*scratch;
+      color+=glint*(.32*stripe+.34*rim+.078*max(0.,reflected.y));
       if(vMaterial==1.4375){
         vec2 radial=normalize(vLocal.yz+vec2(.0001));
         float brushed=pow(abs(dot(radial,normalize(vec2(.62,.78)))),7.);
-        color+=glint*(.016+.088*brushed);
+        float rings=length(part.yz)*1075.;
+        float lathe=cos(6.283185*rings)*(1.-smoothstep(.26,.65,fwidth(rings)));
+        color+=glint*(.012+.124*brushed)*(.94+.26*lathe);
       }
     }
     float pulse=.94+.06*sin(uEffects.x*2.2+vWorld.y*3.);
