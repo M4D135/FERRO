@@ -754,20 +754,41 @@
       if(objectPhoto&&(vMaterial==17.125||shell)){
         // Hauteur moyenne du premier rideau de branches. La parallaxe évite
         // qu'une trouée trace une ligne continue sur une tôle presque plane.
-        vec2 ray=(vWorld.xz+reflected.xz*(3.8/max(.22,lift)))*vec2(5.2,7.4);
-        float blur=smoothstep(.22,1.3,length(fwidth(ray)));
+        // Le reflet d'un ciel presque tangent au capot ne doit pas filer
+        // à l'infini. Intersecter une voûte arrondie, puis filtrer séparément
+        // les feuilles et les masses de branches sur l'empreinte projetée.
+        vec2 ray=(vWorld.xz+reflected.xz*(5.2*inversesqrt(.38+lift*lift)))*vec2(5.2,7.4);
+        float cone=max(length(dFdx(ray)),length(dFdy(ray)));
+        float blur=smoothstep(.26,1.36,cone);
         float speck=mix(noise(ray+vec2(7.7,9.3)),.5,blur);
-        float crown=noise(ray*.38+vec2(2.4,8.7));
-        float clearing=smoothstep(.52,.71,.22*leaves+.42*speck+.36*crown);
+        float crown=mix(noise(ray*.38+vec2(2.4,8.7)),.5,smoothstep(.7,3.6,cone));
+        float clearing=smoothstep(.52,.72,.18*leaves+.46*speck+.36*crown);
         float slit=smoothstep(.04,.44,lift)*(1.-smoothstep(.76,.98,lift));
         float wet=clamp(uWeather.x,0.,1.);
         float sheen=(.32+.68*pow(1.-nv,2.))*(vMaterial==17.125?.62+1.50*wet:.104);
         vec3 highlight=uSkyBottom*.74+uSunColor*vec3(.86,.78,.62)*(.14+.58*pow(toward,4.));
-        color+=highlight*sheen*trees*slit*(.045+.955*clearing);
+        float lacquer=1.-smoothstep(2.1,4.,distanceToEye);
+        float broad=1.-smoothstep(.15,.83,abs(vSurfaceNormal.z));
+        float sheet=wet*lacquer*broad;
+        color+=highlight*sheen*trees*slit*(.042+.955*clearing)*(1.-.69*sheet);
         if(vMaterial==17.125){
-          // Le bourrelet du cockpit passe du reflet des arbres à celui du ciel.
+          // Une tôle bombée renvoie le ciel sur les épaulements. Le film
+          // conserve de petites trouées franches à côté du reflet diffus.
           float gloss=pow(1.-nv,2.)*smoothstep(.42,.88,lift);
-          color+=trees*gloss*highlight*(.22+.78*clearing)*(.032+.72*wet);
+          float shoulder=smoothstep(.12,.67,abs(vSurfaceNormal.z))*smoothstep(-.04,.38,n.y);
+          float fleck=smoothstep(.61,.86,.54*speck+.31*crown+.15*leaves);
+          // La couche mouillée absorbe une partie du retour diffus. Garder les
+          // petites trouées du ciel plus lumineuses que les masses de feuillage.
+          color*=1.-lacquer*wet*(.21-.12*clearing);
+          color+=trees*gloss*highlight*(.13+.97*clearing)*(.032+.72*wet)*(1.-.35*sheet);
+          color+=trees*lacquer*wet*(uSkyBottom*.82+uSunColor*vec3(.39,.32,.26))*
+            ((.012+.026*clearing)*shoulder+(.13+1.36*shoulder)*fleck)*smoothstep(.02,.39,lift);
+          // La partie roulée renvoie la lisière latérale même quand le
+          // rayon descend vers le sol. La pente du métal commande le filet.
+          float arc=exp(-pow(abs(abs(vSurfaceNormal.z)-.735)/.128,2.));
+          float shine=pow(1.-clamp(nv,0.,1.),2.)*lacquer*wet*trees;
+          color+=shine*(uSkyBottom*.71+uSunColor*vec3(.55,.43,.32))*
+            ((.062+.15*clearing+.53*fleck)*arc+.041*broad);
         }
       }
     }
@@ -797,8 +818,41 @@
       vec3 heart=(vec3(fract(draw*57.31),fract(draw*91.7),fract(draw*133.1))-.5)*.4;
       float drop=draw<.72?1.-smoothstep(size*.55,size,length(inCell-heart)):0.,fine=clamp(1.6-length(fwidth(cell))*.8,0.,1.);
       float toSun=max(dot(n,normalize(uSunDirection)),0.),lively=pow(fract(draw*211.7),5.);
+      // 0.3.85 : bande de roulement polie. L'usure tourne avec la roue, le
+      // reflet de ciel reste lié à la normale. Épargner le fond des rainures.
+      if(vMaterial==7.&&distanceToEye<4.8){
+        float footprint=max(length(dFdx(skin)),length(dFdy(skin)));
+        float fineWear=1.-smoothstep(.0012,.0048,footprint);
+        float pebble=mix(.5,rubberNoise(skin*298.),fineWear);
+        float worn=rubberNoise(skin*41.);
+        float polish=(.64+.72*worn)*(.74+.52*pebble);
+        float crown=smoothstep(.22,.96,n.y);
+        float rim=pow(1.-clamp(nv,0.,1.),4.);
+        float band=exp(-pow(abs(reflect(-view,n).y-.42)/.26,2.));
+        float nearWheel=1.-smoothstep(2.5,4.8,distanceToEye);
+        float wet=rainSkin*nearWheel*polish;
+        vec3 bounced=uAmbient*.70+uSkyBottom*.28+uSunColor*vec3(.11,.095,.07)*(.30+.70*toSun);
+        color*=mix(1.,.51+.27*pebble+.22*worn,nearWheel);
+        // Le même film se prolonge sur le congé entre piste de roulement et
+        // flanc. Les micro-facettes tournent, la voûte reste dans le monde.
+        float roll=smoothstep(.03,.54,abs(vSurfaceNormal.z));
+        float fringe=smoothstep(.61,.88,pebble)*smoothstep(.34,.75,worn);
+        vec3 lightRim=uSkyBottom*.56+uSunColor*vec3(.27,.20,.14)*(.38+.62*toSun);
+        color+=bounced*wet*(.062+.17*crown+.34*rim+.30*band*crown);
+        color+=lightRim*wet*crown*(.21*roll+.32*rim+fringe*(.24+.72*rim));
+        color+=wet*(.057+.48*rim)*crown*(uAmbient+.37*softSky);
+      }
       color=mix(color,softSky*.85,rainSkin*(.012+.34*pow(1.-nv,4.))*(.5+.5*noise(skin.xy*37.+skin.z*23.)));
       color=mix(color,softSky*(.30+.75*fract(draw*71.9))+uSunColor*(.05+.30*toSun)*lively,drop*fine*rainSkin*(.28+.60*lively));
+      if(vMaterial==7.){
+        // À courte portée, la piste de roulement renvoie une bande de ciel
+        // étroite qui se déplace avec la tête et suit le bombé du pneu.
+        float glancing=pow(1.-clamp(nv,0.,1.),4.);
+        float film=rainSkin*(1.-smoothstep(2.5,4.8,distanceToEye));
+        float band=1.-smoothstep(.08,.38,abs(reflected.y-.24));
+        color*=1.-film*(.33-.18*glancing);
+        color+=film*band*smoothstep(.32,.90,n.y)*(uSkyBottom*.072+uSunColor*.047)*(.24+.76*glancing);
+      }
     }
     if(rainSkin>.02&&(trackAsphalt||!naturalGround&&recipe<3.5||recipe>3.5&&recipe<4.5)&&vMaterial!=15.875&&vMaterial!=16.125&&vMaterial!=17.125&&vMaterial!=18.125){
       float canopy=clamp(uPhoto-1.,0.,1.),up=clamp(geometricNormal.y,0.,1.);
@@ -807,32 +861,65 @@
       float height=max(mirror.y,0.),facing=max(dot(bearing,normalize(uSunDirection.xz+vec2(.0001))),0.);
       // 0.3.72 : échappées étroites, franches, brisées par la pierre du revêtement et par les creux où l'eau s'amasse. Hors
       // de l'axe du soleil, la route rend un ciel presque gris : l'or reste dans les traînées.
+      // Les irrégularités du film d'eau dévient les rayons hors des flaques.
+      // Filtrer à la taille du pixel pour ne pas faire scintiller le lointain.
+      float scatter=0.,openWater=0.,roughSky=0.;
+      float nearRoad=1.-smoothstep(8.,52.,distanceToEye);
+      if(trackAsphalt){
+        float span=max(length(dFdx(vWorld.xz)),length(dFdy(vWorld.xz)));
+        float resolved=1.-smoothstep(.018,.19,span);
+        // L'empreinte d'un pixel s'allonge en profondeur à l'horizon.
+        // Élargir le reflet dans cette direction, sans figer une colonne
+        // de ciel à un azimut fixe dès que le gravier devient sous-pixel.
+        openWater=1.-smoothstep(.08,.78,span);
+        roughSky=noise(vWorld.xz*.78+vec2(6.7,1.9));
+        vec2 perturb=vec2(roughSky,noise(vWorld.zx*vec2(1.7,2.2)))-.5;
+        if(resolved>0.)perturb=mix(perturb,vec2(noise(vWorld.xz*vec2(7.6,9.7)),noise(vWorld.zx*vec2(16.1,13.2)))-.5,.72*resolved);
+        scatter=(.38+.62*openStone)*(1.-.55*puddle)*resolved;
+        bearing=normalize(bearing+perturb*(.09*scatter+.065*openWater));
+      }
       float gap=noise(bearing*26.+vec2(7.3,19.1)+height*1.2)*.56+noise(bearing*92.+vec2(2.9,41.7)+height*1.9)*.44;
-      gap=smoothstep(.55,.67,gap+.13*pow(facing,8.));
+      float sunArc=pow(facing,8.);
+      if(trackAsphalt){
+        float glade=smoothstep(.47,.75,gap+.095*sunArc+.16*(roughSky-.5));
+        float average=.23+.17*sunArc;
+        gap=mix(average,glade,openWater*(.30+.70*nearRoad));
+      }else gap=smoothstep(.55,.67,gap+.13*sunArc);
       float open=mix(smoothstep(.05,.22,height),gap*exp(-height*1.9),canopy);
       float stone=mix(1.,1.15*smoothstep(.34,.86,noise(vWorld.xz*vec2(71.,67.)))+1.5*smoothstep(.46,.84,noise(vWorld.xz*vec2(233.,219.))),clamp(1.5-max(fwidth(vWorld.x),fwidth(vWorld.z))*45.,0.,1.));
       float pool=.30+1.25*smoothstep(.34,.70,noise(vWorld.xz*vec2(2.9,3.3)+vec2(4.7,8.1)));
       vec3 gold=softSky*(.55+.80*gap)+uSunColor*vec3(1.,.84,.58)*(.016*pow(facing,5.)+.30*pow(facing,22.)+.75*pow(facing,90.))*gap*stone*pool;
-      vec3 horizon=mix(softSky*.40,mix(sky*.62,gold,max(canopy,exp(-height*6.))),open);
+      float gilded=max(canopy,exp(-height*6.));
+      if(trackAsphalt)gilded*=.47+.53*facing*facing;
+      vec3 horizon=mix(softSky*.40,mix(sky*.62,gold,gilded),open);
       if(uBolt.w>0.)horizon+=boltGlow(mirror)*(.35+.65*stone)*pool;
       float sheen=trackAsphalt?(.34+.66*puddle)*(.55+.45*noise(vWorld.xz*vec2(5.3,5.9))):.30+.70*up;
       // Les flaques renvoient aussi les trouées du côté opposé au soleil.
       // Les stries courtes restent attachées au bitume à mesure que le pilote avance.
-      if(trackAsphalt&&canopy>.0){
-        float nearRoad=1.-smoothstep(8.,52.,distanceToEye);
+      if(trackAsphalt&&canopy>.0&&nearRoad>0.){
         vec2 rock=vWorld.xz*vec2(24.,31.);
         float fleck=mix(noise(rock),.5,smoothstep(.25,1.5,length(fwidth(rock))));
         float glade=noise(vWorld.xz*vec2(2.3,1.9)+bearing*7.);
         float streak=smoothstep(.45,.81,.33*gap+.38*fleck+.29*glade);
-        horizon*=.58+.47*glade+.20*fleck;
+        horizon*=mix(1.,.58+.47*glade+.20*fleck,nearRoad);
         vec3 warm=softSky*vec3(.95,.74,.57)+uSunColor*vec3(.58,.39,.24)*(.27+.73*facing);
         // Une trouée se fragmente en éclats espacés, au lieu de produire une colonne uniforme.
         float glimmer=smoothstep(.57,.84,fleck*.58+glade*.42);
         horizon+=nearRoad*canopy*pool*warm*(streak*(.71+.64*glimmer)+glimmer*gap*1.56);
-        sheen*=1.+nearRoad*(.23+.46*fleck);
+        // Les creux renvoient le ciel, les pointes des granulats le dispersent.
+        sheen*=mix(1.,.36+.56*fleck+.72*glade+.34*glimmer,nearRoad)*(.95-.22*scatter);
+        // À incidence rasante, les crêtes élargissent les trouées même en
+        // contre-jour. Le liant nu et la peinture ne portent pas le même reflet.
+        float skySlit=smoothstep(.35,.76,glade*.42+fleck*.21+.37*gap);
+        float ripple=mix(.64,1.31,fleck)+.47*glimmer;
+        vec3 skylight=.72*softSky+.49*uAmbient+
+          uSunColor*vec3(.21,.17,.13)*(.22+.35*sunArc);
+        float facet=nearRoad*canopy*trackExposed*(.52+.48*openStone);
+        horizon+=skylight*facet*ripple*(.19+.45*skySlit+.39*glimmer);
+        color+=rainSkin*facet*skylight*(.053+.091*skySlit)*(.42+.58*stone);
       }
       float film=rainSkin*sheen*(.035+.965*pow(1.-nv,trackAsphalt?3.:5.));
-      color=mix(color*(trackAsphalt?1.-.52*rainSkin:1.),horizon,clamp(film,0.,.92));
+      color=mix(color*(trackAsphalt?1.-(.30+.12*puddle)*rainSkin:1.),horizon,clamp(film,0.,.92));
     }
 `;
   // FERRO 0.3.69 : au couchant, l'air humide entre les arbres s'éclaire autour du soleil et se découpe en rayons. Le motif ne
@@ -884,6 +971,13 @@ ${MATERIAL_LIBRARY.map(e=>`    if(abs(v-${glslNumber(e.id)})<.001){entry=vec4(${
 ${BOLT_GLSL}  uniform highp sampler2DArray uPbrAlbedo;uniform highp sampler2DArray uPbrNormal;uniform highp sampler2DArray uPbrRough;uniform float uPbrReady;
 #ifdef FERRO_GROUND_LIBRARY
   uniform highp sampler2DArray uGroundAlbedo;uniform highp sampler2DArray uGroundDetail;uniform float uGroundReady;${detail?'uniform float uMaterialDetail;':''}
+  uniform vec4 uMaterialSampling[47];
+  uniform vec4 uMaterialRange;
+  // 0.3.91 (BITUME, 15/12/2026) : groupes de résolution. Les tableaux 1 et 2 ne sont lus que par les pipelines groupés.
+  // uMaterialPlace : groupe × 64 + rang de la couche dans le tableau de son groupe, quatre couches par vec4.
+  uniform highp sampler2DArray uGroundAlbedo1;uniform highp sampler2DArray uGroundDetail1;
+  uniform highp sampler2DArray uGroundAlbedo2;uniform highp sampler2DArray uGroundDetail2;
+  uniform vec4 uMaterialPlace[12];
 #endif
   uniform vec3 uLightDirection[12];
   uniform vec2 uLightCone[12];
@@ -963,18 +1057,78 @@ ${SURFACE_NOISE_RESULT}
   // selon un indice lent, mêlées par la hauteur cuite : la tuile ne se répète plus en damier. Les gradients viennent
   // de l'appelant, calculés hors des branches.
   float groundScale(float layer){return layer>42.5?(layer<43.5?1.31:layer<44.5?1.72:1.81):layer<.5?2.5:layer<1.5?2.:layer<2.5?4.:layer<3.5?1.6:layer<4.5?1.4:3.5;}
+  // La dérivée projetée détermine toujours le niveau de la pyramide. Une
+  // consigne par couche peut élargir le texel ou modifier la taille réelle
+  // du motif. Teinte, relief et rugosité prennent la même empreinte.
+  void materialFootprint(int index,inout vec2 p,inout vec2 gx,inout vec2 gy){
+    if(uMaterialRange.z<.5)return;
+    vec4 cfg=uMaterialSampling[index];
+    float dist=length(uEye-vWorld);
+    float scale=cfg.x*mix(cfg.z,cfg.w,smoothstep(uMaterialRange.x,uMaterialRange.y,dist));
+    p*=cfg.x;
+    gx*=scale;gy*=scale;
+    if(cfg.y>0.){
+      float xx=dot(gx,gx),yy=dot(gy,gy);
+      if(xx<cfg.y*cfg.y)gx=xx>1.e-20?gx*(cfg.y*inversesqrt(xx)):vec2(cfg.y,0.);
+      if(yy<cfg.y*cfg.y)gy=yy>1.e-20?gy*(cfg.y*inversesqrt(yy)):vec2(0.,cfg.y);
+    }
+  }
+  // 0.3.91 (BITUME, 15/12/2026) : groupes de résolution. Chaque couche réside à sa propre définition dans l'un des trois
+  // tableaux. groundGrouped() devient une constante de pipeline (override WGSL posé par tools/webgpu-shaders.py) :
+  // fausse, le compilateur ne garde que la lecture d'un seul tableau d'avant (mêmes texels, mêmes mips, même coût) ;
+  // vraie, une branche par lecture choisit le tableau du groupe. Elle ne diverge qu'entre deux matières de groupes
+  // différents dans un même bloc de pixels, où les deux lectures sont alors payées.
+  bool groundGrouped(){return false;}
+  float groundPlace(float layer,out int group){
+    int i=int(layer);vec4 q=uMaterialPlace[i/4];float e=q[i-(i/4)*4];
+    group=int(e*.015625);return e-float(group)*64.;
+  }
+  void groundTaps(int group,vec3 a,vec3 b,vec2 gx,vec2 gy,out vec4 a1,out vec4 a2,out vec4 d1,out vec4 d2){
+    if(group==0){a1=textureGrad(uGroundAlbedo,a,gx,gy);a2=textureGrad(uGroundAlbedo,b,gx,gy);d1=textureGrad(uGroundDetail,a,gx,gy);d2=textureGrad(uGroundDetail,b,gx,gy);}
+    else if(group==1){a1=textureGrad(uGroundAlbedo1,a,gx,gy);a2=textureGrad(uGroundAlbedo1,b,gx,gy);d1=textureGrad(uGroundDetail1,a,gx,gy);d2=textureGrad(uGroundDetail1,b,gx,gy);}
+    else{a1=textureGrad(uGroundAlbedo2,a,gx,gy);a2=textureGrad(uGroundAlbedo2,b,gx,gy);d1=textureGrad(uGroundDetail2,a,gx,gy);d2=textureGrad(uGroundDetail2,b,gx,gy);}
+  }
+  void groundTap(int group,vec3 a,vec2 gx,vec2 gy,out vec4 albedo,out vec4 detail){
+    if(group==0){albedo=textureGrad(uGroundAlbedo,a,gx,gy);detail=textureGrad(uGroundDetail,a,gx,gy);}
+    else if(group==1){albedo=textureGrad(uGroundAlbedo1,a,gx,gy);detail=textureGrad(uGroundDetail1,a,gx,gy);}
+    else{albedo=textureGrad(uGroundAlbedo2,a,gx,gy);detail=textureGrad(uGroundDetail2,a,gx,gy);}
+  }
+  // Pas de retour dans une branche qui dépend du pixel : l'analyse d'uniformité WGSL reste celle d'avant.
+  vec4 groundAlbedoTap(int group,vec3 a,vec2 gx,vec2 gy){
+    vec4 albedo;
+    if(group==0)albedo=textureGrad(uGroundAlbedo,a,gx,gy);
+    else if(group==1)albedo=textureGrad(uGroundAlbedo1,a,gx,gy);
+    else albedo=textureGrad(uGroundAlbedo2,a,gx,gy);
+    return albedo;
+  }
+  // Couleur moyenne d'une couche : son dernier niveau, 1 × 1 quelle que soit la définition du groupe.
+  vec3 groundMean(float layer){
+    if(!groundGrouped())return textureLod(uGroundAlbedo,vec3(.5,.5,layer),max(9.,uMaterialRange.w)).rgb;
+    int g;float l=groundPlace(layer,g);vec4 mean;
+    if(g==0)mean=textureLod(uGroundAlbedo,vec3(.5,.5,l),16.);
+    else if(g==1)mean=textureLod(uGroundAlbedo1,vec3(.5,.5,l),16.);
+    else mean=textureLod(uGroundAlbedo2,vec3(.5,.5,l),16.);
+    return mean.rgb;
+  }
   void groundFetch(float layer,vec2 p,vec2 gx,vec2 gy,out vec4 albedo,out vec4 detail){
+    materialFootprint(int(layer),p,gx,gy);
     float k=noise(p*.43+vec2(layer*7.31,layer*3.17))*6.;
     float i=floor(k),f=fract(k);
     vec2 oa=fract(vec2(.7548777,.5698403)*i+.21),ob=fract(vec2(.7548777,.5698403)*(i+1.)+.21);
-    vec4 a1=textureGrad(uGroundAlbedo,vec3(p+oa,layer),gx,gy),a2=textureGrad(uGroundAlbedo,vec3(p+ob,layer),gx,gy);
-    vec4 d1=textureGrad(uGroundDetail,vec3(p+oa,layer),gx,gy),d2=textureGrad(uGroundDetail,vec3(p+ob,layer),gx,gy);
+    vec4 a1,a2,d1,d2;
+    if(groundGrouped()){int g;float l=groundPlace(layer,g);groundTaps(g,vec3(p+oa,l),vec3(p+ob,l),gx,gy,a1,a2,d1,d2);}
+    else{
+      a1=textureGrad(uGroundAlbedo,vec3(p+oa,layer),gx,gy);a2=textureGrad(uGroundAlbedo,vec3(p+ob,layer),gx,gy);
+      d1=textureGrad(uGroundDetail,vec3(p+oa,layer),gx,gy);d2=textureGrad(uGroundDetail,vec3(p+ob,layer),gx,gy);
+    }
     float b=smoothstep(.3,.7,f+(a2.a-a1.a)*.8);
     albedo=mix(a1,a2,b);detail=mix(d1,d2,b);
   }
   // Lecture simple, quand l'appelant mêle déjà deux échelles décorrélées : moitié moins de textures que groundFetch.
   void groundRead(float layer,vec2 p,vec2 gx,vec2 gy,out vec4 albedo,out vec4 detail){
-    albedo=textureGrad(uGroundAlbedo,vec3(p,layer),gx,gy);detail=textureGrad(uGroundDetail,vec3(p,layer),gx,gy);
+    materialFootprint(int(layer),p,gx,gy);
+    if(groundGrouped()){int g;float l=groundPlace(layer,g);groundTap(g,vec3(p,l),gx,gy,albedo,detail);}
+    else{albedo=textureGrad(uGroundAlbedo,vec3(p,layer),gx,gy);detail=textureGrad(uGroundDetail,vec3(p,layer),gx,gy);}
   }
   // Part de b dans un mélange a/b de poids t, selon les hauteurs : le sable comble les creux, la roche affleure.
   float groundHeightBlend(float ha,float hb,float t){
@@ -1167,9 +1321,12 @@ ${detail?`    bool coastal=smoothTerrainTint&&(vMaterial==25.25||vMaterial==25.3
         // At this scale its two aggregate sizes measure about 8 and 17 mm across.
         vec2 chipsUV=uv/.58+vec2(.31*patches,.27*structure);
         vec2 chipDx=dFdx(chipsUV),chipDy=dFdy(chipsUV);
+        materialFootprint(46,chipsUV,chipDx,chipDy);
         float coverage=1.-smoothstep(.07,.22,pixelSpan);
         if(coverage>0.){
-          vec4 chips=textureGrad(uGroundAlbedo,vec3(chipsUV,4.),chipDx,chipDy);
+          vec4 chips;
+          if(groundGrouped()){int g;float l=groundPlace(4.,g);chips=groundAlbedoTap(g,vec3(chipsUV,l),chipDx,chipDy);}
+          else chips=textureGrad(uGroundAlbedo,vec3(chipsUV,4.),chipDx,chipDy);
           aggregate=clamp(.5+coverage*((chips.a-.58)*.60+(chips.g-.26)*1.2),0.,1.);
         }
       }else
@@ -1577,7 +1734,7 @@ ${detail?`    bool coastal=smoothTerrainTint&&(vMaterial==25.25||vMaterial==25.3
         A.rgb*=mix(1.,.80+.40*A2.a,nearW*.55);
         pert+=libraryPerturb(geometricNormal,dwx,dwy,gx,gy,D2.xy*2.-1.)*.45*nearW;
       }
-      vec3 libMean=textureLod(uGroundAlbedo,vec3(.5,.5,layer),9.).rgb;
+      vec3 libMean=groundMean(layer);
       base=A.rgb*(vColor.w>.5?tintRGB:libMean)/max(libMean,vec3(.02))*macro;
       // Les métaux du catalogue (familles 0 et 1) gardent leur poli cuit : l'inox descend sous 0,30. Une matière
       // laquée (familles 14 à 16) passe sous un vernis : la trame reste, la surface brille.
@@ -2135,7 +2292,7 @@ ${detail?`    // Sédiments. La teinte continue porte l'humidité et la couvertu
     // Pixel-scale normal variation broadens highlights instead of shimmering.
     vec3 ndx=dFdx(n),ndy=dFdy(n);
     roughness=min(.98,sqrt(roughness*roughness+min(.16,max(dot(ndx,ndx),dot(ndy,ndy))*.28)));
-    float puddle=0.;
+    float puddle=0.,openStone=0.;
     if(recipe>.5&&recipe<4.5){
       // Rain only reaches exposed surfaces. A single persistent mask controls
       // darkening, gloss and normal flattening; wet asphalt remains dielectric.
@@ -2151,6 +2308,9 @@ ${detail?`    // Sédiments. La teinte continue porte l'humidité et la couvertu
       }
       float film=wet*(.30+.70*pool);
       puddle=wet*pool;
+      // L'eau remplit les creux avant d'atteindre les pointes des granulats.
+      // Conserver l'état du liant avant d'aplanir la normale sous le film.
+      if(trackAsphalt)openStone=trackExposed*clamp(.65+2.8*(roughness-.82),.12,1.)*(1.-.86*pool);
       base*=1.-wet*(trackAsphalt?.37+.10*(1.-pool):recipe<1.5?.32:.22);
       roughness=mix(roughness,trackAsphalt?mix(.38,.09,pool):recipe<1.5?.12:.18,film);
       n=normalize(mix(n,geometricNormal,film*.82));
@@ -2330,18 +2490,25 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
     }
     // En contre-jour les grains du macadam sec éclatent ponctuellement.
     // Les hautes fréquences sont filtrées par la largeur réelle du pixel.
-    if(uPhoto>.5&&trackAsphalt&&rainSkin<.8&&distanceToEye<24.){
+    if(uPhoto>.5&&trackAsphalt&&distanceToEye<24.){
       // Le granulat apparaît par facettes dans la nappe de lumière incidente.
       // Les deux tailles de pierre s'effacent indépendamment à distance.
-      float footprint=max(length(dFdx(vWorld.xz)),length(dFdy(vWorld.xz)));
-      float resolved=1.-smoothstep(.004,.023,footprint);
+      vec2 stepXZ=vec2(length(dFdx(vWorld.xz)),length(dFdy(vWorld.xz)));
+      float footprint=max(stepXZ.x,stepXZ.y);
+      float across=min(stepXZ.x,stepXZ.y);
+      float resolved=mix(1.-smoothstep(.004,.023,footprint),
+        (1.-smoothstep(.0025,.013,across))*(1.-smoothstep(.014,.045,footprint)),rainSkin);
       float fine=1.-smoothstep(.0012,.009,footprint);
       float grit=noise(vWorld.xz*143.+vec2(4.7,8.1));
       float gravel=noise(vWorld.xz*324.+vec2(17.9,42.6));
-      float stone=(grit-.5)*resolved*.68+(gravel-.5)*fine*.72;
+      float stone=((grit-.5)*resolved*.68+(gravel-.5)*fine*.72)*(1.-smoothstep(18.,24.,distanceToEye));
       float flash=smoothstep(.15,.55,stone)*(.14+.86*sunlight);
-      color*=1.+stone*.85*(1.-rainSkin);
-      color+=uSunColor*vec3(.90,.92,.89)*flash*(.043+.095*duskSky)*(1.-rainSkin);
+      color*=1.+stone*mix(.85,1.52,rainSkin)*(1.-.73*puddle);
+      color+=uSunColor*vec3(.90,.92,.89)*flash*(.043+.095*duskSky)*(1.-.5*rainSkin);
+      if(rainSkin>.02){
+        float facets=(.34+.66*sunlight)*smoothstep(.10,.38,stone);
+        color+=rainSkin*facets*(uSkyBottom*.16+uSunColor*vec3(.058,.041,.028))*(1.+openStone*.85);
+      }
     }
     // 0.3.82 (BITUME) : la gomme usée et le cuir souple reçoivent le jour diffus de la voûte,
     // avec un reflet plus étroit sur les reliefs mouillés et sur les plis vus de biais.
@@ -2379,19 +2546,49 @@ ${VEHICLE_PAINT_GLSL}${WET_HORIZON_GLSL}    // BITUME : boost « photoréaliste 
         // La lumière diffuse du jour est plus intense que celle du couchant.
         // Seule la pellicule sur la crête humide peut la renvoyer en plein.
         float bounce=closeTyre*(.19+.81*duskSky)*(.72+.28*damp);
+        bounce*=1.-.39*damp*smoothstep(.20,.74,abs(vSurfaceNormal.z));
         color+=bounce*day*vec3(1.09,.93,.82)*(.050+.053*top+.44*crown+.64*horizon*crown)*film;
         color+=bounce*skyBand*(.22*grazingBand+.81*rimBand+.24*damp*horizon)*film*top;
         color+=skyBand*flecks*crown*(.10+2.61*damp+(.09+.33*damp)*closeTyre);
         color+=skyBand*closeTyre*duskSky*pow(max(0.,n.y),12.)*film*(.24+.19*damp);
+        // Le flanc vertical reçoit moins de ciel que la bande polie. Éviter
+        // de brûler son grain au couchant, surtout sur le congé de l'épaule.
+        float sidewall=smoothstep(.13,.74,abs(vSurfaceNormal.z));
+        float weight=closeTyre*damp;
+        color*=1.-weight*(.25+.15*sidewall);
+        color/=1.+weight*sidewall*dot(color,vec3(.30,.55,.15))*2.4;
       }else{
         float fold=pow(max(0.,dot(n,normalize(view+vec3(0.,1.1,0.)))),24.);
         vec2 hide=vSurface.xy+vSurface.z*vec2(.35,.8);
-        float leather=1.+.36*(noise(hide*580.)-.5)*(1.-smoothstep(.001,.003,pixelSpan));
-        leather*=.82+.31*noise(hide*86.);
+        float pores=(noise(hide*580.)-.5)*(1.-smoothstep(.001,.003,pixelSpan));
+        float grainHide=noise(hide*86.);
+        float leather=(1.+.32*pores)*(.84+.29*grainHide);
         float wrap=clamp(.65+.38*n.y+.20*dot(n,uSunDirection),.28,1.);
         color+=base*day*(.21+1.38*top)+day*(.020+.22*edge+.48*fold)*top;
         color*=leather*wrap;
+        // Les replis des gants sont plus lustrés que le cuir noir du volant.
+        // La lumière rasante provient du ciel, sans émission sur le tissu.
+        float pale=smoothstep(.055,.36,max(base.r,base.g));
+        float crease=pow(max(0.,dot(n,normalize(view+vec3(0.,.74,0.)+uSunDirection*.46))),38.);
+        float sheen=(.58+.59*grainHide+.54*pores)*pale*top;
+        color+=sheen*(uSkyBottom*.46+uSunColor*vec3(.14,.11,.08))*(.36*crease+.054*edge);
       }
+    }
+    // 0.3.94 : calottes d'eau du poste. La teinte provient de la pièce
+    // mouillée. Le ménisque réfléchit la voûte, le centre laisse voir le
+    // support. L'angle solide du pixel adoucit le reflet des petites perles.
+    if(objectPhoto&&vMaterial==19.375){
+      float incidence=clamp(dot(view,geometricNormal),0.,1.);
+      float fresnel=.0204+.9796*pow(1.-incidence,5.);
+      vec3 ray=reflect(-view,geometricNormal);
+      float cone=min(.8,length(fwidth(geometricNormal)));
+      float sky=smoothstep(.12-.34*cone,.46+.32*cone,ray.y);
+      float sun=pow(max(0.,dot(ray,uSunDirection)),mix(76.,9.,cone));
+      vec3 radiance=mix(uAmbient*.12,uSkyBottom*.92+uSunColor*.18,sky);
+      vec3 through=tintRGB*(uAmbient*.94+uSunColor*(.09+.34*sunlight));
+      float lip=1.-smoothstep(.06,.68,incidence);
+      color=mix(through*(.73+.24*incidence),radiance,.83*fresnel);
+      color+=radiance*sky*(.094+.37*lip)+uSunColor*sun*(.16+.63*sunlight)/(1.+3.*cone);
     }
     // Cadran émaillé sous une glace bombée, en retrait de la lunette.
     // Les graduations et aiguilles sont des pièces indépendantes au-dessus du fond.
@@ -2469,6 +2666,7 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
     float wave=exp(-abs(length((screen-.5)*vec2(uResolution.x/uResolution.y,1.))-waveRadius)*85.)*uEffects.w;
     color+=vec3(.03,.27,.23)*wave;
     float reflection=(vOverlay>.5||emission>.5||naturalGround&&puddle<.01)?0.:clamp((1.-roughness)*(.13+metalness*.6)+puddle*.30,0.,.75);
+    if(uPhoto>.5&&trackAsphalt)reflection*=mix(.48,1.,smoothstep(.05,.52,puddle))*(1.-.65*openStone*rainSkin);
     // Keep derivative-based surface normals and filtering identical for every
     // surviving fragment. Coverage rejects only after the opaque shading work.
     opaqueOpacityDiscard();

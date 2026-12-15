@@ -1,0 +1,285 @@
+{
+  "faceSkin": {
+    "label": "Peau du visage"
+  },
+  "leftPalm": {
+    "label": "Paume gauche"
+  },
+  "rightPalm": {
+    "label": "Paume droite"
+  },
+  "bodySkin": {
+    "label": "Peau du corps",
+    "tint": [
+      0.475,
+      0.214,
+      0.127
+    ]
+  },
+  "coastalGround": {
+    "label": "Sol côtier"
+  },
+  "coastalStrata": {
+    "label": "Strates du littoral"
+  },
+  "leafLitter": {
+    "label": "Litière"
+  },
+  "ochreClay": {
+    "label": "Argile ocre"
+  },
+  "coralSand": {
+    "label": "Sable corallien"
+  },
+  "linenCanvas": {
+    "label": "Toile de lin",
+    "tint": [
+      0.74,
+      0.575,
+      0.34
+    ]
+  },
+  "weatheredBrass": {
+    "label": "Laiton patiné",
+    "tint": [
+      0.75,
+      0.39,
+      0.108
+    ]
+  },
+  "weatheredAsphalt": {
+    "label": "Asphalte usé"
+  },
+  "weatheredConcrete": {
+    "label": "Béton patiné"
+  },
+  "weatheredStone": {
+    "label": "Pierre usée"
+  },
+  "weatheredPaint": {
+    "label": "Peinture usée"
+  },
+  "organicSoil": {
+    "label": "Terre végétale"
+  },
+  "fibrousBark": {
+    "label": "Écorce fibreuse"
+  },
+  "botanicalFoliage": {
+    "label": "Feuillage"
+  },
+  "fineLeather": {
+    "label": "Cuir fin"
+  },
+  "wovenFabric": {
+    "label": "Tissu"
+  },
+  "plateBark": {
+    "label": "Écorce en plaques"
+  },
+  "fissuredBark": {
+    "label": "Écorce fissurée"
+  },
+  "broadLeaves": {
+    "label": "Feuilles larges",
+    "tint": [
+      0.12,
+      0.286,
+      0.043
+    ]
+  },
+  "cutLeaves": {
+    "label": "Feuilles découpées"
+  },
+  "pineNeedles": {
+    "label": "Aiguilles de pin"
+  },
+  "limeStucco": {
+    "label": "Enduit à la chaux"
+  },
+  "rubbleMasonry": {
+    "label": "Maçonnerie"
+  },
+  "ashlarStone": {
+    "label": "Pierre de taille"
+  },
+  "canalTiles": {
+    "label": "Carreaux"
+  },
+  "limestoneRock": {
+    "label": "Calcaire",
+    "tint": [
+      0.53,
+      0.39,
+      0.245
+    ]
+  },
+  "zincRoof": {
+    "label": "Toit en zinc"
+  },
+  "slateRoof": {
+    "label": "Ardoises"
+  },
+  "marseilleTiles": {
+    "label": "Tuiles de Marseille"
+  },
+  "palmBark": {
+    "label": "Écorce de palmier",
+    "tint": [
+      0.34,
+      0.213,
+      0.108
+    ]
+  },
+  "oliveBark": {
+    "label": "Écorce d’olivier"
+  },
+  "denim": {
+    "label": "Denim",
+    "tint": [
+      0.079,
+      0.176,
+      0.208
+    ]
+  },
+  "cottonJersey": {
+    "label": "Jersey de coton"
+  },
+  "woolKnit": {
+    "label": "Laine"
+  },
+  "grainedLeather": {
+    "label": "Cuir grainé",
+    "tint": [
+      0.21,
+      0.078,
+      0.027
+    ]
+  },
+  "greyDeckWood": {
+    "label": "Bois grisé"
+  },
+  "woodPlanks": {
+    "label": "Planches",
+    "tint": [
+      0.41,
+      0.234,
+      0.112
+    ]
+  },
+  "flakingPaintWood": {
+    "label": "Peinture écaillée",
+    "tint": [
+      0.052,
+      0.23,
+      0.26
+    ]
+  },
+  "brushedAluminium": {
+    "label": "Aluminium brossé"
+  },
+  "rustySteel": {
+    "label": "Acier rouillé",
+    "tint": [
+      0.38,
+      0.157,
+      0.068
+    ]
+  },
+  "chippedPaintSheet": {
+    "label": "Tôle écaillée"
+  },
+  "formedConcrete": {
+    "label": "Béton coffré"
+  },
+  "limestoneSlabs": {
+    "label": "Dalles calcaires"
+  },
+  "granitePavers": {
+    "label": "Pavés de granit"
+  },
+  "redBrick": {
+    "label": "Brique rouge"
+  },
+  "carbonWeave": {
+    "label": "Fibre de carbone"
+  },
+  "alcantara": {
+    "label": "Alcantara"
+  },
+  "harnessWebbing": {
+    "label": "Sangle"
+  },
+  "nomexSuit": {
+    "label": "Tissu technique"
+  },
+  "brushedStainless": {
+    "label": "Inox brossé"
+  },
+  "polishedStainless": {
+    "label": "Inox poli"
+  },
+  "varnishedCarbon": {
+    "label": "Carbone verni"
+  },
+  "tyreRubber": {
+    "label": "Gomme de pneu"
+  },
+  "grainedPlastic": {
+    "label": "Plastique grainé"
+  },
+  "galvanizedSteel": {
+    "label": "Acier galvanisé"
+  },
+  "paintedBackdrop": {
+    "label": "Fond peint"
+  },
+  "world.ironOre": {
+    "label": "Minerai de fer"
+  },
+  "world.copperOre": {
+    "label": "Minerai de cuivre"
+  },
+  "world.tinOre": {
+    "label": "Minerai d’étain"
+  },
+  "world.iron": {
+    "label": "Fer"
+  },
+  "world.copper": {
+    "label": "Cuivre"
+  },
+  "world.bronze": {
+    "label": "Bronze"
+  },
+  "world.rope": {
+    "label": "Cordage"
+  },
+  "world.canvas": {
+    "label": "Toile"
+  },
+  "world.stone": {
+    "label": "Pierre"
+  },
+  "world.clay": {
+    "label": "Argile"
+  },
+  "world.wood": {
+    "label": "Bois"
+  },
+  "world.plank": {
+    "label": "Planche"
+  },
+  "world.branch": {
+    "label": "Branche"
+  },
+  "world.cork": {
+    "label": "Liège"
+  },
+  "world.fiber": {
+    "label": "Fibre"
+  },
+  "world.vine": {
+    "label": "Liane"
+  }
+}

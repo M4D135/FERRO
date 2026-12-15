@@ -1315,6 +1315,6 @@
       effectPart:'',fxFire:false,fxSmoke:false,fxSpark:false,fxPriority:undefined,ground:undefined,
       innerRatio:undefined,region:undefined,windResponsive:false,groundCover:false,groundShear:0,fog:undefined,lit:false};
   }
-  globalThis.FRender={foliageTriangles,forme,shared,mesh,materials:MATERIALS};
+  globalThis.FRender={foliageTriangles,forme,shared,mesh,materials:MATERIALS,materialLibrary:MATERIAL_LIBRARY};
   if(typeof window!=='undefined')window.FRender=globalThis.FRender;
 })();

@@ -10,6 +10,8 @@
 //                  groupe 16 × 16 × 1, répartition (32, 32, 6 + MATIERES_COUNT)
 //   mip_average    un niveau de mip, moyenne 2 × 2              groupe 8 × 8 × 1, répartition (⌈s/8⌉, ⌈s/8⌉, couches)
 //   mip_srgb       même chose pour une couleur sRGB, moyennée en linéaire
+//   ground_group   0.3.91 : une couche du catalogue (groundLayer.x) dans des cibles d'une couche, pour les groupes de
+//                  résolution ; groupe 16 × 16 × 1, répartition (⌈s/16⌉, ⌈s/16⌉, 1)
 // motif_base et material_base évaluent une fois chaque texel d'une tuile partagée de 18 × 18 (16 × 16 et un texel de
 // bord) au lieu de cinq fois (centre et quatre voisins des pentes) ; brdf_lut partage ses échantillons entre quatre
 // fils par texel.
@@ -788,7 +790,10 @@ var<workgroup> groundAux : array<vec2f, 324>;
 @compute @workgroup_size(16, 16, 1)
 fn ground_base(@builtin(workgroup_id) group : vec3u, @builtin(local_invocation_id) local : vec3u,
                @builtin(local_invocation_index) index : u32) {
-  let texel = 1. / f32(GROUND_SIZE);
+  // La période du grain reste en unités de matière, indépendante de la
+  // définition de cuisson. Le pas de la normale suit la taille du texel.
+  let resolution = f32(textureDimensions(groundAlbedoT).x);
+  let texel = 1. / resolution;
   let origin = vec2i(group.xy * TILE) - 1;
   for (var round = 0u; round < 2u; round++) {
     let k = index + round * TILE * TILE;
@@ -802,7 +807,38 @@ fn ground_base(@builtin(workgroup_id) group : vec3u, @builtin(local_invocation_i
   let at = (local.y + 1u) * APRON + local.x + 1u;
   let c = groundTile[at];
   let slope = vec2f(groundTile[at + 1u].w - groundTile[at - 1u].w, groundTile[at + APRON].w - groundTile[at - APRON].w) * .5 * groundGain(group.z);
-  let n = normalize(vec3f(-slope, 1.));
+  let n = normalize(vec3f(-slope * (resolution / f32(GROUND_SIZE)), 1.));
+  let id = group.xy * TILE + local.xy;
+  textureStore(groundAlbedoT, id, group.z, c);
+  textureStore(groundDetailT, id, group.z, vec4f(n.xy * .5 + .5, groundAux[at].x, groundAux[at].y));
+}
+
+// FERRO 0.3.91 (15/12/2026) : groupes de résolution du catalogue. Une couche par répartition (z = 1) : groundLayer.x
+// désigne la couche du catalogue, les cibles sont des vues d'une seule couche (textures temporaires d'une couche,
+// recopiées ensuite dans le tableau de son groupe). Même calcul que ground_base, texel pour texel ; ground_base reste
+// la cuisson d'amorçage, inchangée.
+@group(0) @binding(9) var<uniform> groundLayer : vec4u;
+
+@compute @workgroup_size(16, 16, 1)
+fn ground_group(@builtin(workgroup_id) group : vec3u, @builtin(local_invocation_id) local : vec3u,
+                @builtin(local_invocation_index) index : u32) {
+  let layer = groundLayer.x;
+  let resolution = f32(textureDimensions(groundAlbedoT).x);
+  let texel = 1. / resolution;
+  let origin = vec2i(group.xy * TILE) - 1;
+  for (var round = 0u; round < 2u; round++) {
+    let k = index + round * TILE * TILE;
+    if (k < APRON * APRON) {
+      let g = groundTexel(layer, (vec2f(origin + vec2i(i32(k % APRON), i32(k / APRON))) + .5) * texel);
+      groundTile[k] = vec4f(clamp(g.col, vec3f(0.), vec3f(1.)), clamp(g.h, 0., 1.));
+      groundAux[k] = vec2f(clamp(g.rough, 0., 1.), clamp(g.ao, 0., 1.));
+    }
+  }
+  workgroupBarrier();
+  let at = (local.y + 1u) * APRON + local.x + 1u;
+  let c = groundTile[at];
+  let slope = vec2f(groundTile[at + 1u].w - groundTile[at - 1u].w, groundTile[at + APRON].w - groundTile[at - APRON].w) * .5 * groundGain(layer);
+  let n = normalize(vec3f(-slope * (resolution / f32(GROUND_SIZE)), 1.));
   let id = group.xy * TILE + local.xy;
   textureStore(groundAlbedoT, id, group.z, c);
   textureStore(groundDetailT, id, group.z, vec4f(n.xy * .5 + .5, groundAux[at].x, groundAux[at].y));

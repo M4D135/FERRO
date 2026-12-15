@@ -13,7 +13,7 @@ const samples=[],cpuSamples=[],errors=[],recorder=R.replay.recorder(),graphics={
 let queuedZoom=0,liveZoom=0,liveView='poursuite';
 let mapPaint=0,mapBoard=null,mapWhole=false;
 let phoneThread=null,phoneRevision=-1,pendingPhone=null,recoveringRenderer=null,recoveryPointerUnlock=false,resetting=false;
-const renderOptions={msaa:4,shadowMapScale:1,vignette:.9,bloomThreshold:[.9,.99],indexPrimitives:true,preferWebGL2OnSafari:true};
+const renderOptions={materials:R.materials,msaa:4,shadowMapScale:1,vignette:.9,bloomThreshold:[.9,.99],indexPrimitives:true,preferWebGL2OnSafari:true};
 const recycleSafariGL=FRenderBackends.isSafariOnApple?.(navigator.userAgent)===true;
 const backendEvents=[];
 function onScene(type,handler,options){document.addEventListener(type,event=>{if(event.target===canvas)handler(event);},options);}
@@ -399,7 +399,7 @@ async function prepareInitial(){
  const saved=new URLSearchParams(location.search).get('weather')==='orage'?{weather:{elapsed:420,wet:.8,cloud:1,rain:1,wind:1.55,storm:1}}:null;
  live=session=R.session.create({saved});await warmCity(live);await createDisplay();
 }
-async function init(){try{await new Promise(r=>setTimeout(r,40));await R.materials.load();await prepareInitial();if(fatal)return;save();
+async function init(){try{await new Promise(r=>setTimeout(r,40));await prepareInitial();if(fatal)return;save();
  R.game={get session(){return session;},get renderer(){return renderer;},get transition(){return transitionTarget;},get ready(){return ready;},get backendEvents(){return backendEvents.slice();},get recoveringRenderer(){return !!recoveringRenderer;},get crowdView(){return crowdView;},input,pad,mobile,audio,engineSound,motion,followCamera,recorder,graphics,samples,cpuSamples,errors,start,pause,save,testing:testMode,get lastCommand(){return lastCommand;},get processedEvents(){return processedEvents;},get running(){return running;},get demo(){return demo;},get panel(){return overlay||panel?.kind||null;},get view(){return view;},set view(v){view=v;},set controller(fn){testInput=fn;},set camera(v){cameraOverride=v;},get drawCount(){return drawCount;},metrics(){const p=a=>{a=a.slice().sort((x,y)=>x-y);return {n:a.length,p50:a[Math.floor(a.length*.5)],p95:a[Math.floor(a.length*.95)]};};return {frame:p(samples),cpu:p(cpuSamples),resolution:[canvas.width,canvas.height],pedestrians:session?.crowd?.n||0,traffic:session?.traffic?.cars.length||0,renderer:renderer?.stats||null,userAgent:navigator.userAgent};}};
  ready=true;lastGesture=performance.now();updateBackendLabel();$('loading').hidden=true;$('title').hidden=false;$('saved-status').textContent=live?.campaign?.state.offline>1?'Votre réseau a rapporté '+Math.floor(live.campaign.state.offline)+' € en votre absence.':pendingInitial?.saved?'Votre partie est prête à reprendre.':'Nouvelle partie';window.addEventListener('resize',resizeDisplay);requestAnimationFrame(frame);
  }catch(e){fail(e);}}

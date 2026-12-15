@@ -4,16 +4,33 @@ Décision de David, 16 novembre 2026 : moteur commun prioritaire, EMPRISE pilote
 
 La source de référence est `src/ferro` du dépôt [M4D135/FERRO](https://github.com/M4D135/FERRO). Elle a été extraite du pilote EMPRISE sans changer les 32 modules qualifiés. Les 34 modules sont distribuables à EMPRISE, METAL, BITUME et Point de rupture avec les mêmes octets ; chaque hôte garde la version de son verrou jusqu'à sa prochaine qualification. Chaque jeu possède `FERRO.lock.json` ; son build vérifie les SHA256 et refuse une copie divergente. Les réglages, règles et styles propres au jeu restent dans des adaptateurs.
 
+## Livraison 0.3.95 · World 0.2.0
+
+Les branches locales `codex/ferro-unifie-20261215` associent le moteur et la bibliothèque de contenu aux cinq jeux. Elles gardent les variantes de rendu, le comportement et les règles de chaque projet. Le paquet installe tous les modules. Chaque page autonome embarque sa sélection.
+
+| Étape | Source canonique | Vérification |
+|---|---|---|
+| Moteur | `src/ferro/` | 35 empreintes dans `FERRO.lock.json` |
+| Contenu | `world/` | 3 empreintes dans `WORLD.lock.json` |
+| Jeu | Adaptateurs propres à chaque dépôt | `tools/verify-hosts.py` compare les copies à la référence et inspecte la page reconstruite. |
+
+La palette nommée comprend 60 recettes. Les 42 entrées WebGPU partagent 40 couches cuites, en plus des 6 couches de terrain. Les 18 recettes analytiques complètent la palette. Le profil de textures de BITUME traduit la clé enregistrée du granulat vers la commande 46. Elle agit sur la lecture de la couche 4 indépendamment de la litière 43, de l’argile 44 et du sable 45.
+
 ## Apports réunis
 
 | Origine | Fonctions communes |
 |---|---|
+| DESERT | Matières de proximité, peau, milieux tropicaux, profils extérieurs, modules de chantier et galeries |
 | EMPRISE | Rendu WebGPU et WebGL2, PBR généré, mer procédurale, SSR, grands mondes, lots de décor, mises à jour locales de destruction, fragmentation bornée, humanoïdes et démarche pilotée par la distance |
 | METAL | Géométrie de collision, capsules continues, joints, réveil local, requêtes physiques, ciels avancés, captures de reflets locaux, composition, résolution native, mesure GPU, cache temporel de visibilité, audio spatial et musique synthétisée, boucle fixe, ordonnanceur, tâches en arrière-plan, réseau tactique procédural et outils de démo/rejeu |
 | BITUME | Indexation des primitives sans changer leurs triangles, surfaces et décors par lots, carrosseries procédurales, noyau de conduite, météo humide persistante, matériaux et éclairage du cockpit |
 | Point de rupture | Navigation par champs, foule GPU, interpolation des états, sélection et niveaux de détail, brouillard de guerre, lots et éclairage des grandes foules |
 
 La géométrie, les surfaces, les sons et les instruments sont calculés. Les recettes, partitions, paramètres, règles et données cartographiques du jeu sont des données d'auteur ; les captures de validation ne sont pas des assets chargés par le jeu. Aucun modèle, image, police ou son externe n'est nécessaire au runtime du moteur.
+
+## Contenu partagé
+
+Charger `src/world/ferro-world.js` pour accéder aux 16 matières physiques et `src/world/ferro-surfaces.js` pour associer un support à une finition locale. Les jeux qui utilisent les modèles procéduraux chargent aussi `src/world/ferro-nature.js`. Le moteur accepte la palette fournie par le jeu. Les fichiers installés sont remplacés à la synchronisation, les adaptateurs de jeu restent séparés.
 
 ## Distribution
 
@@ -25,16 +42,20 @@ La géométrie, les surfaces, les sons et les instruments sont calculés. Les re
 - `manifest.json` : version, origines et empreinte de chaque fichier.
 - `tools/install-ferro.py` et `tools/check-ferro-lock.py` : installation et contrôle des copies.
 
-Les modules optionnels sont disponibles dans les quatre dépôts ; les builds n'exécutent que ceux dont le jeu a besoin. L'absence de plafond de fichier n'impose pas de charger des systèmes inutilisés.
+Les modules optionnels sont disponibles dans les cinq dépôts. Les jeux sélectionnent les modules qu’ils utilisent. L'absence de plafond de fichier n'impose pas de charger des systèmes inutilisés.
 
 Depuis le dépôt de référence, ou depuis l'archive décompressée :
 
 ```sh
+python3 tools/install-ferro.py desert /chemin/vers/DESERT
 python3 tools/install-ferro.py emprise /chemin/vers/EMPRISE
 python3 tools/install-ferro.py metal /chemin/vers/METAL
 python3 tools/install-ferro.py bitume /chemin/vers/bitume
 python3 tools/install-ferro.py point-de-rupture /chemin/vers/point-de-rupture/Jeu
 python3 tools/check-ferro-lock.py /chemin/vers/le/jeu
+python3 tools/check-world-lock.py /chemin/vers/le/jeu
+# Après reconstruction de la page
+python3 tools/verify-hosts.py --desert /chemin/vers/DESERT
 ```
 
 Pour corriger le moteur : modifier la référence, qualifier le pilote, changer la version, reconstruire le paquet, réinstaller les modules et qualifier les jeux concernés. Une modification propre à un jeu passe par son adaptateur, pas par une copie locale du moteur.
@@ -63,7 +84,7 @@ Le module `FPhysX` fournit boîtes, sphères, capsules verticales, corps statiqu
 
 `FPhysicsGeometry.clampBox(from, to, half, boxes, options, out)` arrête une boîte avant le premier obstacle. Il conserve un éventuel axe de rail (`axis: 0, 1 ou 2`), répare les chevauchements initiaux et renvoie position, normale et fraction parcourue. Après initialisation, ses candidats de collision sont balayés par le vrai PhysX ; une borne analytique conserve la marge de séparation. METAL utilise ce chemin pour ses pièges et le vol du léger. Rendu et collision partagent la position corrigée du piège.
 
-Les quatre jeux embarquent et initialisent ce même SDK. Les simulations historiques `FPhysics` et les sauvegardes restent compatibles : cette livraison ne remplace pas automatiquement tous les corps existants par des corps PhysX. Le nouveau solveur est accessible par `createRigidWorld`; une migration complète d'un jeu doit qualifier ses sauvegardes et règles. PhysX fonctionne ici sur CPU, sans CUDA, et ne garantit pas des replays identiques bit à bit entre machines.
+EMPRISE, BITUME, METAL et Point de rupture embarquent ce SDK. DESERT conserve son contrôleur et ses collisions propres. Les simulations historiques `FPhysics` et les sauvegardes restent compatibles : cette livraison ne remplace pas automatiquement tous les corps existants par des corps PhysX. Le nouveau solveur est accessible par `createRigidWorld`; une migration complète d'un jeu doit qualifier ses sauvegardes et règles. PhysX fonctionne ici sur CPU, sans CUDA, et ne garantit pas des replays identiques bit à bit entre machines.
 
 `FMotion.update` accepte `signals.flying` pour supprimer démarche, respiration et rebond d'atterrissage tout en gardant recul des armes et réactions aux impacts.
 

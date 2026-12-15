@@ -42,7 +42,15 @@ fn bruit(p:vec2f)->f32 {return fract(52.9829189*fract(dot(p,vec2f(.06711056,.005
   let n=normalize(cross(ex,ey));
   let angle=6.2831853*bruit(floor(s.position.xy));
   var court=0.;var ample=0.;
-  for(var i=0;i<32;i++){
+  // Aux fortes densités, deux pixels adjacents parcourent les 32 positions
+  // complémentaires. Chaque pixel garde les deux portées et sa profondeur native.
+  // z alternates native contact samples. w only filters outdoor silhouettes.
+  // Never alternate the already half-resolution outdoor contact buffer.
+  let pair=r.pixel.z>.5;
+  let phase=select(0,2*((i32(s.position.x)^i32(s.position.y))&1),pair);
+  let count=select(32,16,pair);
+  for(var j=0;j<count;j++){
+    let i=select(j,2*(j&~1)+(j&1)+phase,pair);
     let k=(f32(i)+.5)/32.;let portee=select(r.contact.z,r.contact.y,i%2==0);
     let a=angle+f32(i)*2.3999632;let rayon=portee*sqrt(k);
     let q=uv+vec2f(cos(a),sin(a))*rayon/(z*r.projection.xy)*.5;
@@ -53,7 +61,8 @@ fn bruit(p:vec2f)->f32 {return fract(52.9829189*fract(dot(p,vec2f(.06711056,.005
     if(i%2==0){court+=creux;}else{ample+=creux;}
   }
   let loin=1.-smoothstep(r.contact.w*.55,r.contact.w,z);
-  return vec4f(1.-clamp(court/16.*2.1*loin,0.,1.),1.-clamp(ample/16.*2.*loin,0.,1.),0.,1.);
+  let unit=2.*loin/f32(count);
+  return vec4f(1.-clamp(court*2.1*unit,0.,1.),1.-clamp(ample*2.*unit,0.,1.),0.,1.);
 }
 fn cercle(z:f32)->f32 {
   if(z>r.net.y){return r.net.z*(1.-r.net.y/z);}
@@ -70,7 +79,7 @@ fn garde(uv:vec2f,z:f32)->f32 {
   let z=metres(s.uv);let c0=cercle(z)*garde(s.uv,z);let haut=1./r.pixel.y;var x=source.rgb;
   // Edge-only spatial AA for non-MSAA exteriors. Depth, never colour,
   // selects silhouettes. Continuous skin, fibres and aggregate stay untouched.
-  if(compactContact && r.pixel.z>0.){
+  if(compactContact && r.pixel.w>0.){
     let du=vec2f(r.pixel.x,0.);let dv=vec2f(0.,r.pixel.y);
     let z4=vec4f(metres(s.uv-du),metres(s.uv+du),metres(s.uv-dv),metres(s.uv+dv));
     let edge=smoothstep(vec4f(.035),vec4f(.18),abs(z4-z)/max(z4,vec4f(z)));
@@ -95,6 +104,18 @@ fn garde(uv:vec2f,z:f32)->f32 {
         let w=(1.08-delta.x)*(1.08-delta.y)/(.004+abs(metres(tap)-z)/z);
         somme+=textureSampleLevel(occlusion,lisse,q,0.).rg*w;poids+=w;
       }}
+    }else if(r.pixel.z>.5){
+      // La croix prend la phase opposée sur les quatre voisins. On pondère
+      // chaque texel par sa profondeur pour éviter les halos au bord du cockpit.
+      let t=vec2i(s.position.xy);let fin=vec2i(textureDimensions(occlusion))-1;
+      somme=textureLoad(occlusion,t,0).rg*2.;poids=2.;
+      for(var i=0;i<4;i++){
+        let e=select(-1,1,(i&1)==1);
+        let q=clamp(t+select(vec2i(e,0),vec2i(0,e),i>=2),vec2i(0),fin);
+        let zq=r.projection.w/(textureLoad(profondeur,q,0)*2.-1.+r.projection.z);
+        let w=z/(z+125.*abs(zq-z));
+        somme+=textureLoad(occlusion,q,0).rg*w;poids+=w;
+      }
     }else{
     for(var j=-1;j<=2;j++){for(var i=-1;i<=2;i++){
       let q=s.uv+(vec2f(f32(i),f32(j))-.5)*r.pixel.xy*1.5;let w=1./(.004+abs(metres(q)-z)/z);
@@ -111,8 +132,10 @@ fn garde(uv:vec2f,z:f32)->f32 {
   let rayon=max(abs(c0),proche);
   if(rayon*haut>.7){
     let tour=6.2831853*bruit(s.position.xy);var cumul=x;var total=1.;
-    for(var i=0;i<72;i++){
-      let k=sqrt((f32(i)+.5)/72.);let a=tour+f32(i)*2.3999632;let q=s.uv+vec2f(cos(a),sin(a))*forme*rayon*k;
+    // Un cercle inférieur à deux pixels ne contient pas 72 points distincts.
+    let samples=select(72,i32(clamp(3.14*rayon*rayon*haut*haut,12.,72.)),r.pixel.z>.5);
+    for(var i=0;i<samples;i++){
+      let k=sqrt((f32(i)+.5)/f32(samples));let a=tour+f32(i)*2.3999632;let q=s.uv+vec2f(cos(a),sin(a))*forme*rayon*k;
       let zq=metres(q);let cq=abs(cercle(zq))*garde(q,zq);let d=rayon*k;
       let portee=select(cq,min(cq,abs(c0)),zq>z*.985);
       var w=smoothstep(d*.82-.0004,d+.0004,portee);
@@ -143,7 +166,121 @@ const CLEAR_LINEAR=Object.freeze([...[.035,.06,.073].map(d=>{const x=Math.pow(d,
 const PBR_RECIPE='ferro-pbr-1',SLOPE_GAIN=4;
 const BAKE=Object.freeze({motifs:16,motifSize:128,motifLevels:8,lutSize:64,pbrSize:256,pbrLayers:2,pbrLevels:9,groundSize:512,groundLayers:46,groundLevels:10});
 const bakeBytes=(size,levels,layers,texel)=>{let n=0;for(let m=0;m<levels;m++)n+=Math.max(1,size>>m)**2;return n*layers*texel;};
-async function bootBake(device,{pbr=false,timestamps=false,label='FERRO'}={}){
+function materialDimension(device,n){
+ const limit=device.limits?.maxTextureDimension2D||8192;
+ if(!Number.isInteger(n)||n<16||n>limit||(n&(n-1)))throw RangeError('Dimensions de la bibliothèque de matières invalides : '+n);
+ return n;
+}
+// FERRO 0.3.91 (15/12/2026) : groupes de résolution du catalogue de matières. Chaque couche réside à sa propre
+// définition R : la puissance de deux qui contient sa limite de lecture, 16 au moins, la source S au plus. Le granulat
+// de la chaussée (entrée 46) relit la couche 4, qui réside à la plus grande des deux. Trois tableaux au plus : le
+// programme photo lie déjà 10 textures et un étage en admet 16. Au-delà de trois définitions, la plus grande est gardée
+// et les deux autres sont choisies par recherche exhaustive au moindre total d'octets ; chaque couche monte au plus
+// petit groupe retenu qui la contient. Groupes par taille décroissante, couches par indice croissant ; uMaterialPlace
+// donne groupe × 64 + rang. Un seul groupe : la cuisson d'amorçage et le pipeline ordinaire, sans rien de plus.
+const GROUND_GROUPS=3,GROUND_ENTRIES=BAKE.groundLayers+1;
+const groundBytes=(size,layers)=>2*bakeBytes(size,1+Math.log2(size),layers,4);
+function materialResidence(config={},maxDimension=8192){
+ const size=config.size??BAKE.groundSize;
+ if(!Number.isInteger(size)||size<16||size>maxDimension||(size&(size-1)))throw RangeError('Dimensions de la bibliothèque de matières invalides : '+size);
+ const finite=(v,d,min,max)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):d,fit=v=>Math.min(size,Math.max(16,2**Math.ceil(Math.log2(v))));
+ const limits=Array.from({length:GROUND_ENTRIES},(_,i)=>finite(config.layers?.[i]?.size,size,1,size));
+ const wanted=Array.from({length:BAKE.groundLayers},(_,i)=>fit(limits[i]));wanted[4]=Math.max(wanted[4],fit(limits[BAKE.groundLayers]));
+ const sizes=[...new Set(wanted)].sort((a,b)=>b-a),count=new Map(sizes.map(n=>[n,wanted.filter(w=>w===n).length]));
+ const cost=chosen=>sizes.reduce((sum,n)=>sum+groundBytes(Math.min(...chosen.filter(c=>c>=n)),count.get(n)),0);
+ let chosen=sizes.slice(0,GROUND_GROUPS),best=cost(chosen);
+ if(sizes.length>GROUND_GROUPS)for(let a=1;a<sizes.length;a++)for(let b=a+1;b<sizes.length;b++){const c=[sizes[0],sizes[a],sizes[b]],bytes=cost(c);if(bytes<best){best=bytes;chosen=c;}}
+ const resident=wanted.map(n=>Math.min(...chosen.filter(c=>c>=n))),place=new Float32Array(GROUND_ENTRIES);
+ const groups=chosen.map((n,g)=>{const layers=[];resident.forEach((r,i)=>{if(r===n){place[i]=g*64+layers.length;layers.push(i);}});return {size:n,levels:1+Math.log2(n),layers,bytes:groundBytes(n,layers.length)};});
+ place[BAKE.groundLayers]=place[4];
+ return {size,limits,resident,groups,place,bytes:groups.reduce((sum,g)=>sum+g.bytes,0),grouped:groups.length>1};
+}
+// Bascule vers un plan, sans rien allouer : groupes gardés tels quels, couches recopiées d'un groupe résident, couches
+// cuites, octets neufs, temporaires et pic (résident + neuf + temporaires : l'ancien catalogue reste lisible jusqu'au
+// bout). Une couche résidente n'est réutilisable que si la source n'a pas changé : ses texels viennent d'une cuisson à S.
+function groundTransition(plan,current=[],source=0){
+ const keep=new Map(),used=new Set(),same=plan.size===source;
+ if(same)for(const g of plan.groups){const c=current.find(c=>!used.has(c)&&c.size===g.size&&c.layers.length===g.layers.length&&c.layers.every((l,k)=>l===g.layers[k]));if(c){keep.set(g,c);used.add(c);}}
+ const origin=(size,layer)=>{if(!same)return null;for(const c of current){const rank=c.size===size?c.layers.indexOf(layer):-1;if(rank>=0)return {group:c,rank};}return null;};
+ let fresh=0,bakes=0,copies=0;
+ for(const g of plan.groups){if(keep.has(g))continue;fresh+=g.bytes;for(const l of g.layers)origin(g.size,l)?copies++:bakes++;}
+ const temp=bakes?2*bakeBytes(plan.size,1+Math.log2(plan.size),1,4):0,resident=current.reduce((sum,c)=>sum+c.bytes,0);
+ return {keep,origin,current:resident,next:plan.bytes,fresh,temp,peak:resident+fresh+temp,kept:keep.size,copies,bakes};
+}
+// Cuisson des groupes neufs, hors de l'image. Chaque couche est cuite par ground_group à la définition de la source S,
+// dans deux textures temporaires d'UNE couche avec toute leur chaîne de mips (couleur en rgba8unorm moyennée en
+// linéaire, puis recopiée dans le tableau sRGB, comme la cuisson d'amorçage ; détail). Ses niveaux k… (k = log2(S/R))
+// sont ensuite recopiés octet pour octet dans le tableau de son groupe : ce sont exactement les texels que 0.3.90
+// lisait au même niveau du tableau commun, à source et limite égales. Une soumission par couche cuite, chacune attendue :
+// l'image continue entre deux couches, l'ancien catalogue reste en place. Les allocations sont faites d'abord, sous la
+// portée d'erreur de l'appelant ; un échec ne laisse rien derrière lui.
+function allocateGroundGroups(device,{plan,move,label='FERRO matières',track}){
+ const made=[],temps=[],usage=GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC;
+ const make=(name,size,layers,format,levels,use,list)=>{const t=device.createTexture({label:label+' '+name,size:{width:size,height:size,depthOrArrayLayers:layers},format,mipLevelCount:levels,usage:use});list.push(t);track?.(bakeBytes(size,levels,layers,4));return t;};
+ try{
+  const groups=[],work=[];
+  for(const g of plan.groups){
+   if(move.keep.has(g)){groups.push(move.keep.get(g));continue;}
+   const group={size:g.size,levels:g.levels,layers:g.layers.slice(),bytes:g.bytes,source:plan.size,
+    albedo:make('couleur '+g.size,g.size,g.layers.length,'rgba8unorm-srgb',g.levels,usage,made),detail:make('détail '+g.size,g.size,g.layers.length,'rgba8unorm',g.levels,usage,made)};
+   groups.push(group);g.layers.forEach((layer,rank)=>work.push({group,rank,layer,from:move.origin(g.size,layer)}));
+  }
+  let bake=null,buffer=null;
+  if(work.some(w=>!w.from)){
+   const levels=1+Math.log2(plan.size),use=GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.COPY_SRC;
+   bake=[make('cuisson '+plan.size,plan.size,1,'rgba8unorm',levels,use,temps),make('cuisson détail '+plan.size,plan.size,1,'rgba8unorm',levels,use,temps)];
+   buffer=device.createBuffer({label:label+' couche',size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  }
+  const release=()=>{for(const t of temps)t.destroy();temps.length=0;buffer?.destroy();buffer=null;};
+  return {groups,made,work,bake,get buffer(){return buffer;},source:plan.size,release,destroy(){release();for(const t of made)t.destroy();made.length=0;}};
+ }catch(error){for(const t of made.concat(temps))t.destroy();throw error;}
+}
+function encodeGroundWork(device,job,items,pipelines,label='FERRO matières'){
+ // Une seule couche cuite par soumission : son indice passe par writeBuffer, exécuté avant la soumission qui suit.
+ if(items.filter(w=>!w.from).length>1)throw Error('Une couche cuite par soumission');
+ const encoder=device.createCommandEncoder({label:label+' groupes'}),S=job.source,levelsS=1+Math.log2(S);
+ const level=(t,mip)=>t.createView({dimension:'2d-array',baseMipLevel:mip,mipLevelCount:1});
+ const copy=(from,fromLayer,fromMip,to,toLayer,size,levels)=>{for(let mip=0;mip<levels;mip++){const n=Math.max(1,size>>mip);encoder.copyTextureToTexture({texture:from,mipLevel:fromMip+mip,origin:[0,0,fromLayer]},{texture:to,mipLevel:mip,origin:[0,0,toLayer]},[n,n,1]);}};
+ for(const w of items){
+  const {size,levels}=w.group;
+  if(w.from){copy(w.from.group.albedo,w.from.rank,0,w.group.albedo,w.rank,size,levels);copy(w.from.group.detail,w.from.rank,0,w.group.detail,w.rank,size,levels);continue;}
+  const [x,y]=pipelines.workgroups.ground_group,pass=encoder.beginComputePass({label:label+' couche '+w.layer});
+  device.queue.writeBuffer(job.buffer,0,new Uint32Array([w.layer,0,0,0]));
+  pass.setPipeline(pipelines.ground_group);
+  pass.setBindGroup(0,device.createBindGroup({label:label+' ground_group',layout:pipelines.ground_group.getBindGroupLayout(0),entries:[{binding:7,resource:level(job.bake[0],0)},{binding:8,resource:level(job.bake[1],0)},{binding:9,resource:{buffer:job.buffer,offset:0,size:16}}]}));
+  pass.dispatchWorkgroups(Math.ceil(S/x),Math.ceil(S/y),1);
+  // Chaque niveau lit le précédent : la couleur se moyenne en linéaire, comme la cuisson d'amorçage.
+  for(const [entry,texture] of [['mip_srgb',job.bake[0]],['mip_average',job.bake[1]]])for(let mip=1;mip<levelsS;mip++){
+   const [mx,my]=pipelines.workgroups[entry],n=Math.max(1,S>>mip);
+   pass.setPipeline(pipelines[entry]);
+   pass.setBindGroup(0,device.createBindGroup({label:label+' '+entry,layout:pipelines[entry].getBindGroupLayout(0),entries:[{binding:4,resource:level(texture,mip-1)},{binding:5,resource:level(texture,mip)}]}));
+   pass.dispatchWorkgroups(Math.ceil(n/mx),Math.ceil(n/my),1);
+  }
+  pass.end();
+  const k=Math.log2(S/size);
+  copy(job.bake[0],0,k,w.group.albedo,w.rank,size,levels);copy(job.bake[1],0,k,w.group.detail,w.rank,size,levels);
+ }
+ device.queue.submit([encoder.finish()]);
+}
+// Pipelines de cuisson des groupes, créés une fois par périphérique avec le module boot_bake du manifeste.
+const groundBakers=new WeakMap();
+function groundBaker(device,label='FERRO matières'){
+ let job=groundBakers.get(device);
+ if(!job){
+  const program=G.FRenderWebGPUShaders?.programs?.bootBake;
+  if(!program?.compute||!program.entryPoints.some(e=>e.name==='ground_group'))return Promise.reject(Error('ground_group absent du manifeste WebGPU'));
+  if(typeof device.createComputePipelineAsync!=='function')return Promise.reject(Error('compute WebGPU indisponible'));
+  const module=device.createShaderModule({label:label+' boot_bake',code:program.compute}),workgroups=Object.fromEntries(program.entryPoints.map(e=>[e.name,e.workgroupSize]));
+  job=Promise.all(['ground_group','mip_srgb','mip_average'].map(async entryPoint=>[entryPoint,await device.createComputePipelineAsync({label:label+' '+entryPoint,layout:'auto',compute:{module,entryPoint}})]))
+   .then(list=>({...Object.fromEntries(list),workgroups}));
+  job.catch(()=>{if(groundBakers.get(device)===job)groundBakers.delete(device);});
+  groundBakers.set(device,job);
+ }
+ return job;
+}
+async function bootBake(device,{pbr=false,timestamps=false,label='FERRO',groundSize=BAKE.groundSize}={}){
+ materialDimension(device,groundSize);
+ const groundLevels=1+Math.log2(groundSize);
  const program=G.FRenderWebGPUShaders?.programs?.bootBake;
  if(!program?.compute)throw Error('boot_bake.wgsl absent du manifeste WebGPU');
  if(typeof device.createComputePipelineAsync!=='function')throw Error('compute WebGPU indisponible');
@@ -162,8 +299,8 @@ async function bootBake(device,{pbr=false,timestamps=false,label='FERRO'}={}){
   const layers=pbr?[make('PBR diff (cuisson)',BAKE.pbrSize,BAKE.pbrLayers,'rgba8unorm',BAKE.pbrLevels),make('PBR nor_gl',BAKE.pbrSize,BAKE.pbrLayers,'rgba8unorm',BAKE.pbrLevels),make('PBR rough',BAKE.pbrSize,BAKE.pbrLayers,'rgba8unorm',BAKE.pbrLevels)]:null;
   const albedo=pbr?device.createTexture({label:label+' PBR diff',size:{width:BAKE.pbrSize,height:BAKE.pbrSize,depthOrArrayLayers:BAKE.pbrLayers},format:'rgba8unorm-srgb',mipLevelCount:BAKE.pbrLevels,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC}):null;if(albedo)made.push(albedo);
   // Sols : la couleur est cuite en rgba8unorm puis copiée octet pour octet dans sa texture sRGB, comme diff.
-  const groundBake=make('sols (cuisson)',BAKE.groundSize,BAKE.groundLayers,'rgba8unorm',BAKE.groundLevels),groundDetail=make('sols détail',BAKE.groundSize,BAKE.groundLayers,'rgba8unorm',BAKE.groundLevels);
-  const groundAlbedo=device.createTexture({label:label+' sols couleur',size:{width:BAKE.groundSize,height:BAKE.groundSize,depthOrArrayLayers:BAKE.groundLayers},format:'rgba8unorm-srgb',mipLevelCount:BAKE.groundLevels,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC});made.push(groundAlbedo);
+  const groundBake=make('sols (cuisson)',groundSize,BAKE.groundLayers,'rgba8unorm',groundLevels),groundDetail=make('sols détail',groundSize,BAKE.groundLayers,'rgba8unorm',groundLevels);
+  const groundAlbedo=device.createTexture({label:label+' sols couleur',size:{width:groundSize,height:groundSize,depthOrArrayLayers:BAKE.groundLayers},format:'rgba8unorm-srgb',mipLevelCount:groundLevels,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC});made.push(groundAlbedo);
   const level=(t,mip)=>t.createView({dimension:'2d-array',baseMipLevel:mip,mipLevelCount:1}),steps=[];
   // Répartition déduite du groupe de travail de chaque point d'entrée, lu dans le manifeste : (⌈s/x⌉, ⌈s/y⌉, ⌈couches/z⌉).
   const workgroups=Object.fromEntries(program.entryPoints.map(e=>[e.name,e.workgroupSize]));
@@ -174,22 +311,22 @@ async function bootBake(device,{pbr=false,timestamps=false,label='FERRO'}={}){
   const chain=(t,entry,size,levels,count)=>{for(let mip=1;mip<levels;mip++)steps.push([entry,[{binding:4,resource:level(t,mip-1)},{binding:5,resource:level(t,mip)}],groups(entry,Math.max(1,size>>mip),count)]);};
   if(layers){chain(layers[0],'mip_srgb',BAKE.pbrSize,BAKE.pbrLevels,BAKE.pbrLayers);for(const t of layers.slice(1))chain(t,'mip_average',BAKE.pbrSize,BAKE.pbrLevels,BAKE.pbrLayers);}
   chain(motifs,'mip_average',BAKE.motifSize,BAKE.motifLevels,BAKE.motifs);
-  steps.push(['ground_base',[{binding:7,resource:level(groundBake,0)},{binding:8,resource:level(groundDetail,0)}],groups('ground_base',BAKE.groundSize,BAKE.groundLayers)]);
-  chain(groundBake,'mip_srgb',BAKE.groundSize,BAKE.groundLevels,BAKE.groundLayers);chain(groundDetail,'mip_average',BAKE.groundSize,BAKE.groundLevels,BAKE.groundLayers);
+  steps.push(['ground_base',[{binding:7,resource:level(groundBake,0)},{binding:8,resource:level(groundDetail,0)}],groups('ground_base',groundSize,BAKE.groundLayers)]);
+  chain(groundBake,'mip_srgb',groundSize,groundLevels,BAKE.groundLayers);chain(groundDetail,'mip_average',groundSize,groundLevels,BAKE.groundLayers);
   if(timestamps){query=device.createQuerySet({label:label+' boot_bake timestamps',type:'timestamp',count:2});resolve=device.createBuffer({label:label+' boot_bake resolve',size:16,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC});read=device.createBuffer({label:label+' boot_bake readback',size:16,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});}
   const encoder=device.createCommandEncoder({label:label+' boot_bake'});
   const pass=encoder.beginComputePass({label:label+' boot_bake',...(query?{timestampWrites:{querySet:query,beginningOfPassWriteIndex:0,endOfPassWriteIndex:1}}:{})});
   for(const [entry,bindings,[x,y,z]] of steps){pass.setPipeline(pipelines[entry]);pass.setBindGroup(0,device.createBindGroup({label:label+' '+entry,layout:pipelines[entry].getBindGroupLayout(0),entries:bindings}));pass.dispatchWorkgroups(x,y,z);}
   pass.end();
   if(albedo)for(let mip=0;mip<BAKE.pbrLevels;mip++){const s=Math.max(1,BAKE.pbrSize>>mip);encoder.copyTextureToTexture({texture:layers[0],mipLevel:mip},{texture:albedo,mipLevel:mip},[s,s,BAKE.pbrLayers]);}
-  for(let mip=0;mip<BAKE.groundLevels;mip++){const s=Math.max(1,BAKE.groundSize>>mip);encoder.copyTextureToTexture({texture:groundBake,mipLevel:mip},{texture:groundAlbedo,mipLevel:mip},[s,s,BAKE.groundLayers]);}
+  for(let mip=0;mip<groundLevels;mip++){const s=Math.max(1,groundSize>>mip);encoder.copyTextureToTexture({texture:groundBake,mipLevel:mip},{texture:groundAlbedo,mipLevel:mip},[s,s,BAKE.groundLayers]);}
   if(query){encoder.resolveQuerySet(query,0,2,resolve,0);encoder.copyBufferToBuffer(resolve,0,read,0,16);}
   device.queue.submit([encoder.finish()]);
   // La texture de cuisson de diff n'a servi qu'à cette soumission ; la détruire n'affecte pas le travail déjà soumis.
   if(albedo){layers[0].destroy();made.splice(made.indexOf(layers[0]),1);}
   groundBake.destroy();made.splice(made.indexOf(groundBake),1);
   const gpuMs=read?read.mapAsync(GPUMapMode.READ).then(()=>{const [begin,end]=new BigUint64Array(read.getMappedRange());read.unmap();release();return end>begin?Number(end-begin)/1e6:null;},()=>{release();return null;}):Promise.resolve(null);
-  return {motifs,lut,pbr:layers&&[albedo,layers[1],layers[2]],ground:[groundAlbedo,groundDetail],textures:made,dispatches:steps.length,entryPoints:entries,gpuMs,bytes:{motifs:bakeBytes(BAKE.motifSize,BAKE.motifLevels,BAKE.motifs,4),lut:bakeBytes(BAKE.lutSize,1,1,8),pbr:layers?3*bakeBytes(BAKE.pbrSize,BAKE.pbrLevels,BAKE.pbrLayers,4):0,ground:2*bakeBytes(BAKE.groundSize,BAKE.groundLevels,BAKE.groundLayers,4)}};
+  return {motifs,lut,groundSize,groundLevels,pbr:layers&&[albedo,layers[1],layers[2]],ground:[groundAlbedo,groundDetail],textures:made,dispatches:steps.length,entryPoints:entries,gpuMs,bytes:{motifs:bakeBytes(BAKE.motifSize,BAKE.motifLevels,BAKE.motifs,4),lut:bakeBytes(BAKE.lutSize,1,1,8),pbr:layers?3*bakeBytes(BAKE.pbrSize,BAKE.pbrLevels,BAKE.pbrLayers,4):0,ground:2*bakeBytes(groundSize,groundLevels,BAKE.groundLayers,4)}};
  }catch(error){for(const t of made)t.destroy();release();throw error;}
 }
 const RESOLVE_DEPTH=`@group(0) @binding(0) var t:texture_depth_multisampled_2d;@vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{let p=vec2f(f32((i<<1u)&2u),f32(i&2u));return vec4f(p*2.-1.,0.,1.);}@fragment fn fs(@builtin(position) p:vec4f)->@builtin(frag_depth) f32{let q=vec2i(p.xy);return min(min(textureLoad(t,q,0),textureLoad(t,q,1)),min(textureLoad(t,q,2),textureLoad(t,q,3)));}`;
@@ -197,7 +334,23 @@ const RESOLVE_DEPTH=`@group(0) @binding(0) var t:texture_depth_multisampled_2d;@
 // seul échantillon brûlé suffit à blanchir le pixel et l'arête ressort en escalier. Ici chaque échantillon pèse l'inverse
 // de son éclat, si bien que l'arête se fond comme sur une pellicule. Réservé à la finition optique ; WebGL 2 ne sait pas
 // lire ses échantillons un par un et garde la moyenne matérielle.
-const RESOLVE_PHOTO=`@group(0) @binding(0) var t:texture_multisampled_2d<f32>;@vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{let p=vec2f(f32((i<<1u)&2u),f32(i&2u));return vec4f(p*2.-1.,0.,1.);}@fragment fn fs(@builtin(position) p:vec4f)->@location(0) vec4f{let q=vec2i(p.xy);var s=vec4f(0.);var n=0.;for(var k=0;k<4;k++){let c=max(textureLoad(t,q,k),vec4f(0.));let w=1./(1.+2.*max(c.r,max(c.g,c.b)));s+=c*w;n+=w;}return s/n;}`;
+// Quatre échantillons de radiance et de profondeur dans le même passage.
+// Les reflets et l'optique gardent le minimum exact des quatre profondeurs.
+const RESOLVE_PHOTO=`
+@group(0) @binding(0) var t:texture_multisampled_2d<f32>;
+@group(0) @binding(1) var depth:texture_depth_multisampled_2d;
+struct Photo { @location(0) color:vec4f, @builtin(frag_depth) z:f32 }
+@vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
+ let p=vec2f(f32((i<<1u)&2u),f32(i&2u));return vec4f(p*2.-1.,0.,1.);
+}
+@fragment fn fs(@builtin(position) p:vec4f)->Photo {
+ let q=vec2i(p.xy);var s=vec4f(0.);var n=0.;
+ for(var k=0;k<4;k++){
+  let c=max(textureLoad(t,q,k),vec4f(0.));let w=1./(1.+2.*max(c.r,max(c.g,c.b)));s+=c*w;n+=w;
+ }
+ let z=min(min(textureLoad(depth,q,0),textureLoad(depth,q,1)),min(textureLoad(depth,q,2),textureLoad(depth,q,3)));
+ return Photo(s/n,z);
+}`;
 // 0.3.71 — Observation. Un élément d'un lot `observe` n'existe qu'en mémoire : 112 octets, aucun triangle. À chaque
 // image, chaque observateur (la vue, un rétroviseur, le soleil) mesure tous les éléments sur la carte graphique : hors
 // du regard, l'élément ne naît pas ; vu, il naît une fois, au niveau que méritent ses pixels réellement visibles
@@ -205,7 +358,8 @@ const RESOLVE_PHOTO=`@group(0) @binding(0) var t:texture_multisampled_2d<f32>;@v
 // l'autre, sauf cette part visible, qui lisse la mesure. Naître = écrire sa fiche d'instance dans la liste de son niveau.
 const OBSERVATION=`
 struct Element{r0:vec4f,r1:vec4f,r2:vec4f,r3:vec4f,centre:vec4f,reglage:vec4f,ids:vec4u};
-struct Famille{region:vec4u,liste:vec4u,regionFondu:vec4u,listeFondu:vec4u};
+struct Boite{centre:vec3f,demi:vec3f};
+struct Famille{region:vec4u,liste:vec4u,regionFondu:vec4u,listeFondu:vec4u,boites:array<Boite,3>};
 struct Vue{plans:array<vec4f,6>,oeil:vec4f,precedente:mat4x4f,focale:vec4f,nombre:vec4u};
 @group(0) @binding(0) var<uniform> vue:Vue;
 @group(0) @binding(1) var<storage,read> elements:array<Element>;
@@ -215,10 +369,31 @@ struct Vue{plans:array<vec4f,6>,oeil:vec4f,precedente:mat4x4f,focale:vec4f,nombr
 @group(0) @binding(5) var<storage,read> masque:array<u32>;
 @group(0) @binding(6) var<storage,read_write> memoire:array<f32>;
 @group(0) @binding(7) var regard:texture_2d<f32>;
+// La sphère commune reste la référence pour la distance, le fondu et
+// l'historique. Juste avant d'écrire l'instance, tester la boîte de ce seul
+// maillage dans son orientation réelle, même si son tronc est incliné.
+fn horsChamp(e:Element,niveau:u32)->bool{
+  if(vue.focale.z<=0.||e.r0.w<=25.5||e.r0.w>=27.5||(u32(e.r2.w)&24u)!=0u){return false;}
+  let b=familles[e.ids.x].boites[niveau];
+  if(b.demi.y<0.){return false;}
+  let c=cos(e.r2.xyz);let s=sin(e.r2.xyz);
+  let x=vec3f(c.z*c.y,s.z*c.y,-s.y);
+  let y=vec3f(c.z*s.y*s.x-s.z*c.x,s.z*s.y*s.x+c.z*c.x,c.y*s.x);
+  let z=cross(x,y);
+  let rotation=mat3x3f(x,y,z);
+  let centre=e.r0.xyz+rotation*(e.r1.xyz*b.centre);
+  let demi=abs(e.r1.xyz)*b.demi;
+  for(var k=0u;k<6u;k++){
+    let p=vue.plans[k];
+    let rayon=dot(abs(p.xyz*rotation),demi)+vue.focale.z;
+    if(dot(p.xyz,centre)+p.w < -rayon){return true;}
+  }
+  return false;
+}
 fn naitre(e:Element,niveau:u32,marque:f32){
   let f=familles[e.ids.x];var liste=f.liste[niveau];var base=f.region[niveau];
   if(marque>0.){liste=f.listeFondu[niveau];base=f.regionFondu[niveau];}
-  if(liste==0xffffffffu){return;}
+  if(liste==0xffffffffu||horsChamp(e,niveau)){return;}
   let at=(base+atomicAdd(&appels[liste*5u+1u],1u))*4u;
   sortie[at]=e.r0;sortie[at+1u]=e.r1;sortie[at+2u]=e.r2;sortie[at+3u]=vec4f(e.r3.xyz,select(e.r3.w,marque,marque>0.));
 }
@@ -239,7 +414,8 @@ fn partVisible(e:Element,graine:u32)->f32{
   let i=g.x;if(i>=vue.nombre.x){return;}
   let e=elements[i];let vuePrincipale=vue.nombre.y==1u;
   if((!vuePrincipale&&(e.ids.z&1u)==0u)||(vuePrincipale&&masque[e.ids.y]!=0u)){return;}
-  for(var k=0u;k<6u;k++){if(dot(vue.plans[k].xyz,e.centre.xyz)+vue.plans[k].w< -e.centre.w){if(vuePrincipale){memoire[i]=1.;}return;}}
+  let marge=max(0.,vue.focale.z-2.01);
+  for(var k=0u;k<6u;k++){if(dot(vue.plans[k].xyz,e.centre.xyz)+vue.plans[k].w< -e.centre.w-marge){if(vuePrincipale){memoire[i]=1.;}return;}}
   let d=distance(vue.oeil.xyz,e.centre.xyz);if(d-e.centre.w>e.reglage.z){return;}
   var vu=1.;
   if(vuePrincipale){
@@ -351,7 +527,7 @@ async function create(canvas,options={}){
  // LOT 0.4 : la cuisson d'amorçage part dès l'ouverture de la portée d'erreurs et n'est attendue qu'en fin de création,
  // après la demande des pipelines de rendu : sa première compilation, avant le cache de Metal, chevauche la leur.
  const bank=options.materials||G.RADE?.materials,proceduralPbr=bank?.procedural===PBR_RECIPE;
- baking=bootBake(device,{pbr:proceduralPbr,timestamps:features.includes('timestamp-query')}).then(bake=>({bake}),error=>({error}));
+ baking=bootBake(device,{pbr:proceduralPbr,groundSize:options.groundSize,timestamps:features.includes('timestamp-query')}).then(bake=>({bake}),error=>({error}));
  // LOT 0.3 : la scène est une radiance linéaire HDR ; seul post.wgsl écrit des valeurs affichées. Les reflets d'écran lisent
  // leur poids dans l'alpha de la scène : rgba16float avec reflets, sinon rg11b10ufloat (4 octets) quand le GPU sait y rendre.
  const canvasFormat=navigator.gpu.getPreferredCanvasFormat(),config=S.settings(options),format=!config.reflections&&features.includes('rg11b10ufloat-renderable')?'rg11b10ufloat':'rgba16float',depthFormat='depth32float',source=S.geometry(),governor=S.resolutionGovernor();
@@ -423,22 +599,57 @@ async function create(canvas,options={}){
  const outdoor=options.naturalLighting===true&&!options.ombresPhoto;
  stats.naturalLighting=outdoor;
  async function loadProgram(name){const d=shaderSet[name==='world'?(outdoor?'exterior':options.ombresPhoto?'worldPhoto':name):name==='sky'&&outdoor?'cloudscape':name];if(!d)throw Error('Shader WebGPU absent : '+name);const vertex=device.createShaderModule({label:'FERRO '+name+(d.fragment===d.vertex?'':' vertex'),code:d.vertex}),fragment=d.fragment===d.vertex?vertex:d.fragment?device.createShaderModule({label:'FERRO '+name+' fragment',code:d.fragment}):null,fragmentMasked=d.fragmentMasked?device.createShaderModule({label:'FERRO '+name+' masked fragment',code:d.fragmentMasked}):null;
+  const fragmentCoverage=name==='world'&&options.prepassMasked&&d.fragmentCoverage?device.createShaderModule({label:'FERRO world coverage',code:d.fragmentCoverage}):null;
   const terrain=outdoor&&name==='world'?device.createShaderModule({label:'FERRO terrain naturel',code:shaderSet.landscape.fragment}):null;
-  for(const module of new Set([vertex,fragment,fragmentMasked,terrain].filter(Boolean))){const info=await module.getCompilationInfo();const errors=info.messages.filter(x=>x.type==='error');if(errors.length)throw Error(name+': '+errors.map(x=>x.lineNum+':'+x.message).join('\n'));}
+  for(const module of new Set([vertex,fragment,fragmentMasked,fragmentCoverage,terrain].filter(Boolean))){const info=await module.getCompilationInfo();const errors=info.messages.filter(x=>x.type==='error');if(errors.length)throw Error(name+': '+errors.map(x=>x.lineNum+':'+x.message).join('\n'));}
   const entries=[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type:'uniform',minBindingSize:d.uniforms.byteLength}}];
   for(const t of d.textures||[]){entries.push({binding:t.binding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,texture:{sampleType:t.sampleType||'float',viewDimension:t.dimension||'2d',multisampled:false}});if(t.samplerBinding!==undefined)entries.push({binding:t.samplerBinding,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,sampler:{type:t.samplerType|| (t.sampleType==='depth'?'non-filtering':'filtering')}});}
-  const layout=device.createBindGroupLayout({label:'FERRO '+name+' bindings',entries}),pipelineLayout=device.createPipelineLayout({bindGroupLayouts:[layout]});const p={name,descriptor:d,vertex,fragment,fragmentMasked,terrain,layout,pipelineLayout};programs.set(name,p);return p;
+  const layout=device.createBindGroupLayout({label:'FERRO '+name+' bindings',entries}),pipelineLayout=device.createPipelineLayout({bindGroupLayouts:[layout]});const p={name,descriptor:d,vertex,fragment,fragmentMasked,fragmentCoverage,terrain,layout,pipelineLayout};programs.set(name,p);return p;
  }
  const loaded=await Promise.allSettled(['world','depth','sky','fx','post','ssr','taa'].map(loadProgram));
  for(const result of loaded)if(result.status==='rejected')throw result.reason;
- function pipeline(name,{samples=gpu.samples,background=false,overlay=false,nappe=false,front=false,target=format,masked=false}={}){
-  const key=[name,samples,background,overlay,nappe,front,target,masked].join(':');if(pipelines.has(key))return pipelines.get(key);const p=programs.get(name),mesh=name==='world'||name==='depth'||name==='fx',depth=name==='depth',blend=name==='fx'?{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha',operation:'add'},alpha:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha',operation:'add'}}:undefined;
+ const fastLeaves=!!(options.leafOnly!==false&&programs.get('world').descriptor.leafOnly&&programs.get('world').fragmentCoverage);
+ const fastTerrain=!!(options.rigidSmooth!==false&&programs.get('world').descriptor.rigidSmooth);
+ // 0.3.91 (15/12/2026) : un pipeline du monde existe en deux modes du catalogue. Le mode groupé (plusieurs définitions)
+ // reçoit la constante ferro_ground_grouped sur les étages qui la déclarent (manifeste : groundGrouped) et porte « :g »
+ // en fin de clé ; le mode ordinaire garde la clé, le descripteur et le code d'avant. Un étage qui ne lit aucune matière
+ // n'a qu'un mode.
+ let groundGrouped=false;const pipelineSpecs=new Map();
+ function pipelineSpec(name,{samples=gpu.samples,background=false,overlay=false,nappe=false,front=false,target=format,masked=false,phase=0,leaf=false,smooth=false}={}){return {name,samples,background,overlay,nappe,front,target,masked,phase,leaf,smooth};}
+ const pipelineKey=(s,grouped)=>[s.name,s.samples,s.background,s.overlay,s.nappe,s.front,s.target,s.masked].join(':')+(s.leaf?':leaf':'')+(s.smooth?':smooth':'')+(s.phase?':'+s.phase:'')+(grouped?':g':'');
+ const fragmentStage=(p,s)=>s.phase===1?'fragmentCoverage':s.masked&&p.fragmentMasked?'fragmentMasked':s.nappe&&p.terrain?'terrain':'fragment';
+ const usesGroundGroups=(p,stage)=>stage==='terrain'?shaderSet.landscape.groundGrouped?.includes('fragment'):p.descriptor.groundGrouped?.includes(stage);
+ const groupable=s=>{const p=programs.get(s.name);return !!p&&!!p[fragmentStage(p,s)]&&!!usesGroundGroups(p,fragmentStage(p,s));};
+ function pipeline(name,options){
+  const spec=pipelineSpec(name,options),grouped=groundGrouped&&groupable(spec),key=pipelineKey(spec,grouped);if(pipelines.has(key))return pipelines.get(key);
+  const result=device.createRenderPipeline(pipelineDescriptor(spec,grouped,key));created(1);pipelines.set(key,result);pipelineSpecs.set(key,{spec,grouped});return result;
+ }
+ // Variantes du monde déjà employées, compilées dans l'autre mode sans bloquer l'image ; le changement de mode attend
+ // leur fin. Un échec rejette la promesse et laisse le mode courant en place.
+ function prepareGroundPipelines(grouped){
+  const jobs=[];
+  for(const [key,{spec,grouped:mode}] of [...pipelineSpecs]){
+   if(!groupable(spec)||mode===grouped)continue;
+   const target=pipelineKey(spec,grouped);if(pipelines.has(target))continue;
+   const descriptor=pipelineDescriptor(spec,grouped,target);
+   jobs.push((typeof device.createRenderPipelineAsync==='function'?device.createRenderPipelineAsync(descriptor):Promise.resolve().then(()=>device.createRenderPipeline(descriptor))).then(result=>{if(disposed)return;pipelines.set(target,result);pipelineSpecs.set(target,{spec,grouped});created(1);}));
+  }
+  return Promise.all(jobs);
+ }
+ function pipelineDescriptor({name,samples,background,overlay,nappe,front,target,masked,phase,leaf,smooth},grouped,key){
+  const p=programs.get(name),mesh=name==='world'||name==='depth'||name==='fx',depth=name==='depth',blend=name==='fx'?{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha',operation:'add'},alpha:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha',operation:'add'}}:undefined;
   const descriptor={label:'FERRO '+key,layout:p.pipelineLayout,vertex:{module:p.vertex,entryPoint:p.descriptor.vertexEntryPoint||'main',buffers:mesh?(nappe==='rigid'?RIGID_TERRAIN:nappe?[GEOMETRY[0],{...GEOMETRY[1],stepMode:'vertex'}]:GEOMETRY):[]},primitive:{topology:'triangle-list',frontFace:'ccw',cullMode:front?'front':(mesh&&!nappe)?'back':'none'},multisample:{count:samples}};
   // LOT 0.2 : le fragment opaque du monde n'a aucun discard ; la profondeur opaque n'a pas d'étage fragment.
-  const fragment=masked&&p.fragmentMasked?p.fragmentMasked:nappe&&p.terrain?p.terrain:p.fragment;
+  const stage=fragmentStage(p,{phase,masked,nappe}),fragment=p[stage];
+  if(phase===1&&p.descriptor.coverageEntryPoint)descriptor.vertex.entryPoint=p.descriptor.coverageEntryPoint;
   if(fragment)descriptor.fragment={module:fragment,entryPoint:p.descriptor.fragmentEntryPoint||'main',targets:depth?[]:[{format:target,...(blend?{blend}:{})}]};
+  if(fragment&&grouped&&usesGroundGroups(p,stage))descriptor.fragment.constants={ferro_ground_grouped:1};
+  if(leaf)descriptor.fragment.constants={...descriptor.fragment.constants,ferro_leaf_only:1};
+  if(smooth)descriptor.fragment.constants={...descriptor.fragment.constants,ferro_rigid_smooth:1};
   if(mesh||name==='sky')descriptor.depthStencil={format:depthFormat,depthWriteEnabled:mesh&&name!=='fx'&&!background,depthCompare:background||name==='sky'&&!outdoor?'always':'less-equal',...(depth?{depthBias:2,depthBiasSlopeScale:1.1}:{})};
-  const result=device.createRenderPipeline(descriptor);created(1);pipelines.set(key,result);return result;
+  if(phase===1)descriptor.fragment.targets[0].writeMask=0;
+  if(phase===2){descriptor.depthStencil.depthCompare='equal';descriptor.depthStencil.depthWriteEnabled=false;}
+  return descriptor;
  }
  // Élargissement du halo : le niveau inférieur s'ajoute au niveau courant ; l'alpha (tuiles de reflet) est conservé.
  let additivePost=null;
@@ -480,8 +691,108 @@ async function create(canvas,options={}){
  // Seul draw lit pbr et pbrReady : settleMaterials les remplit à la fin de create.
  const pbr=[];let pbrReady=0;
  // FERRO 0.3.53 : bibliothèque de sols. Sans cuisson, une vue 2d-array du blanc tient la liaison et uGroundReady reste nul.
- const ground=[];let groundReady=0;const groundFallback={view:white.texture.createView({dimension:'2d-array'})};
+ // 0.3.91 (15/12/2026) : ground porte le groupe 0 (couleur, détail), groundExtra les groupes 1 et 2, lus seulement par
+ // les pipelines groupés ; sans eux, la même vue blanche tient leurs liaisons.
+ const ground=[],groundExtra=[[],[]];let groundReady=0,groundGroups=[],groundResidence=null;const groundFallback={view:white.texture.createView({dimension:'2d-array'})};
  stats.bootBake={pbr:'none',motifs:0,motifSize:BAKE.motifSize,motifLevels:BAKE.motifLevels,slopeGain:SLOPE_GAIN,lutSize:BAKE.lutSize,dispatches:0,bytes:null,gpuMs:null,error:null};
+ const materialRange=new Float32Array(4),materialSampling=new Float32Array(GROUND_ENTRIES*4),materialPlace=new Float32Array(Math.ceil(GROUND_ENTRIES/4)*4);
+ const maxDimension=()=>device.limits?.maxTextureDimension2D||8192;
+ const groundEntry=(texture,g)=>({texture,view:texture.createView({dimension:'2d-array'}),width:g.size,height:g.size,format:texture.format,sampleCount:1,layers:g.layers.length,mipLevelCount:g.levels});
+ function installGroups(plan,groups){
+  const entries=groups.map(g=>[groundEntry(g.albedo,g),groundEntry(g.detail,g)]),sampler=ground[0]?.sampler;
+  for(const pair of entries)for(const e of pair)if(sampler)e.sampler=sampler;
+  for(const g of groundGroups)if(!groups.includes(g)){textures.delete(g.albedo);textures.delete(g.detail);g.albedo.destroy();g.detail.destroy();}
+  for(const g of groups){textures.add(g.albedo);textures.add(g.detail);}
+  groundGroups=groups;groundResidence=plan;groundGrouped=plan.grouped;
+  ground.splice(0,ground.length,...entries[0]);groundExtra[0]=entries[1]||[];groundExtra[1]=entries[2]||[];
+  materialPlace.set(plan.place);groundReady=1;materialRange[3]=groups[0].levels-1;
+  Object.assign(stats.bootBake,{ground:'gpu',groundSize:groups[0].size,groundLevels:groups[0].levels});
+  stats.bootBake.bytes.ground=plan.bytes;
+  const r=stats.bootBake.residence||(stats.bootBake.residence={transitions:0,peak:null,planned:null,ms:null,error:null});
+  Object.assign(r,{source:plan.size,grouped:plan.grouped,bytes:plan.bytes,groups:groups.map(g=>({size:g.size,layers:g.layers.slice(),bytes:g.bytes}))});
+ }
+ function installGround(bake){
+  const plan=materialResidence({size:bake.groundSize},maxDimension()),g=plan.groups[0];
+  installGroups(plan,[{size:g.size,levels:g.levels,layers:g.layers,bytes:g.bytes,source:plan.size,albedo:bake.ground[0],detail:bake.ground[1]}]);
+ }
+ // Plan d'une configuration et coût de sa bascule depuis l'état résident, sans rien allouer ni cuire.
+ function materialPlan(config={}){
+  const plan=materialResidence({...config,size:config.size??groundResidence?.size??BAKE.groundSize},maxDimension());
+  const move=groundReady?groundTransition(plan,groundGroups,groundResidence?.size):null;
+  return {size:plan.size,grouped:plan.grouped,bytes:plan.bytes,resident:plan.resident.slice(),groups:plan.groups.map(g=>({size:g.size,layers:g.layers.slice(),bytes:g.bytes})),
+   transition:move&&{current:move.current,next:move.next,fresh:move.fresh,temp:move.temp,peak:move.peak,kept:move.kept,copies:move.copies,bakes:move.bakes,pipelines:plan.grouped!==groundGrouped}};
+ }
+ const samePlan=(a,b)=>!!a&&!!b&&a.size===b.size&&a.groups.length===b.groups.length&&a.groups.every((g,i)=>g.size===b.groups[i].size&&g.layers.join()===b.groups[i].layers.join());
+ // Une seule bascule en vol. L'ancien catalogue reste lisible jusqu'à ce que le nouveau soit cuit, ses pipelines prêts
+ // et ses commandes terminées ; l'échange se fait alors entre deux images. Un échec, d'allocation ou de validation, rend
+ // tout ce qui a été créé et laisse l'ancien en place. Un simple réglage de filtre ne recuit rien.
+ let materialJob=Promise.resolve(),materialRevision=0;
+ async function switchGround(plan,revision){
+  const residence=stats.bootBake.residence,move=groundTransition(plan,groundGroups,groundResidence?.size),start=G.performance?.now?.()??Date.now();
+  const stale=()=>disposed||revision!==materialRevision||stats.deviceLost;
+  let job=null,allocated=0,installed=false;
+  try{
+   const pipelines=move.bakes?await groundBaker(device):null;
+   if(stale())return false;
+   const scoped=async run=>{
+    device.pushErrorScope('out-of-memory');device.pushErrorScope('validation');let thrown=null,validation,allocation;
+    try{run();}catch(e){thrown=e;}finally{validation=device.popErrorScope();allocation=device.popErrorScope();}
+    const error=(await Promise.all([validation,allocation])).find(Boolean);
+    if(thrown)throw thrown;if(error)throw Error(error.message||'Allocation des matières impossible');
+   };
+   await scoped(()=>{job=allocateGroundGroups(device,{plan,move,track:bytes=>{allocated+=bytes;}});});
+   residence.peak=move.current+allocated;residence.planned=move.peak;
+   const copies=job.work.filter(w=>w.from),bakes=job.work.filter(w=>!w.from);
+   if(copies.length)await scoped(()=>encodeGroundWork(device,job,copies,pipelines));
+   for(const w of bakes){
+    if(stale())return false;
+    await scoped(()=>encodeGroundWork(device,job,[w],pipelines));
+    await device.queue.onSubmittedWorkDone();
+   }
+   // Les pipelines du monde de l'autre mode se compilent pendant que l'image continue avec l'ancien catalogue.
+   if(plan.grouped!==groundGrouped)await prepareGroundPipelines(plan.grouped);
+   await device.queue.onSubmittedWorkDone();
+   if(stale())return false;
+   job.release();installGroups(plan,job.groups);installed=true;
+   residence.transitions++;residence.ms=(G.performance?.now?.()??Date.now())-start;residence.error=null;
+   return true;
+  }catch(error){
+   residence.error=String(error?.message||error).slice(0,200);
+   throw error;
+  }finally{
+   if(job&&!installed)job.destroy();
+  }
+ }
+ function setMaterialSampling(config={}){
+  const revision=++materialRevision;
+  materialJob=materialJob.catch(()=>{}).then(async()=>{
+   if(disposed||revision!==materialRevision)return false;
+   const size=materialDimension(device,config.size??groundResidence?.size??BAKE.groundSize);
+   const aniso=config.anisotropy??8;
+   if(!Number.isInteger(aniso)||aniso<1||aniso>16)throw RangeError('Anisotropie invalide');
+   if(!groundReady)throw Error('Catalogue WebGPU indisponible');
+   const plan=materialResidence({...config,size},maxDimension());
+   if(!samePlan(plan,groundResidence)&&!await switchGround(plan,revision))return false;
+   // Limites de lecture rapportées à la source, comme en 0.3.90 : une couche résidente à R < S lit les mêmes niveaux,
+   // décalés de log2(S/R), avec les mêmes gradients.
+   const finite=(v,d,min,max)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):d;
+   const start=finite(config.near,5,0,1e5),end=finite(config.far,100,start+.01,1e6);
+   let active=false;
+   for(let i=0;i<GROUND_ENTRIES;i++){
+    const c=config.layers?.[i],tile=finite(c?.tile,1,.05,20),limit=finite(c?.size,size,1,size);
+    const near=finite(c?.near,1,.125,8),far=finite(c?.far,1,.125,8);
+    materialSampling.set([1/tile,limit<size?1/limit:0,near,far],4*i);
+    if(limit<size||tile!==1||near!==1||far!==1)active=true;
+   }
+   materialRange.set([start,Math.max(end,start+.01),active?1:0]);
+   const key='material-'+aniso;
+   if(!samplers.has(key))samplers.set(key,device.createSampler({addressModeU:'repeat',addressModeV:'repeat',magFilter:'linear',minFilter:'linear',mipmapFilter:'linear',maxAnisotropy:aniso}));
+   for(const t of ground.concat(...groundExtra,pbr))t.sampler=samplers.get(key);
+   stats.bootBake.anisotropy=aniso;
+   return true;
+  });
+  return materialJob;
+ }
  async function settleMaterials(){
  const {bake=null,error}=await baking;if(error)stats.bootBake.error=String(error?.message||error).slice(0,200);
  if(bake){
@@ -489,7 +800,7 @@ async function create(canvas,options={}){
   Object.assign(stats.bootBake,{motifs:BAKE.motifs,dispatches:bake.dispatches,bytes:bake.bytes});bake.gpuMs.then(ms=>{stats.bootBake.gpuMs=ms;});
   gpu.motifs={texture:bake.motifs,view:bake.motifs.createView({dimension:'2d-array'}),layers:BAKE.motifs,size:BAKE.motifSize,levels:BAKE.motifLevels,format:'rgba8unorm',slopeGain:SLOPE_GAIN};
   gpu.brdfLut={texture:bake.lut,view:bake.lut.createView({dimension:'2d'}),size:BAKE.lutSize,format:'rgba16float'};
-  if(bake.ground){for(const t of bake.ground)ground.push({texture:t,view:t.createView({dimension:'2d-array'}),width:BAKE.groundSize,height:BAKE.groundSize,format:t.format,sampleCount:1,layers:BAKE.groundLayers,mipLevelCount:BAKE.groundLevels});groundReady=1;stats.bootBake.ground='gpu';}
+  if(bake.ground)installGround(bake);
  }
  if(bake?.pbr){
   for(const t of bake.pbr)pbr.push({texture:t,view:t.createView({dimension:'2d-array'}),width:BAKE.pbrSize,height:BAKE.pbrSize,format:t.format,sampleCount:1,layers:BAKE.pbrLayers,mipLevelCount:BAKE.pbrLevels});
@@ -513,19 +824,26 @@ async function create(canvas,options={}){
  // mer troué (matières 11,5 à 12,1) ; en profondeur, la mer animée (12,1 à 12,4) au lieu des plans troués. Le
  // feuilles découpées (27.125) rejettent dans les deux passes. Le
  // classement est fait à l'envoi des instances et rangé dans l'emplacement ; les groupes de l'hôte ne sont pas modifiés.
+ // Seules des instances sans teinte du terrain ni encodage de nappe rigide
+ // peuvent rendre la recette 7 constante pour tout un appel de dessin.
+ const feuilleDecoupee=m=>m>27.06&&m<27.19;
+ const feuilleSimple=(m,flags)=>m===27.125&&flags!==34&&flags!==66&&flags!==98;
+ const FEUILLES=2;
  function classifyMasks(slot,batch){
   const groups=batch.groups||NONE,values=batch.values,n=groups.length;
   if(!slot.maskColor||slot.maskColor.length<n){slot.maskColor=new Uint8Array(Math.max(8,n));slot.maskDepth=new Uint8Array(slot.maskColor.length);}
   let any=0;
   for(let i=0;i<n;i++){
-   const g=groups[i],first=g.offset>>2,end=first+g.count*16;let color=0,depth=0;
+   const g=groups[i],first=g.offset>>2,end=first+g.count*16;let color=0,depth=0,leaves=fastLeaves;
    for(let at=first;at<end;at+=16){
     const flags=values[at+11],marker=values[at+15],m=values[at+3];
-    if(marker>1||marker<0||(flags&16)||m>27.06&&m<27.19){color=depth=1;break;}
+    if(leaves&&feuilleSimple(m,flags)){color=depth=1;continue;}
+    leaves=false;
+    if(marker>1||marker<0||(flags&16)||feuilleDecoupee(m)){color=depth=1;break;}
     if(m>=11.5&&m<12.1)color=1;else if(m>12.1&&m<12.4)depth=1;
     if(color&&depth)break;
    }
-   slot.maskColor[i]=color;slot.maskDepth[i]=depth;any|=color|depth;
+   slot.maskColor[i]=color&&leaves?FEUILLES:color;slot.maskDepth[i]=depth;any|=color|depth;
   }
   slot.maskBatch=batch;slot.masked=any;
  }
@@ -536,22 +854,74 @@ async function create(canvas,options={}){
  const nearestMask=(a,b)=>a.distance-b.distance||a.order-b.order;
  function deferMasked(kind,a,b,c,d,intersects=null){const r=maskPool[maskCount]||(maskPool[maskCount]={kind:0,a:null,b:null,c:null,d:null,intersects:null,distance:0,order:0});r.kind=kind;r.a=a;r.b=b;r.c=c;r.d=d;r.intersects=intersects;r.distance=maskDistance;r.order=maskCount;maskCount++;}
  function beginOpaque(){maskPhase=true;maskCount=0;maskDistance=0;}
- function flushMasked(pass,name,variant,transitions){
-  maskPhase=false;transitions?.();if(!maskCount)return;
-  // Du plus proche au plus lointain : la profondeur déjà écrite écarte les feuillages cachés avant leur éclairage.
-  if(name==='world'&&maskCount>1){const tail=maskPool.splice(maskCount);maskPool.sort(nearestMask);for(const r of tail)maskPool.push(r);}
-  const main=pipeline(name,{...variant,masked:true}),before=stats.drawCalls;maskDrawing=true;pass.setPipeline(main);
-  try{
-   for(let i=0;i<maskCount;i++){
-    const r=maskPool[i];
-    if(r.kind===0)renderBatch(pass,r.a,r.b,r.c,r.d,false,r.intersects);
-    else if(r.kind===1)renderGroundCover(pass,r.a,r.b,r.c,r.d);
-    else if(r.kind===2){pass.setPipeline(pipeline(name,{...variant,nappe:r.a.rigid?'rigid':true,masked:true}));drawNappe(pass,r.a);pass.setPipeline(main);}
-    else warmCoverSubsets(pass,r.a,r.b);
-    r.a=r.b=r.c=r.d=r.intersects=null;
-   }
-  }finally{maskDrawing=false;maskCount=0;stats.maskedDrawCalls+=stats.drawCalls-before;}
+ // À forte densité de végétation, fixer la profondeur des découpes avant d'éclairer.
+ // Les deux passages emploient les mêmes sommets, le même uniforme et le même MSAA.
+ // Refaire les découpes à égalité de profondeur respecte les cartes coplanaires
+ // et l'ordre du peintre. Les ombres, superpositions et préchauffages restent simples.
+ const masqueSimple=[0],masqueDouble=[1,2],masqueEgal=[2];
+ function phasesMasque(){return !warm&&programs.get('world').fragmentCoverage?masqueDouble:masqueSimple;}
+ // Du plus proche au plus lointain : la profondeur déjà écrite écarte les feuillages cachés avant leur éclairage.
+ function sortMasked(name){if(name==='world'&&maskCount>1){const tail=maskPool.splice(maskCount);maskPool.sort(nearestMask);for(const r of tail)maskPool.push(r);}}
+ // Ne changer que la passe d'éclairage. Conserver l'ordre des dessins, les masques et les lieurs.
+ const leafPair={main:null,special:null,active:null};
+ function leafPipelines(phase,main){
+  if(phase!==2||!fastLeaves)return null;
+  leafPair.active=leafPair.main=main;
+  leafPair.special=pipeline('world',{masked:true,phase,leaf:true});
+  return leafPair;
  }
+ function useLeaves(pass,pair,leaf){
+  const next=leaf?pair.special:pair.main;
+  if(next!==pair.active){pass.setPipeline(next);pair.active=next;}
+ }
+ function drawMaskedPhase(pass,name,variant,phase){
+  const main=pipeline(name,{...variant,masked:true,phase});pass.setPipeline(main);
+  const instances=stats.instances,pair=leafPipelines(phase,main);
+  for(let i=0;i<maskCount;i++){
+   const r=maskPool[i];
+   if(pair&&r.kind!==0)useLeaves(pass,pair,false);
+   if(r.kind===0)renderBatch(pass,r.a,r.b,r.c,r.d,false,r.intersects,pair);
+   else if(r.kind===1)renderGroundCover(pass,r.a,r.b,r.c,r.d);
+   else if(r.kind===2){pass.setPipeline(pipeline(name,{...variant,nappe:r.a.rigid?'rigid':true,masked:true,phase}));drawNappe(pass,r.a);pass.setPipeline(main);}
+   else warmCoverSubsets(pass,r.a,r.b);
+   if(phase!==1)r.a=r.b=r.c=r.d=r.intersects=null;
+  }
+  if(pair)useLeaves(pass,pair,false);
+  // Une seule instance visible, deux soumissions de triangles.
+  if(phase===1)stats.instances=instances;
+ }
+ // 0.3.89 : sur un GPU à tuiles (Apple), un fragment qui peut être rejeté (discard) fait éclairer tout ce qui attend dans
+ // la tuile, même ce que le feuillage cachera ensuite. La profondeur des découpes se fixe donc avant le monde opaque : le
+ // test de profondeur écarte le terrain caché avant tout éclairage. La couleur suit à profondeur égale ; l'image ne change pas.
+ function coverMasked(pass,name){
+  if(!maskCount)return;
+  sortMasked(name);
+  const before=stats.drawCalls;maskDrawing=true;
+  try{drawMaskedPhase(pass,name,undefined,1);}finally{maskDrawing=false;stats.maskedDrawCalls+=stats.drawCalls-before;}
+ }
+ function flushMasked(pass,name,variant,transitions,only){
+  maskPhase=false;transitions?.();if(!maskCount)return;
+  sortMasked(name);
+  const before=stats.drawCalls,phases=only||(name==='world'&&!variant?phasesMasque():masqueSimple);
+  maskDrawing=true;
+  try{for(const phase of phases)drawMaskedPhase(pass,name,variant,phase);}
+  finally{maskDrawing=false;maskCount=0;stats.maskedDrawCalls+=stats.drawCalls-before;}
+ }
+ // 0.3.89 : enregistreur de passe. Le parcours du monde s'y inscrit, puis se rejoue tel quel, dans le même ordre, après le
+ // ciel et la profondeur des découpes. Une image interrompue ne laisse rien : begin() vide la liste.
+ // 0.3.90 : chaque appel garde son nombre d'arguments. Chrome refuse un setBindGroup(i,g,undefined) explicite.
+ const TRACE_METHODS=['setPipeline','setBindGroup','setVertexBuffer','setIndexBuffer','draw','drawIndexed','drawIndirect','drawIndexedIndirect'];
+ const sceneTrace={list:[],
+  begin(){this.list.length=0;return this;},
+  replay(pass){
+   const l=this.list;
+   for(let i=0;i<l.length;i+=7){
+    const f=pass[TRACE_METHODS[l[i]]],a=l[i+2],b=l[i+3],c=l[i+4],d=l[i+5],e=l[i+6];
+    switch(l[i+1]){case 0:f.call(pass);break;case 1:f.call(pass,a);break;case 2:f.call(pass,a,b);break;case 3:f.call(pass,a,b,c);break;case 4:f.call(pass,a,b,c,d);break;default:f.call(pass,a,b,c,d,e);}
+   }
+   l.length=0;
+  }};
+ TRACE_METHODS.forEach((method,code)=>{sceneTrace[method]=function(a,b,c,d,e){this.list.push(code,arguments.length,a,b,ArrayBuffer.isView(c)?c.slice():c,d,e);};});
  function ensureSlot(slot,batch,update=true){const required=Math.max(4,batch.values.byteLength);if(!slot.buffer||slot.capacity<required){const size=slot.buffer?Math.max(required,slot.capacity*2):required;freeBuffer(slot.buffer);slot.buffer=buffer(size,GPUBufferUsage.VERTEX,'FERRO instances');slot.capacity=align(size);update=true;}if(update&&batch.values.byteLength){device.queue.writeBuffer(slot.buffer,0,batch.values);stats.uploadBytes+=batch.values.byteLength;}if(update||slot.maskBatch!==batch)classifyMasks(slot,batch);slot.batch=batch;return slot;}
  // Cull the ends of expensive static instance runs in the current camera or sun
  // volume. A large interior gap can split the run once. Survivors keep their order.
@@ -587,7 +957,7 @@ async function create(canvas,options={}){
   p[0]=values[at];p[1]=values[at+1];p[2]=values[at+2];instanceBound.radius=radius;
   return intersects(instanceBound);
  }
- function renderBatch(pass,batch,storage,shadow=false,excludeNear=false,geometryBound=false,intersects=null){
+ function renderBatch(pass,batch,storage,shadow=false,excludeNear=false,geometryBound=false,intersects=null,pair=null){
   if(!batch?.groups?.length)return;
   if(storage.maskBatch!==batch)classifyMasks(storage,batch);
   const masks=shadow?storage.maskDepth:storage.maskColor;let deferred=false,boundOffset=-1;
@@ -596,6 +966,7 @@ async function create(canvas,options={}){
    const group=batch.groups[i];let count=group.count-(excludeNear?(group.near||0):0);if(!count)continue;
    if(maskDrawing){if(!masks[i])continue;}else if(maskPhase&&masks[i]){deferred=true;continue;}
    const shape=source.ranges[group.name];if(!shape)throw Error('Forme WebGPU inconnue : '+group.name);
+   if(!shape.count)continue;
    // Instance records occupy 64 bytes. Retain the binding across shapes; an external
    // packed stream may start between records, so keep its byte remainder in the binding.
    let first=0,gapStart=0,gapLength=0;
@@ -620,6 +991,7 @@ async function create(canvas,options={}){
      }
     }
    }
+   if(pair)useLeaves(pass,pair,masks[i]===FEUILLES);
    const offset=group.offset%64;
    if(offset!==boundOffset){pass.setVertexBuffer(1,storage.buffer,offset);boundOffset=offset;}
    const base=(group.offset-offset)/64;
@@ -662,6 +1034,9 @@ async function create(canvas,options={}){
   const range=source.ranges[name];
   if(!range||vertices.length!==range.count*6)throw Error('Shape vertex count changed: '+name);
   const restored=primitiveIndexing?.restore(name);
+  const positions=observes?.positions?.formes.get(name);
+  if(positions)positions.active=false;
+  if(enveloppes.delete(name)&&observes)observes.boitesValides=false;
   groundIndex.invalidate(name,restored,stats.primitiveIndexing&&!stats.contextLost?uploadShapeIndices:null);
   const start=source.indices[range.offset/4]*6;source.vertices.set(vertices,start);overlayView?.invalidate(name);effectView?.invalidate(name);shapeRevision++;if(lotShapeBounds!==overlayView&&lotShapeBounds!==effectView)lotShapeBounds?.invalidate(name);
   if(!stats.contextLost)device.queue.writeBuffer(vbo,start*4,vertices);
@@ -906,7 +1281,6 @@ async function create(canvas,options={}){
   const [mesure,simple,multiple]=await Promise.all([faire('FERRO observation',OBSERVATION,'mesurer'),faire('FERRO regard',REGARD(false),'regarder'),faire('FERRO regard MSAA',REGARD(true),'regarder')]);
   created(3);observeur=mesure;regard.pipelines={simple,multiple};
  }
- const feuilleDecoupee=m=>m>27.06&&m<27.19;
  // Deux écritures. `niveaux` : listes parallèles à lot.objets, même élément au même rang (une fiche pour tous les niveaux).
  // Sans `niveaux` : lot.objets de près et lot.loin de loin, en nombre libre ; les pièces d'un même pied (x, z) forment un
  // seul corps, mesuré une fois pour toutes ses pièces.
@@ -921,15 +1295,46 @@ async function create(canvas,options={}){
  const enveloppes=new Map();
  function enveloppe(name){
   let e=enveloppes.get(name);if(e)return e;
-  const r=source.ranges[name],v=source.vertices;let bas=Infinity,haut=-Infinity,large=0;
-  for(let i=r.offset/4;i<r.offset/4+r.count;i++){const at=source.indices[i]*6;bas=Math.min(bas,v[at+1]);haut=Math.max(haut,v[at+1]);large=Math.max(large,Math.hypot(v[at],v[at+2]));}
-  enveloppes.set(name,e=[bas,haut,large]);return e;
+  const r=source.ranges[name],v=source.vertices,bas=[Infinity,Infinity,Infinity],haut=[-Infinity,-Infinity,-Infinity];let large=0;
+  for(let i=r.offset/4;i<r.offset/4+r.count;i++){
+   const at=source.indices[i]*6;
+   for(let j=0;j<3;j++){bas[j]=Math.min(bas[j],v[at+j]);haut[j]=Math.max(haut[j],v[at+j]);}
+   large=Math.max(large,Math.hypot(v[at],v[at+2]));
+  }
+  e=[bas[1],haut[1],large];e.boite=[...bas.map((x,j)=>(haut[j]+x)/2),0,...bas.map((x,j)=>(haut[j]-x)/2),0];
+  enveloppes.set(name,e);return e;
  }
  function libererObserves(){
   if(!observes)return;
-  for(const b of [observes.elements,observes.familles,observes.modele,observes.masque,observes.memoire])freeBuffer(b);
+  for(const b of [observes.elements,observes.familles,observes.modele,observes.masque,observes.memoire,observes.positions?.indices])freeBuffer(b);
   for(const e of [observes.couleur,observes.ombre])for(const b of [e.vue,e.sortie,e.appels,e.lecture])freeBuffer(b);
   observes=null;regard.vu=0;Object.assign(stats.observation,{elements:0,corps:0,familles:0,listes:0,nes:0,triangles:0,ombre:0});
+ }
+ // Les feuilles doubles ont deux normales pour la lumière. Pour la couverture
+ // seule, le verso reprend les trois positions du recto dans l'ordre inverse.
+ // Conserver les deux triangles laisse le choix de la face au rasteriseur.
+ function positionsFeuilles(listes){
+  if(!fastLeaves||!registeredIndexing||!programs.get('world').descriptor.coverageEntryPoint)return null;
+  const formes=new Map(),blocs=[],v=source.vertices;let taille=0;
+  function meme(a,b){a*=6;b*=6;return v[a]===v[b]&&v[a+1]===v[b+1]&&v[a+2]===v[b+2];}
+  for(const l of listes){
+   if(!l.simple)continue;
+   if(!formes.has(l.nom)){
+    const a=source.indices.subarray(l.premier,l.premier+l.compte);let b=null;
+    for(let i=0;i+5<a.length;i+=6){
+     if(!meme(a[i],a[i+3])||!meme(a[i+1],a[i+5])||!meme(a[i+2],a[i+4]))continue;
+     if(!b)b=new Uint32Array(a);
+     b[i+3]=a[i];b[i+4]=a[i+2];b[i+5]=a[i+1];
+    }
+    formes.set(l.nom,b?{offset:taille*4,active:true}:null);
+    if(b){blocs.push(b);taille+=b.length;}
+   }
+   l.position=formes.get(l.nom);
+  }
+  if(!taille)return null;
+  const indices=new Uint32Array(taille);let debut=0;
+  for(const b of blocs){indices.set(b,debut);debut+=b.length;}
+  return {formes,indices:buffer(indices,GPUBufferUsage.INDEX,'FERRO positions des feuilles')};
  }
  function reunirObserves(nombreLots){
   libererObserves();const slots=lotSlots.filter(s=>s.observed);if(!slots.length)return;
@@ -944,11 +1349,12 @@ async function create(canvas,options={}){
   };
   function inscrire(m,noms,boite,lot,indice,q,portee,ombre,niveaux){
    const feuille=feuilleDecoupee(m.mat),cle=noms.join('|')+(feuille?'|f':'')+'|'+niveaux;let g=familles.get(cle);
-   if(!g)familles.set(cle,g={index:familles.size,noms,feuille,niveaux,nombre:0});
+   if(!g)familles.set(cle,g={index:familles.size,noms,feuille,simple:feuille,niveaux,nombre:0});
    g.nombre++;
    const p=m.p,e=m.s||[1,1,1],r=m.r||[0,0,0],c=m.color,demi=(boite.haut-boite.bas)*.5;
    f[at]=p[0];f[at+1]=p[1];f[at+2]=p[2];f[at+3]=m.mat||0;f[at+4]=e[0];f[at+5]=e[1];f[at+6]=e[2];f[at+7]=m.emissive||0;
    f[at+8]=r[0];f[at+9]=r[1];f[at+10]=r[2];f[at+11]=S.surfaceFlags(m,lotEnvironment);f[at+12]=c[0];f[at+13]=c[1];f[at+14]=c[2];f[at+15]=1;
+   if(g.simple&&!feuilleSimple(f[at+3],f[at+11]))g.simple=false;
    // Deux mètres de vent au-delà de la forme.
    f[at+16]=boite.x;f[at+17]=boite.bas+demi;f[at+18]=boite.z;f[at+19]=Math.hypot(boite.large,demi)+2;
    f[at+20]=q[0];f[at+21]=q[1]??1e9;f[at+22]=portee;f[at+23]=boite.large;
@@ -964,17 +1370,22 @@ async function create(canvas,options={}){
    }
    [l.objets,loin].forEach((liste,niveau)=>{for(const m of liste){const c=pieds.get(m.p[0]+','+m.p[2]);inscrire(m,niveau?[null,m.shape]:[m.shape],c,c.id,indice,q,portee,ombre,niveaux);}});
   }
-  const table=new Uint32Array(familles.size*16).fill(0xffffffff),listes=[];let region=0;
-  for(const g of familles.values()){table[g.index*16+3]=g.niveaux;g.noms.forEach((nom,niveau)=>[false,true].forEach(fondu=>{
-   const k=g.index*16+niveau;if(!nom||fondu&&g.niveaux<2)return;
+  // 4 vec4u de listes et 3 boîtes de 2 vec3f alignés par famille, jamais par arbre.
+  const pas=40,table=new Uint32Array(familles.size*pas).fill(0xffffffff),boites=new Float32Array(table.buffer),listes=[];let region=0;
+  for(const g of familles.values()){table[g.index*pas+3]=g.niveaux;g.noms.forEach((nom,niveau)=>[false,true].forEach(fondu=>{
+   const k=g.index*pas+niveau;if(!nom||fondu&&g.niveaux<2)return;
+   if(!fondu)boites.set(enveloppe(nom).boite,g.index*pas+16+niveau*8);
    // Les feuilles sont toujours tracées au pipeline masqué : leurs fondus partagent la liste ordinaire.
    if(fondu&&g.feuille){table[k+8]=table[k];table[k+12]=table[k+4];return;}
-   const forme=source.ranges[nom],liste={index:listes.length,niveau,fondu,masque:fondu||g.feuille,ombre:!fondu&&(niveau>0||g.niveaux<2),region,compte:forme.count,premier:forme.offset/4};
+   const forme=source.ranges[nom],liste={nom,index:listes.length,niveau,fondu,simple:g.simple,masque:fondu||g.feuille,ombre:!fondu&&(niveau>0||g.niveaux<2),region,compte:forme.count,premier:forme.offset/4};
    listes.push(liste);table[k+(fondu?8:0)]=region;table[k+(fondu?12:4)]=liste.index;region+=g.nombre;
   }));}
-  const modele=new Uint32Array(listes.length*5);for(const l of listes){modele[l.index*5]=l.compte;modele[l.index*5+2]=l.premier;}
+  const positions=positionsFeuilles(listes);
+  // Les trois passes partagent la commande indirecte. Décaler la liaison
+  // uniquement sur les listes qui ont deux jeux d'indices.
+  const modele=new Uint32Array(listes.length*5);for(const l of listes){modele[l.index*5]=l.compte;modele[l.index*5+2]=l.position?0:l.premier;}
   const U=GPUBufferUsage,ensemble=nom=>({nom,vue:buffer(224,U.UNIFORM,'FERRO observateur '+nom),sortie:buffer(region*64,U.STORAGE|U.VERTEX,'FERRO nés '+nom),appels:buffer(modele.byteLength,U.STORAGE|U.INDIRECT|U.COPY_SRC,'FERRO appels '+nom),groupe:null,carte:null});
-  observes={total,listes:listes.slice().sort((a,b)=>a.niveau-b.niveau||a.index-b.index),modeleValeurs:modele,
+  observes={total,positions,boitesValides:true,listes:listes.slice().sort((a,b)=>a.niveau-b.niveau||a.index-b.index),modeleValeurs:modele,
    elements:buffer(octets,U.STORAGE,'FERRO éléments'),familles:buffer(table,U.STORAGE,'FERRO familles'),modele:buffer(modele,U.COPY_SRC,'FERRO appels vides'),
    masque:buffer(new Uint32Array(Math.max(1,nombreLots)),U.STORAGE,'FERRO lots masqués'),masqueValeurs:new Uint32Array(Math.max(1,nombreLots)),masqueActif:false,
    memoire:buffer(new Float32Array(total).fill(1),U.STORAGE,'FERRO mémoire des éléments'),couleur:ensemble('couleur'),ombre:ensemble('ombre')};
@@ -986,6 +1397,7 @@ async function create(canvas,options={}){
   const o=observes;plans.forEach((p,k)=>vueF.set(p,k*4));
   vueF[24]=eye[0];vueF[25]=eye[1];vueF[26]=eye[2];vueF[27]=echelle;
   const suivi=principale&&regard.vu>0;vueF.set(regard.vp,28);vueF[44]=regard.focale[0];vueF[45]=regard.focale[1];
+  vueF[46]=o.boitesValides?(weatherFrame?.gale[2]>0?9.01:2.01):0;
   vueU[48]=o.total;vueU[49]=principale?1:0;vueU[50]=niveauMin;vueU[51]=suivi?regard.image:0;
   device.queue.writeBuffer(ensemble.vue,0,vueObservation);
   if(principale&&(masqueLots||o.masqueActif)){o.masqueValeurs.fill(0);if(masqueLots)for(let i=0;i<o.masqueValeurs.length;i++)o.masqueValeurs[i]=masqueLots[i]?1:0;device.queue.writeBuffer(o.masque,0,o.masqueValeurs);o.masqueActif=!!masqueLots;}
@@ -1009,12 +1421,18 @@ async function create(canvas,options={}){
   const {right:r,up:u,forward:w}=axes,plan=(n,d)=>[n[0],n[1],n[2],d-(n[0]*eye[0]+n[1]*eye[1]+n[2]*eye[2])],cote=(a,s,t)=>{const k=1/Math.hypot(1,t);return plan([0,1,2].map(i=>(t*w[i]+s*a[i])*k),0);};
   return [cote(r,1,h),cote(r,-1,h),cote(u,1,v),cote(u,-1,v),plan(w,0),plan(w.map(x=>-x),far)];
  }
- function tracerObserves(pass,ensemble,masque){
-  pass.setVertexBuffer(0,vbo);pass.setIndexBuffer(ibo,'uint32');
+ function tracerObserves(pass,ensemble,masque,pair=null,couverture=false){
+  pass.setVertexBuffer(0,vbo);let lie=null,debut=0;
   for(const l of observes.listes){
    if(l.masque!==masque||ensemble===observes.ombre&&!l.ombre)continue;
+   const double=couverture&&stats.primitiveIndexing&&l.position?.active;
+   const indices=double?observes.positions.indices:ibo,offset=double?l.position.offset:l.position?l.premier*4:0;
+   if(lie!==indices||debut!==offset){pass.setIndexBuffer(indices,'uint32',offset);lie=indices;debut=offset;}
+   if(pair)useLeaves(pass,pair,l.simple);
    pass.setVertexBuffer(1,ensemble.sortie,l.region*64);pass.drawIndexedIndirect(ensemble.appels,l.index*20);stats.drawCalls++;
   }
+  if(lie!==ibo||debut)pass.setIndexBuffer(ibo,'uint32');
+  if(pair)useLeaves(pass,pair,false);
  }
  // Après la scène : ce que l'observateur vient de voir devient la mesure de l'image suivante.
  function retenirRegard(encoder,near,far,eye){
@@ -1114,7 +1532,8 @@ async function create(canvas,options={}){
    // Only the scene attachments used for multisampling depend on the sample count.
    for(const key of ['depth','overlayDepth','msaa']){freeTexture(targets[key]);targets[key]=null;}
    freeTexture(targets.resolvedDepth);targets.resolvedDepth=null;
-   targets.depthResolveBind=null;
+   // 0.3.87-sols.2 : les groupes en cache visaient la cible MSAA libérée (« Destroyed texture used in a submit »).
+   targets.depthResolveBind=targets.photoResolveBind=null;
   }
   gpu.samples=samples;
   stats.msaa=samples>1?samples:0;return {width,height,ratio};
@@ -1304,7 +1723,9 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
    const n=nappes[warm?i:terrainView.indices[i]];
    if(!warm&&masqueNappes&&masqueNappes[n.sourceIndex]){stats.nappesOccultees++;continue;}
    if(n.masked&&maskPhase){deferMasked(2,n,null,null,null);drawn++;continue;}
-   if(mode!==n.rigid){mode=n.rigid;pass.setPipeline(pipeline('world',{nappe:mode?'rigid':true}));}
+   // Le tampon de constantes de terrain distingue la teinte interpolée (98) de la teinte plate (66).
+   const next=n.rigid?(fastTerrain&&n.vertexTint==='smooth'?2:1):0;
+   if(mode!==next){mode=next;pass.setPipeline(pipeline('world',{nappe:mode?'rigid':true,smooth:mode===2}));}
    drawNappe(pass,n);drawn++;
   }
   pass.setPipeline(pipeline('world'));pass.setBindGroup(0,uniforms);return drawn;
@@ -1436,9 +1857,9 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
   if(voile&&!voile.textureView)voile.textureView=voile.texture.createView();
   if(fx.fovea&&fx.fovea[3]>fx.fovea[2]){foveaWorld[0]=fx.fovea[0];foveaWorld[1]=1-fx.fovea[1];foveaWorld[2]=fx.fovea[2];foveaWorld[3]=fx.fovea[3];foveaSsr[0]=fx.fovea[0];foveaSsr[1]=fx.fovea[1];foveaSsr[2]=fx.fovea[2];foveaSsr[3]=fx.fovea[3];}
   else{foveaWorld.fill(0);foveaSsr.fill(0);}
-  const worldTextures={uPbrAlbedo:pbr[0],uPbrNormal:pbr[1],uPbrRough:pbr[2],uGroundAlbedo:ground[0]||groundFallback,uGroundDetail:ground[1]||groundFallback,uShadowMap:stats.shadows?shadowTarget:whiteDepth,uVoile:voile?{view:voile.textureView}:white};
+  const worldTextures={uPbrAlbedo:pbr[0],uPbrNormal:pbr[1],uPbrRough:pbr[2],uGroundAlbedo:ground[0]||groundFallback,uGroundDetail:ground[1]||groundFallback,uGroundAlbedo1:groundExtra[0][0]||groundFallback,uGroundDetail1:groundExtra[0][1]||groundFallback,uGroundAlbedo2:groundExtra[1][0]||groundFallback,uGroundDetail2:groundExtra[1][1]||groundFallback,uShadowMap:stats.shadows?shadowTarget:whiteDepth,uVoile:voile?{view:voile.textureView}:white};
   const diffuseSky=options.skyIrradiance?S.skyIrradiance(weather):null;
-  const worldValues={uGroundReady:groundReady,uMaterialDetail:options.materialDetail===true?1:0,uSkySH0:diffuseSky?.c0,uSkySH1:diffuseSky?.c1,uSkySH2:diffuseSky?.c2,uOverlayMode:options.overlayLighting==='world'?1:0,uSeaMode:options.sea===false?0:1,uPhoto:fx.photo||0,uFovea:foveaWorld,uSeaOrigin:fx.sea?.origin||[0,0,0,0],uSeaMotion:fx.sea?.motion||[0,0,-1.25,0],uViewProjection:vp,uEye:eye,uForward:forward,uCloudOffset:fx.cloudOffset||weather.cloudOffset,uWindTime:[weather.wind,t],uLocalWindCount:windFrame.count,uLocalWindPosition:windFrame.positions,uLocalWindMotion:windFrame.motions,uSunDirection:environment?.sunDirection||[.4,.8,.3],uSunColor:weather.sunColor,uAmbient:weather.ambient,uFogColor:weather.fog,uEnvironment:[environment?1:0,weather.fogDensity],uNightHour:[environment?.night||0,environment?.hour??14],uSkyTop:weather.skyTop,uSkyBottom:weather.skyBottom,uWeather:weather.values,uBolt:weather.bolt,uLightDirection:lightDirections,uLightCone:lightCones,uLightPosition:lightPositions,uLightColor:lightColors,uLightRange:lightRanges,uLightCount:selected.length,uResolution:[canvas.width,canvas.height],uEffects:[t,fx.flash||0,fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0))],uShadowMatrix:shadowMatrices,uShadowSettings:[stats.shadows&&!sunOnly?shadowLights.length:0,shadowTexel,stats.shadows&&!sunOnly&&fx.torch!==false?1:0,stats.shadows&&environment?(sunOnly?2:1):0],uTorchPosition:fx.torch===false?[0,-1e5,0]:torchPosition,uVoileZone:voile?[voile.origine[0],voile.origine[1],1/Math.max(.001,voile.taille[0]),1/Math.max(.001,voile.taille[1])]:[0,0,0,0],uVoileForce:voile?Math.min(1,voile.force):0,uPbrReady:pbrReady,uVignette:config.vignette,uFrameNoise:runtimeTaa?(taaSequence*.61803398875)%1:0};
+  const worldValues={uGroundReady:groundReady,uMaterialDetail:options.materialDetail===true?1:0,uMaterialSampling:materialSampling,uMaterialRange:materialRange,uMaterialPlace:materialPlace,uSkySH0:diffuseSky?.c0,uSkySH1:diffuseSky?.c1,uSkySH2:diffuseSky?.c2,uOverlayMode:options.overlayLighting==='world'?1:0,uSeaMode:options.sea===false?0:1,uPhoto:fx.photo||0,uFovea:foveaWorld,uSeaOrigin:fx.sea?.origin||[0,0,0,0],uSeaMotion:fx.sea?.motion||[0,0,-1.25,0],uViewProjection:vp,uEye:eye,uForward:forward,uCloudOffset:fx.cloudOffset||weather.cloudOffset,uWindTime:[weather.wind,t],uLocalWindCount:windFrame.count,uLocalWindPosition:windFrame.positions,uLocalWindMotion:windFrame.motions,uSunDirection:environment?.sunDirection||[.4,.8,.3],uSunColor:weather.sunColor,uAmbient:weather.ambient,uFogColor:weather.fog,uEnvironment:[environment?1:0,weather.fogDensity],uNightHour:[environment?.night||0,environment?.hour??14],uSkyTop:weather.skyTop,uSkyBottom:weather.skyBottom,uWeather:weather.values,uBolt:weather.bolt,uLightDirection:lightDirections,uLightCone:lightCones,uLightPosition:lightPositions,uLightColor:lightColors,uLightRange:lightRanges,uLightCount:selected.length,uResolution:[canvas.width,canvas.height],uEffects:[t,fx.flash||0,fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0))],uShadowMatrix:shadowMatrices,uShadowSettings:[stats.shadows&&!sunOnly?shadowLights.length:0,shadowTexel,stats.shadows&&!sunOnly&&fx.torch!==false?1:0,stats.shadows&&environment?(sunOnly?2:1):0],uTorchPosition:fx.torch===false?[0,-1e5,0]:torchPosition,uVoileZone:voile?[voile.origine[0],voile.origine[1],1/Math.max(.001,voile.taille[0]),1/Math.max(.001,voile.taille[1])]:[0,0,0,0],uVoileForce:voile?Math.min(1,voile.force):0,uPbrReady:pbrReady,uVignette:config.vignette,uFrameNoise:runtimeTaa?(taaSequence*.61803398875)%1:0};
   if(photo)preparePhoto(encoder,dynamic,fx,worldValues,worldTextures);
   const mainUniforms=bind('world','main',worldValues,worldTextures);
   // Only SSR needs the world colour before the cockpit. Otherwise both passes share one attachment.
@@ -1450,15 +1871,31 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
    mesurerObserves(observes.couleur,plansPerspective(eye,axes,horizontal,vertical,far),eye,100/S.lotDetailDistance(REPERE_OBSERVATION,1/f,canvas.height),true,0,fx.masqueLots);
   }
   const pass=begin({label:'FERRO scene',colorAttachments:[{view:mainColor,...(targets.msaa&&!resoudre&&(!hasOverlay||keepWorld)?{resolveTarget:sceneBeforeOverlay.view}:{}),loadOp:'clear',clearValue:CLEAR_LINEAR,storeOp:targets.msaa&&!hasOverlay&&!resoudre?'discard':'store'}],depthStencilAttachment:{view:targets.depth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:stats.reflections||runtimeTaa||regarder||optique?'store':'discard'}});
+  // 0.3.89 : le parcours du monde s'enregistre d'abord et se rejoue après le ciel. Avec les découpes en deux temps, leur
+  // profondeur passe en tête : le monde opaque qu'elles cachent n'est plus éclairé (voir coverMasked).
+  const trace=sceneTrace.begin(),couvrir=phasesMasque()===masqueDouble;
+  trace.setPipeline(pipeline('world'));trace.setBindGroup(0,mainUniforms);beginOpaque();renderStatic(trace,shown,0);if(camera.chunked)drawChunks(trace,c=>S.visible(c,eye,axes,horizontal,vertical,Math.min(far,c.range),colourRadii));
+  renderNappes(trace,eye,axes,horizontal,vertical,far,mainUniforms,colourRadii,fx.masqueNappes);stats.lotsVisibles=warm?renderLotsWarm(trace,false):renderLots(trace,eye,axes,horizontal,vertical,far,null,colourRadii,fx.masqueLots);if(regarder)tracerObserves(trace,observes.couleur,false);renderBatch(trace,dynamicBatch,dynamicSlot);if(crowd)renderBatch(trace,crowd,crowdSlot);for(const entry of pdrLots)renderBatch(trace,entry.batch,entry);
+  maskPhase=false;stats.maskCoverFirst=couvrir&&(maskCount>0||regarder)?1:0;
+  if(couvrir){
+   pass.setBindGroup(0,mainUniforms);
+   if(regarder){pass.setPipeline(pipeline('world',{masked:true,phase:1}));tracerObserves(pass,observes.couleur,true,null,true);}
+   coverMasked(pass,'world');
+  }
   // Render the far plane through the visible sky gaps, before translucent water and particles.
   const lateSky=outdoor&&!backgroundIndex.entries.length;
   function paintSky(){if(environment){pass.setPipeline(pipeline('sky'));pass.setBindGroup(0,bind('sky','main',{uSkyRight:right,uSkyUp:up,uSkyForward:lensX||lensY?forward.map((v,k)=>v-right[k]*lensX*canvas.width/canvas.height/f-up[k]*lensY/f):forward,uSkyTop:weather.skyTop,uSkyBottom:weather.skyBottom,uSkyFog:weather.fog,uSunDirection:environment.sunDirection,uSunColor:weather.sunColor,uSkyFov:[canvas.width/canvas.height/f,1/f],uWeather:weather.values,uBolt:weather.bolt,uSkyMotion:[t,weather.wind],uCloudOffset:fx.cloudOffset||weather.cloudOffset,uSkyNight:environment.night}));pass.draw(3);stats.drawCalls++;}}
   if(!lateSky)paintSky();
   stats.backgroundWater=backgroundIndex.entries.length;stats.backgroundDrawCalls=0;
   if(backgroundIndex.entries.length){const before=stats.drawCalls;pass.setPipeline(pipeline('world',{background:true,masked:true}));pass.setBindGroup(0,mainUniforms);renderStatic(pass,backgroundIndex.entries,4);stats.backgroundDrawCalls=stats.drawCalls-before;}
-  pass.setPipeline(pipeline('world'));pass.setBindGroup(0,mainUniforms);beginOpaque();renderStatic(pass,shown,0);if(camera.chunked)drawChunks(pass,c=>S.visible(c,eye,axes,horizontal,vertical,Math.min(far,c.range),colourRadii));
-  renderNappes(pass,eye,axes,horizontal,vertical,far,mainUniforms,colourRadii,fx.masqueNappes);stats.lotsVisibles=warm?renderLotsWarm(pass,false):renderLots(pass,eye,axes,horizontal,vertical,far,null,colourRadii,fx.masqueLots);if(regarder)tracerObserves(pass,observes.couleur,false);renderBatch(pass,dynamicBatch,dynamicSlot);if(crowd)renderBatch(pass,crowd,crowdSlot);for(const entry of pdrLots)renderBatch(pass,entry.batch,entry);
-  flushMasked(pass,'world',undefined,()=>{flushLod(pass,worldValues,worldTextures,mainUniforms);if(regarder){pass.setPipeline(pipeline('world',{masked:true}));pass.setBindGroup(0,mainUniforms);tracerObserves(pass,observes.couleur,true);}});
+  sceneTrace.replay(pass);
+  flushMasked(pass,'world',undefined,()=>{
+   flushLod(pass,worldValues,worldTextures,mainUniforms);
+   if(regarder)for(const phase of couvrir?masqueEgal:phasesMasque()){
+    const main=pipeline('world',{masked:true,phase});pass.setPipeline(main);pass.setBindGroup(0,mainUniforms);
+    tracerObserves(pass,observes.couleur,true,leafPipelines(phase,main));
+   }
+  },couvrir?masqueEgal:undefined);
   if(lateSky)paintSky();
   if(typeof fx.foule?.gpuColor==='function'){
    const env=environment||S.indoor;Object.assign(crowdView,{oeil:eye,avant:forward,droite:right,haut:up,fov,tangente:1/f,focale:canvas.height*f*.5,largeur:canvas.width,hauteur:canvas.height,near,far,temps:t,qualite:quality,msaa:gpu.samples>1?gpu.samples:0,soleil:env.sunDirection,couleurSoleil:env.sunColor,ambiance:env.ambient,brouillard:env.fog,densiteBrouillard:env.fogDensity,cielHaut:env.skyTop,cielBas:env.skyBottom});
@@ -1473,9 +1910,9 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
   }
   pass.end();
   if(resoudre){
-   if(!photoResolvePipeline){const module=device.createShaderModule({label:'FERRO résolution photographique',code:RESOLVE_PHOTO});photoResolvePipeline=device.createRenderPipeline({label:'FERRO résolution photographique',layout:'auto',vertex:{module,entryPoint:'vs'},fragment:{module,entryPoint:'fs',targets:[{format}]},primitive:{topology:'triangle-list'}});}
-   targets.photoResolveBind??=device.createBindGroup({layout:photoResolvePipeline.getBindGroupLayout(0),entries:[{binding:0,resource:targets.msaa.view}]});
-   const photoPass=begin({label:'FERRO résolution photographique',colorAttachments:[{view:sceneBeforeOverlay.view,loadOp:'clear',clearValue:[0,0,0,1],storeOp:'store'}]});photoPass.setPipeline(photoResolvePipeline);photoPass.setBindGroup(0,targets.photoResolveBind);photoPass.draw(3);photoPass.end();stats.drawCalls++;
+   if(!photoResolvePipeline){const module=device.createShaderModule({label:'FERRO résolution photographique',code:RESOLVE_PHOTO});photoResolvePipeline=device.createRenderPipeline({label:'FERRO résolution photographique',layout:'auto',vertex:{module,entryPoint:'vs'},fragment:{module,entryPoint:'fs',targets:[{format}]},primitive:{topology:'triangle-list'},depthStencil:{format:depthFormat,depthWriteEnabled:true,depthCompare:'always'}});}
+   targets.photoResolveBind??=device.createBindGroup({layout:photoResolvePipeline.getBindGroupLayout(0),entries:[{binding:0,resource:targets.msaa.view},{binding:1,resource:targets.depth.view}]});
+   const photoPass=begin({label:'FERRO résolution photographique',colorAttachments:[{view:sceneBeforeOverlay.view,loadOp:'clear',clearValue:[0,0,0,1],storeOp:'store'}],depthStencilAttachment:{view:targets.resolvedDepth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'store'}});photoPass.setPipeline(photoResolvePipeline);photoPass.setBindGroup(0,targets.photoResolveBind);photoPass.draw(3);photoPass.end();stats.drawCalls++;
   }
   if(regarder&&observes)retenirRegard(encoder,near,far,eye);
   if(runtimeTaa){
@@ -1498,13 +1935,11 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
     effectsPass.end();
    }
   }
-  if((stats.reflections||optique)&&targets.msaa){const depthPass=begin({label:'FERRO SSR depth resolve',colorAttachments:[],depthStencilAttachment:{view:targets.resolvedDepth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'store'}});depthPass.setPipeline(depthResolvePipeline);depthPass.setBindGroup(0,targets.depthResolveBind);depthPass.draw(3);depthPass.end();stats.drawCalls++;}
-  // With no foreground layer the film pass is already the final HDR surface.
-  const directFilm=outdoor&&optique&&!hasOverlay,postScene=directFilm?targets.optique:targets.scene;
+  if(!resoudre&&(stats.reflections||optique)&&targets.msaa){const depthPass=begin({label:'FERRO SSR depth resolve',colorAttachments:[],depthStencilAttachment:{view:targets.resolvedDepth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'store'}});depthPass.setPipeline(depthResolvePipeline);depthPass.setBindGroup(0,targets.depthResolveBind);depthPass.draw(3);depthPass.end();stats.drawCalls++;}
   if(optique){
    const o=optiquePrete(),num=(v,d)=>Number.isFinite(v)?v:d,c=optique.contact||{},net=optique.net||[],v=o.valeurs,borne=(x,a,b)=>Math.max(a,Math.min(b,x));
    v.set([1/projection[0],1/projection[5],projection[10],projection[14],borne(num(c.force,.85),0,1),num(c.court,.07),num(c.ample,.42),num(c.limite,45),
-    num(net[0],0),num(net[1],1e6),borne(num(optique.lointain,0),0,.03),borne(num(optique.avant,0),0,.03),num(optique.saturation,1),num(optique.courbe,0),num(optique.grain,0),optique.grainFixe===false?(t*61)%97:0,1/canvas.width,1/canvas.height,outdoor&&!targets.msaa&&optique.contours?1:0,0,
+    num(net[0],0),num(net[1],1e6),borne(num(optique.lointain,0),0,.03),borne(num(optique.avant,0),0,.03),num(optique.saturation,1),num(optique.courbe,0),num(optique.grain,0),optique.grainFixe===false?(t*61)%97:0,1/canvas.width,1/canvas.height,!outdoor&&optique.entrelacee&&canvas.height>=1080?1:0,outdoor&&!targets.msaa&&optique.contours?1:0,
     ...(Array.isArray(optique.regard)&&optique.regard[2]>0&&optique.regard[3]>0?[num(optique.regard[0],.5),num(optique.regard[1],.5),optique.regard[2],optique.regard[3]]:[0,0,0,0])]);
    device.queue.writeBuffer(o.tampon,0,v);
    const profondeur=targets.msaa?targets.resolvedDepth:targets.depth,cible=sceneBeforeOverlay;
@@ -1512,24 +1947,26 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
    const passe=(tube,vue,groupe,label)=>{const p=begin({label,colorAttachments:[{view:vue,loadOp:'clear',clearValue:[1,1,1,1],storeOp:'store'}]});p.setPipeline(tube);p.setBindGroup(0,groupe);p.draw(3);p.end();stats.drawCalls++;};
    if(v[4]>0)passe(o.contact,targets.occlusion.view,lier(white,white),'FERRO ombre de contact');
    passe(o.finir,targets.optique.view,lier(cible,targets.occlusion),'FERRO finition optique');
-   if(!directFilm)encoder.copyTextureToTexture({texture:targets.optique.texture},{texture:cible.texture},[canvas.width,canvas.height]);
   }
+  // Les réfractions et les reflets lisent le monde fini avant la superposition.
+  // Garder directement cette vue évite une copie HDR plein écran.
+  const mondeFini=optique?targets.optique:sceneBeforeOverlay;
   if(hasOverlay){
    const overlayMsaa=runtimeTaa&&!!targets.overlayColor4,mainSamples=gpu.samples;
    let overlayPass;
    if(overlayMsaa){
     // La scène résolue (effets compris) entre dans une cible 4× ; la résolution du cockpit la rend à targets.scene.
     // Sans reflets, la source est targets.scene elle-même : elle passe d'abord par l'historique libéré (taaB).
-    let source=sceneBeforeOverlay;
+    let source=mondeFini;
     if(source===targets.scene){encoder.copyTextureToTexture({texture:targets.scene.texture},{texture:targets.taaB.texture},[canvas.width,canvas.height]);source=targets.taaB;}
     overlayPass=begin({label:'FERRO close weapon',colorAttachments:[{view:targets.overlayColor4.view,resolveTarget:targets.scene.view,loadOp:'clear',clearValue:[0,0,0,1],storeOp:'discard'}],depthStencilAttachment:{view:targets.overlayDepth4.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}});
     overlayPass.setPipeline(copyPipelineMsaa(format));overlayPass.setBindGroup(0,copyBind(source.view));overlayPass.draw(3);stats.drawCalls++;
     gpu.samples=4;
    }else{
-    if(keepWorld&&!targets.msaa)encoder.copyTextureToTexture({texture:targets.pre.texture},{texture:targets.scene.texture},[canvas.width,canvas.height]);
-    overlayPass=begin({label:'FERRO close weapon',colorAttachments:[{view:targets.msaa?targets.msaa.view:targets.scene.view,...(targets.msaa?{resolveTarget:targets.scene.view}:{}),loadOp:'load',storeOp:targets.msaa?'discard':'store'}],depthStencilAttachment:{view:targets.overlayDepth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}});
+    if(keepWorld&&!targets.msaa)encoder.copyTextureToTexture({texture:mondeFini.texture},{texture:targets.scene.texture},[canvas.width,canvas.height]);
+    overlayPass=begin({label:'FERRO close weapon',colorAttachments:[{view:targets.msaa?targets.msaa.view:targets.scene.view,...(targets.msaa?{resolveTarget:targets.scene.view}:{}),loadOp:optique&&targets.msaa?'clear':'load',clearValue:CLEAR_LINEAR,storeOp:targets.msaa?'discard':'store'}],depthStencilAttachment:{view:targets.overlayDepth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}});
     // Le monde fini par l'optique remplace celui de la cible multi-échantillons avant l'habitacle.
-    if(optique&&targets.msaa){overlayPass.setPipeline(copyPipelineMsaa(format));overlayPass.setBindGroup(0,copyBind(sceneBeforeOverlay.view));overlayPass.draw(3);stats.drawCalls++;}
+    if(optique&&targets.msaa){overlayPass.setPipeline(copyPipelineMsaa(format));overlayPass.setBindGroup(0,copyBind(mondeFini.view));overlayPass.draw(3);stats.drawCalls++;}
    }
    const origin=options.cameraRelativeOverlay===true?eye:undefined;
    const overlayNear=Math.min(near,Math.max(.005,Number(camera.overlayNear)||near));let clip=vpStable;
@@ -1541,10 +1978,13 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
    if(blackout)selected.forEach(({light},i)=>{const c=light.color||[1,1,1],power=light.power===undefined?1:light.power;lightColors.set(c.map(v=>v*power),i*3);});
    if(colourOverlay.length){const batch=packOverlay(colourOverlay,environment,true,origin);ensureSlot(overlaySlot,batch);overlayPass.setPipeline(pipeline('world',{overlay:true}));overlayPass.setBindGroup(0,bind('world','overlay',{...worldValues,uViewProjection:clip,uDrawOrigin:origin},worldTextures));beginOpaque();renderBatch(overlayPass,batch,overlaySlot);flushMasked(overlayPass,'world',{overlay:true});}
    if(overlayParticles.length)renderEffects(overlayPass,overlayParticles,eye,t,clip,true,origin);
-   if(overlaySurface)renderSurface(overlayPass,surface,clip,origin,eye,weather,true,keepWorld?targets.pre.view:null);
+   if(overlaySurface)renderSurface(overlayPass,surface,clip,origin,eye,weather,true,keepWorld?mondeFini.view:null);
    overlayPass.end();gpu.samples=mainSamples;
   }
   const output=(presentationTexture?presentationTexture():context.getCurrentTexture()).createView(),brightness=Number.isFinite(fx.brightness)?Math.max(.5,Math.min(2,fx.brightness)):1;
+  // Sans superposition, le préfiltre, les reflets et la composition lisent
+  // directement la finition. Inutile de recopier la texture HDR entière.
+  const finalScene=optique&&!hasOverlay?targets.optique:targets.scene;
   // LOT 0.3 : préfiltre, réflexions d'écran, réduction et élargissement Dual-Kawase, puis une composition unique vers le canvas.
   const tone=toneSettings(fx);stats.tonemap=tone.name;stats.exposure=tone.exposure;stats.bloomLevels=stats.bloom?BLOOM_LEVELS:0;
   const postPass=(view,slot,values,inputs,label,additive=false,last=false)=>{
@@ -1553,19 +1993,19 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
    postPassEncoder.setBindGroup(0,bind('post',slot,values,inputs));postPassEncoder.draw(3);postPassEncoder.end();stats.drawCalls++;
   };
   if(stats.bloom){
-   postPass(targets.a.view,'prefilter',{uPass:0,uTexel:[1/canvas.width,1/canvas.height],uBloomKnee:bloomKnee,uExposure:tone.exposure},{uScene:postScene},'FERRO bloom prefilter');
+   postPass(targets.a.view,'prefilter',{uPass:0,uTexel:[1/canvas.width,1/canvas.height],uBloomKnee:bloomKnee,uExposure:tone.exposure},{uScene:finalScene},'FERRO bloom prefilter');
    if(stats.reflections){
     const reflectionPass=begin({label:'FERRO screen space reflections',colorAttachments:[{view:targets.reflection.view,loadOp:'clear',clearValue:[0,0,0,0],storeOp:'store'}]});
     reflectionPass.setPipeline(pipeline('ssr',{samples:1}));
     const mask=hasOverlay&&canvas.width%4===0&&canvas.height%4===0;
-    reflectionPass.setBindGroup(0,bind('ssr','main',{uProjection:[1/projection[0],1/projection[5],projection[10],projection[14]],uPixel:[1/canvas.width,1/canvas.height],uReceiverMask:mask?1:0,uFovea:foveaSsr},{uColor:directFilm?postScene:sceneBeforeOverlay,uDepth:gpu.samples>1?targets.resolvedDepth:targets.depth,uReceiverTiles:targets.a}));
+    reflectionPass.setBindGroup(0,bind('ssr','main',{uProjection:[1/projection[0],1/projection[5],projection[10],projection[14]],uPixel:[1/canvas.width,1/canvas.height],uReceiverMask:mask?1:0,uFovea:foveaSsr},{uColor:hasOverlay?mondeFini:finalScene,uDepth:gpu.samples>1?targets.resolvedDepth:targets.depth,uReceiverTiles:targets.a}));
     reflectionPass.draw(3);reflectionPass.end();stats.drawCalls++;
    }
    const chain=[targets.a,targets.halo8,targets.halo16,targets.halo32];
    for(let i=1;i<chain.length;i++)postPass(chain[i].view,'down'+i,{uPass:1,uTexel:[1/chain[i-1].width,1/chain[i-1].height]},{uBloom:chain[i-1]},'FERRO bloom down '+i);
    for(let i=chain.length-1;i>0;i--)postPass(chain[i-1].view,'up'+i,{uPass:2,uTexel:[1/chain[i].width,1/chain[i].height]},{uBloom:chain[i]},'FERRO bloom up '+i,true);
   }
-  postPass(output,'composite',{uPass:3,uBloomTexel:stats.bloom?[1/targets.a.width,1/targets.a.height]:[0,0],uBloomStrength:stats.bloom?config.bloomStrength/BLOOM_LEVELS*(1+Math.max(0,Number(optique?.halo)||0)*10):0,uExposure:tone.exposure,uTonemap:tone.index,uReflections:stats.reflections?1:0,uVignette:config.vignette,uScreenEffects:[fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0)),brightness,config.dither?1:0],uResolution:[canvas.width,canvas.height]},{uScene:postScene,uBloom:stats.bloom?targets.a:white,uReflection:stats.reflections?targets.reflection:white},'FERRO present',false,true);
+  postPass(output,'composite',{uPass:3,uBloomTexel:stats.bloom?[1/targets.a.width,1/targets.a.height]:[0,0],uBloomStrength:stats.bloom?config.bloomStrength/BLOOM_LEVELS*(1+Math.max(0,Number(optique?.halo)||0)*10):0,uExposure:tone.exposure,uTonemap:tone.index,uReflections:stats.reflections?1:0,uVignette:config.vignette,uScreenEffects:[fx.damage||0,Math.max(0,Math.min(1,fx.pulse||0)),brightness,config.dither?1:0],uResolution:[canvas.width,canvas.height]},{uScene:finalScene,uBloom:stats.bloom?targets.a:white,uReflection:stats.reflections?targets.reflection:white},'FERRO present',false,true);
   // L'image de préchauffage n'a pas de passé utile : l'historique repart de zéro à l'image suivante.
   if(runtimeTaa){taaPrevVp.set(taaStable);taaPrevTime=t;taaPrevEye.set(eye);taaPrevForward.set(forward);taaWidth=canvas.width;taaHeight=canvas.height;taaSequence++;taaHistoryValid=!warm;}
   finishTiming(encoder,timed);device.queue.submit([encoder.finish()]);readTiming(timed);evictIdleLots();stats.gpuBuffers=buffers.size;stats.gpuTextures=textures.size;stats.pipelineCount=pipelines.size;stats.uniformSlots=bindings.size;
@@ -1670,15 +2110,20 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
  initializeCleanup=dispose;
  // Resolve expensive shader/pipeline compilation before the title screen or a
  // measured gameplay frame. Validation errors fail creation and permit fallback.
+ if(programs.get('world').fragmentCoverage)for(const samples of config.msaa?[1,4]:[1]){
+  for(const phase of masqueDouble)pipeline('world',{samples,masked:true,phase});
+  if(fastLeaves)pipeline('world',{samples,masked:true,phase:2,leaf:true});
+ }
  for(const samples of config.msaa?[1,4]:[1]){pipeline('world',{samples});pipeline('world',{samples,masked:true});pipeline('world',{samples,background:true,masked:true});pipeline('world',{samples,overlay:true});pipeline('world',{samples,overlay:true,masked:true});pipeline('world',{samples,nappe:true});pipeline('world',{samples,nappe:true,masked:true});pipeline('world',{samples,nappe:'rigid'});pipeline('fx',{samples});pipeline('sky',{samples});}
+ if(fastTerrain)for(const samples of config.msaa?[1,4]:[1])pipeline('world',{samples,nappe:'rigid',smooth:true});
  pipeline('depth',{samples:1});pipeline('depth',{samples:1,masked:true});pipeline('ssr',{samples:1});pipeline('post',{samples:1});postAdditive();pipeline('post',{samples:1,target:canvasFormat});
  await settleMaterials();await ouvrirObservation();
  resize();const validationPromise=device.popErrorScope();scope=false;const validation=await validationPromise;if(validation)throw Error('WebGPU initialization: '+validation.message);if(stats.deviceLost)throw Error('FERRO WebGPU : périphérique perdu');
- return {setEnvironment(value){environment=S.environmentInfo(value);},setWorld,updateWorld,draw,resize,dispose,createPresentation,stats,actorFilter,setNappes,setLots,preparerLot,preparerLotsEnAttente,preparerNappesEnAttente,updateShape,gpu,prewarm,retain,resetStats,setRenderScale:value=>nativeSurface?.setScale(value),setMaxPixels(value){runtimeMaxPixels=Number.isFinite(value)&&value>0?value:0;nativeSurface?.setMaxPixels?.(runtimeMaxPixels);return resize();},setBudgetTarget:value=>surfaceBudget?.setTarget(value),precalculerOmbre,...(primitiveIndexing?{setPrimitiveIndexing}:{}),setProfiling,getProfiling(){return {available:stats.gpuTimingAvailable,enabled:profiling,samples:timingSamples.slice(),dropped:timingDropped};}};
+ return {setMaterialSampling,materialPlan,setEnvironment(value){environment=S.environmentInfo(value);},setWorld,updateWorld,draw,resize,dispose,createPresentation,stats,actorFilter,setNappes,setLots,preparerLot,preparerLotsEnAttente,preparerNappesEnAttente,updateShape,gpu,prewarm,retain,resetStats,setRenderScale:value=>nativeSurface?.setScale(value),setMaxPixels(value){runtimeMaxPixels=Number.isFinite(value)&&value>0?value:0;nativeSurface?.setMaxPixels?.(runtimeMaxPixels);return resize();},setBudgetTarget:value=>surfaceBudget?.setTarget(value),precalculerOmbre,...(primitiveIndexing?{setPrimitiveIndexing}:{}),setProfiling,getProfiling(){return {available:stats.gpuTimingAvailable,enabled:profiling,samples:timingSamples.slice(),dropped:timingDropped};}};
  }catch(error){if(scope)await device.popErrorScope().catch(()=>{});
   // Une cuisson lancée puis abandonnée rend ses textures (les détruire deux fois est sans effet).
   const late=baking&&await baking;for(const t of late?.bake?.textures||[])t.destroy();initializeCleanup();throw error;}
  finally{unlock();if(initializing.get(device)===current)initializing.delete(device);}
 }
-G.FRenderWebGPU={create,writeUniforms,uniformWriter,bootBake,bake:BAKE,pbrRecipe:PBR_RECIPE};
+G.FRenderWebGPU={create,writeUniforms,uniformWriter,bootBake,bake:BAKE,pbrRecipe:PBR_RECIPE,materialResidence};
 })(globalThis);

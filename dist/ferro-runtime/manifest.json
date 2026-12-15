@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.87-sols.1",
+  "version": "0.3.95",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -150,13 +150,15 @@
     "emprise",
     "metal",
     "bitume",
-    "point-de-rupture"
+    "point-de-rupture",
+    "desert"
   ],
   "migrationStatus": {
-    "emprise": "0.3.15: isolated host baseline comparison; no propagation to EMPRISE main. Full build requires the unavailable city-data.js.",
-    "metal": "0.3.3 previously qualified; 0.3.5 not propagated",
-    "bitume": "0.3.15: opt-in upholstery adapter qualified separately; propagation uses install-ferro.py after canonical publication.",
-    "point-de-rupture": "0.3.3 previously qualified; 0.3.5 not propagated"
+    "emprise": "0.3.95 + World 0.2.0 · local integration branch codex/ferro-unifie-20261215",
+    "metal": "0.3.95 + World 0.2.0 · local integration branch codex/ferro-unifie-20261215",
+    "bitume": "0.3.95 + World 0.2.0 · local integration branch codex/ferro-unifie-20261215",
+    "point-de-rupture": "0.3.95 + World 0.2.0 · local integration branch codex/ferro-unifie-20261215",
+    "desert": "0.3.95 + World 0.2.0 · local integration branch codex/ferro-unifie-20261215"
   },
   "origins": {
     "emprise": "672bb463466584f997ea572e40d48b149009bffe",
@@ -178,7 +180,17 @@
     "limitBytes": null,
     "decision": "David, 2026-11-16: no size ceiling; fully procedural content"
   },
-  "validatedHosts": [],
+  "validatedHosts": [
+    "emprise",
+    "metal",
+    "bitume",
+    "point-de-rupture",
+    "desert"
+  ],
+  "world": {
+    "version": "0.2.0",
+    "lock": "WORLD.lock.json"
+  },
   "files": [
     {
       "id": "math",
@@ -191,22 +203,22 @@
       "id": "render",
       "path": "src/ferro/renderer.js",
       "packagePath": "modules/renderer.js",
-      "bytes": 468314,
-      "sha256": "11c3c69905962faa2e76bc35f79cf33b3bae17e721d63caee6f237b720b5c326"
+      "bytes": 481265,
+      "sha256": "537dbe8ae6e1c5c720451533ce2df30a454f9f23b41bb58b351d7d61587d911a"
     },
     {
       "id": "webgpu-shaders",
       "path": "src/ferro/webgpu-shaders.js",
       "packagePath": "modules/webgpu-shaders.js",
-      "bytes": 3323739,
-      "sha256": "5c6c64607a6a9ab4f5a9f7563dd42c462dae0d7c343ba61180d2ccb5a6cc584d"
+      "bytes": 3710108,
+      "sha256": "77f72b2e71de50867d7d18a6dbac5b03b94f97e22b7edf495bd1a6ca61ba3268"
     },
     {
       "id": "webgpu",
       "path": "src/ferro/webgpu-renderer.js",
       "packagePath": "modules/webgpu-renderer.js",
-      "bytes": 156380,
-      "sha256": "c41c5ddee848967199a5de37ca5e5d643be4b7a243d7be30aa76b5f73b1f5808"
+      "bytes": 188362,
+      "sha256": "f4cb67e051247a4bddfab8438aafe95005e32941d5ce3548b289ed6a24aecef6"
     },
     {
       "id": "backends",
@@ -331,8 +343,8 @@
       "id": "render-shared",
       "path": "src/ferro/render-shared.js",
       "packagePath": "modules/render-shared.js",
-      "bytes": 91350,
-      "sha256": "16e84f16fb5d38afd0d9ab9e94440034099a1592839ef7fa6b3ce363fab4366d"
+      "bytes": 91383,
+      "sha256": "8ed5a576d796b3be49dd5272ec86d1f9da5ed7e7526d41236d95590aa9088f33"
     },
     {
       "id": "imuse",
@@ -422,32 +434,56 @@
       "id": "host",
       "path": "src/ferro/engine.js",
       "packagePath": "modules/engine.js",
-      "bytes": 2180,
-      "sha256": "de4054b5e5c9803aaec9fe97af10e25b1b4926efbd3d3ff971933870898a1c15"
+      "bytes": 2173,
+      "sha256": "bd0b8277f28343fa22c3199c0c2afa406a7a5162969c1230571a714a4c75fdc2"
     },
     {
       "id": "ferro-runtime.js",
       "packagePath": "ferro-runtime.js",
-      "bytes": 16466505,
-      "sha256": "d67cf5a872611190b701701b9c324b20ad04f35c087bef2df654ee5cca0e0f47"
+      "bytes": 16897793,
+      "sha256": "b853d7eac6304ac51605b43ca181d6d5ee85e59f785b3bdeaf96705dc06844d9"
     },
     {
       "id": "ferro-music.js",
       "packagePath": "ferro-music.js",
-      "bytes": 72073,
-      "sha256": "a002e0edf7126d018f9b8a6430ff72f78fb24f5c8137d86fad7ceb70102eef8e"
+      "bytes": 72066,
+      "sha256": "5c2f463308e26a7af29f3abd1ee39d117a585e4154cb093afc32acbde413afc8"
     },
     {
       "id": "ferro-simulation.js",
       "packagePath": "ferro-simulation.js",
-      "bytes": 65464,
-      "sha256": "c40f9bbb573e6267072509b42b9ce3944bf30da43895dc1d13622fbc9900d73f"
+      "bytes": 65457,
+      "sha256": "b469704d56a3e93cac3d213bd7c98f28974775744a2284bb42182071b07c9b78"
     },
     {
       "id": "ferro-render-extras.js",
       "packagePath": "ferro-render-extras.js",
-      "bytes": 40741,
-      "sha256": "15a11af3bfaf27035e8d72038a7ba7aa2424d01c3b6ce6d696a6864b3554e5a5"
+      "bytes": 40734,
+      "sha256": "a5f653987cefd37ca040e1f337e4d14b6a138eab50fb4221ffead72dfdcbe0a9"
+    },
+    {
+      "id": "world-world",
+      "packagePath": "world/ferro-world.js",
+      "bytes": 6869,
+      "sha256": "9b4ec0cdb48be4dd7965dd68bd92f0a0ddb2c7701476ebb7b38a15ce36050f5d"
+    },
+    {
+      "id": "world-surfaces",
+      "packagePath": "world/ferro-surfaces.js",
+      "bytes": 6500,
+      "sha256": "7fd1e26ffb09bd3e1126ed9af38dedf4a19baec10229e416722c992884c2c6c0"
+    },
+    {
+      "id": "world-nature",
+      "packagePath": "world/ferro-nature.js",
+      "bytes": 73793,
+      "sha256": "b9f43b34fae54bdb6ee12475ec40614854e9ece18ea6faa70f41616ec56e4bd2"
+    },
+    {
+      "id": "world-manifest",
+      "packagePath": "WORLD.lock.json",
+      "bytes": 549,
+      "sha256": "9005950259b39e5d614bb15cb99bf2f58a5f4d033c994cc332b34c9c9a573a8e"
     },
     {
       "id": "check-ferro-lock.py",
@@ -460,8 +496,22 @@
       "id": "install-ferro.py",
       "path": "tools/install-ferro.py",
       "packagePath": "tools/install-ferro.py",
-      "bytes": 2505,
-      "sha256": "8f4595702201048cc5877f8c9b1bd4071be55423550770b6085662fd1f32fd33"
+      "bytes": 3895,
+      "sha256": "23fe6666eed35c57380a7e7ff3a5dc07c7cc3657c7c61fd30eea2c0a58c17559"
+    },
+    {
+      "id": "check-world-lock.py",
+      "path": "tools/check-world-lock.py",
+      "packagePath": "tools/check-world-lock.py",
+      "bytes": 945,
+      "sha256": "9d51421430bdd15825873ba70c7ea0c5fe7bb085dcc8f1e577fcaed23620c3c6"
+    },
+    {
+      "id": "verify-hosts.py",
+      "path": "tools/verify-hosts.py",
+      "packagePath": "tools/verify-hosts.py",
+      "bytes": 4627,
+      "sha256": "fb024eb3b5f42d9b3c7bc00886cbfe8c1bdb24a2c166b5b7b2687f6677edf9f2"
     },
     {
       "id": "physx-LICENSE",

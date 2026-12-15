@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.87-sols.1",
+  "version": "0.3.95",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -150,13 +150,15 @@
     "emprise",
     "metal",
     "bitume",
-    "point-de-rupture"
+    "point-de-rupture",
+    "desert"
   ],
   "migrationStatus": {
-    "emprise": "0.3.15: isolated host baseline comparison; no propagation to EMPRISE main. Full build requires the unavailable city-data.js.",
-    "metal": "0.3.3 previously qualified; 0.3.5 not propagated",
-    "bitume": "0.3.15: opt-in upholstery adapter qualified separately; propagation uses install-ferro.py after canonical publication.",
-    "point-de-rupture": "0.3.3 previously qualified; 0.3.5 not propagated"
+    "emprise": "0.3.95 + World 0.2.0 · local integration branch codex/ferro-unifie-20261215",
+    "metal": "0.3.95 + World 0.2.0 · local integration branch codex/ferro-unifie-20261215",
+    "bitume": "0.3.95 + World 0.2.0 · local integration branch codex/ferro-unifie-20261215",
+    "point-de-rupture": "0.3.95 + World 0.2.0 · local integration branch codex/ferro-unifie-20261215",
+    "desert": "0.3.95 + World 0.2.0 · local integration branch codex/ferro-unifie-20261215"
   },
   "origins": {
     "emprise": "672bb463466584f997ea572e40d48b149009bffe",
@@ -178,5 +180,15 @@
     "limitBytes": null,
     "decision": "David, 2026-11-16: no size ceiling; fully procedural content"
   },
-  "validatedHosts": []
+  "validatedHosts": [
+    "emprise",
+    "metal",
+    "bitume",
+    "point-de-rupture",
+    "desert"
+  ],
+  "world": {
+    "version": "0.2.0",
+    "lock": "WORLD.lock.json"
+  }
 }

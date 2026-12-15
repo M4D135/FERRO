@@ -6,13 +6,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-async function fixture({compute=true,creation={}}={}){
+async function fixture({compute=true,creation={},formes}={}){
   const noop=()=>{},draws=[],dispatches=[],buffers=[],modules=[],submits=[];
   const handle=d=>({...d,destroy(){this.detruit=true;}}),texture=d=>({...handle(d),createView:()=>({de:d.label})});
-  const pass=d=>{let pipeline=null,instances=null;return {setPipeline(p){pipeline=p;},setViewport:noop,setScissorRect:noop,setIndexBuffer:noop,setBindGroup:noop,draw:noop,end:noop,
+  const pass=d=>{let pipeline=null,instances=null,indices=null;return {setPipeline(p){pipeline=p;},setViewport:noop,setScissorRect:noop,setIndexBuffer(b,type,offset=0){indices={b,offset};},setBindGroup:noop,draw:noop,end:noop,
     setVertexBuffer(slot,buffer,offset=0){if(slot===1)instances={buffer,offset};},
     drawIndexed(count,n=1){draws.push({pass:d.label,pipeline:pipeline.label,count,n,indirect:false});},
-    drawIndexedIndirect(buffer,offset){draws.push({pass:d.label,pipeline:pipeline.label,indirect:true,appels:buffer.label,appel:offset/20,sortie:instances.buffer.label,region:instances.offset/64});}};};
+    drawIndexedIndirect(buffer,offset){draws.push({pass:d.label,pipeline:pipeline.label,indirect:true,indices,appels:buffer.label,appel:offset/20,sortie:instances.buffer.label,region:instances.offset/64});}};};
   const device={limits:{maxTextureDimension2D:8192},lost:new Promise(()=>{}),addEventListener:noop,destroy:noop,pushErrorScope:noop,popErrorScope:async()=>null,
     createBuffer:d=>{const b={...handle(d),data:new ArrayBuffer(d.size)};buffers.push(b);return b;},createTexture:texture,createSampler:handle,createBindGroupLayout:handle,createPipelineLayout:handle,createBindGroup:handle,
     createRenderPipeline:d=>({...handle(d),getBindGroupLayout:()=>({})}),createShaderModule:d=>{modules.push(d);return {...handle(d),getCompilationInfo:async()=>({messages:[]})};},
@@ -25,6 +25,7 @@ async function fixture({compute=true,creation={}}={}){
   const context=vm.createContext({devicePixelRatio:1,setTimeout,clearTimeout,navigator:{gpu:{requestAdapter:async()=>({features:new Set(),requestDevice:async()=>device}),getPreferredCanvasFormat:()=>'bgra8unorm'}},
     GPUBufferUsage:{MAP_READ:1,COPY_SRC:4,COPY_DST:8,INDEX:16,VERTEX:32,UNIFORM:64,STORAGE:128,INDIRECT:256},GPUTextureUsage:{COPY_SRC:1,COPY_DST:2,TEXTURE_BINDING:4,STORAGE_BINDING:8,RENDER_ATTACHMENT:16},GPUShaderStage:{VERTEX:1,FRAGMENT:2}});
   for(const f of ['renderer.js','webgpu-shaders.js','webgpu-renderer.js'])vm.runInContext(readFileSync(new URL('../../src/ferro/'+f,import.meta.url),'utf8'),context);
+  formes?.(context.FRender);
   const renderer=await context.FRenderWebGPU.create(canvas,{msaa:0,reflections:false,...creation});
   renderer.resize('high');renderer.setWorld([],[],{sunDirection:[.3,.9,.3],sunColor:[1,1,1],ambient:[.3,.3,.3]});
   const dernier=label=>buffers.filter(b=>b.label===label&&!b.detruit).at(-1);
@@ -34,6 +35,44 @@ async function fixture({compute=true,creation={}}={}){
 const bois=(x,z,shape='cylinder')=>({shape,p:[x,0,z],r:[0,.4,0],s:[1,8,1],mat:26.25,color:[.1,.07,.05]});
 const houppier=(x,z,shape='sphere')=>({shape,p:[x,0,z],r:[0,.4,0],s:[6,9,6],mat:27.125,color:[.4,.2,.05]});
 const lot=extra=>({objets:[],loin:[],centre:[0,4,-30],rayon:20,portee:900,bascule:60,...extra});
+
+test('les feuilles réutilisent les positions du recto uniquement en couverture et tant que les sommets restent fixes',async()=>{
+  const a=[0,0,0],b=[1,0,0],c=[0,1,0],n=[0,0,1],m=[0,0,-1];
+  const triangles=[[a,b,c,n,n,n],[a,c,b,m,m,m]];
+  const {renderer,image,dernier}=await fixture({creation:{prepassMasked:true,ombresPhoto:{tuile:512},indexRegisteredShapes:true},
+    formes:r=>r.forme('double',triangles)});
+  renderer.setLots([lot({objets:[houppier(0,-30,'double')],observe:{seuils:[60]}})]);
+  const partage=dernier('FERRO positions des feuilles'),origine=dernier('FERRO indices');
+  const scene=()=>image().draws.filter(d=>d.pass==='FERRO scene').map(d=>d.indices);
+  const [avant,apres]=scene();
+  assert.ok(partage);assert.equal(avant.b,partage);assert.equal(apres.b,origine);
+  const lire=i=>[...new Uint32Array(i.b.data,i.offset,6)];
+  const [x,y,z]=lire(apres);
+  assert.deepEqual(lire(avant),[x,y,z,x,z,y]);
+  assert.equal(new Set(lire(apres)).size,6);
+  renderer.setPrimitiveIndexing(false);assert.deepEqual(scene().map(lire),[lire(apres),lire(apres)]);
+  renderer.setPrimitiveIndexing(true);assert.equal(scene()[0].b,partage);
+  const miseAJour=new Float32Array(triangles.flat(2));miseAJour[18]=.5;
+  renderer.updateShape('double',miseAJour);assert.equal(scene()[0].b,origine);
+  renderer.setLots([]);assert.equal(partage.detruit,true);
+});
+
+test('un arbre incliné a une boîte par maillage et garde la sphère commune après une déformation',async()=>{
+  const a=[-3,1,3],b=[1,7,7],c=[-2,1,-1],n=[0,1,0];
+  const {renderer,image,dernier}=await fixture({formes:r=>{
+    r.forme('feuilles',[[a,b,c,n,n,n]]);
+    r.forme('fourche',[[a,[1,5,7],c,n,n,n]]);
+  }});
+  const proche=houppier(0,-30,'feuilles'),loin=houppier(0,-30,'fourche');
+  proche.r=loin.r=[.11,2,-.08];
+  renderer.setLots([lot({objets:[proche],observe:{seuils:[60],niveaux:[[loin]]}})]);
+  const boites=new Float32Array(dernier('FERRO familles').data,64,16);
+  assert.deepEqual([...boites],[-1,4,3,0,2,3,4,0,-1,3,3,0,2,2,4,0]);
+  function marge(){image();return new Float32Array(dernier('FERRO observateur couleur').data)[46];}
+  assert.ok(marge()>2);
+  renderer.updateShape('fourche',new Float32Array([a,b,c,n,n,n].flat()));
+  assert.equal(marge(),0);
+});
 
 test('un élément à trois niveaux tient dans une fiche de 112 octets et ne coûte aucun triangle tant que personne ne regarde',async()=>{
   const {renderer,dernier,image}=await fixture();

@@ -14,10 +14,11 @@ const clone=value=>JSON.parse(JSON.stringify(value));
 const CATALOGUE=readdirSync(new URL('../../src/ferro/wgsl/matieres/',import.meta.url)).filter(f=>f.endsWith('.wgsl')).sort().map(f=>'src/ferro/wgsl/matieres/'+f);
 const MATIERES=Number(/const MATIERES_COUNT = (\d+)u;/.exec(source('wgsl/matieres/catalogue.wgsl'))[1]),GROUND_LAYERS=6+MATIERES;
 const groundBytes=layers=>2*4*layers*Array.from({length:10},(_,mip)=>(512>>mip)**2).reduce((a,b)=>a+b);
-const ENTRIES=['motif_base','material_base','mip_average','mip_srgb','brdf_lut','ground_base'];
+// 0.3.91 : ground_group (groupes de résolution) suit ground_base dans le manifeste ; la cuisson d'amorçage ne le crée pas.
+const ENTRIES=['motif_base','material_base','mip_average','mip_srgb','brdf_lut','ground_base','ground_group'],BOOT=ENTRIES.filter(e=>e!=='ground_group');
 // Groupes de travail : tuiles partagées de 16 × 16 pour les deux cuissons à pentes, quatre fils par texel pour la LUT.
 // 0.3.53 : ground_base (bibliothèque de sols 512 × 512, six couches) partage la tuile 16 × 16 × 1, répartition (32,32,6).
-const WORKGROUPS={motif_base:[16,16,1],material_base:[16,16,1],mip_average:[8,8,1],mip_srgb:[8,8,1],brdf_lut:[8,8,4],ground_base:[16,16,1]};
+const WORKGROUPS={motif_base:[16,16,1],material_base:[16,16,1],mip_average:[8,8,1],mip_srgb:[8,8,1],brdf_lut:[8,8,4],ground_base:[16,16,1],ground_group:[16,16,1]};
 
 // Canvas 2D minimal pour FMaterials.load() : seules les images d'origine passent par là.
 function fakeDocument(log){
@@ -105,7 +106,7 @@ test('a FMaterials bank is baked on the GPU in one compute pass, without any can
   assert.equal(f.modules.filter(m=>m.label==='FERRO boot_bake').length,1);
   // La cuisson part avant les programmes de rendu : sa compilation chevauche la leur, elle n'est attendue qu'à la fin.
   assert(f.modules.findIndex(m=>m.label==='FERRO boot_bake')<f.modules.findIndex(m=>/^FERRO world/.test(m.label)),'bake module first');
-  assert.deepEqual(f.pipelines.map(p=>p.compute.entryPoint).sort(),[...ENTRIES].sort());
+  assert.deepEqual(f.pipelines.map(p=>p.compute.entryPoint).sort(),[...BOOT].sort());
   assert(f.pipelines.every(p=>p.layout==='auto'&&p.compute.module.code===f.programs.bootBake.compute));
   assert.equal(f.computePasses.length,1);const [pass]=f.computePasses;
   assert.equal(pass.label,'FERRO boot_bake');assert.deepEqual(clone({...pass.timestampWrites,querySet:undefined}),{beginningOfPassWriteIndex:0,endOfPassWriteIndex:1});
@@ -145,13 +146,46 @@ test('a FMaterials bank is baked on the GPU in one compute pass, without any can
   assert(f.copies.every(c=>c.afterPasses===1),'the copies follow the bake pass');
   assert.equal(diff.destroyedAfterSubmits,f.copies[0].submitsBefore+1,'the bake texture is destroyed right after the submit that copies it');
   const stats=f.renderer.stats.bootBake;
-  assert.deepEqual(clone(stats),{pbr:'gpu',ground:'gpu',motifs:16,motifSize:128,motifLevels:8,slopeGain:4,lutSize:64,dispatches:53,bytes:{motifs:1398080,lut:32768,pbr:2097144,ground:groundBytes(GROUND_LAYERS)},gpuMs:.25,error:null});
+  // 0.3.91 : residence décrit le catalogue résident (un seul groupe de 46 couches à la source, aucune bascule encore).
+  assert.deepEqual(clone(stats),{pbr:'gpu',ground:'gpu',groundSize:512,groundLevels:10,motifs:16,motifSize:128,motifLevels:8,slopeGain:4,lutSize:64,dispatches:53,bytes:{motifs:1398080,lut:32768,pbr:2097144,ground:groundBytes(GROUND_LAYERS)},gpuMs:.25,error:null,
+    residence:{transitions:0,peak:null,planned:null,ms:null,error:null,source:512,grouped:false,bytes:groundBytes(GROUND_LAYERS),groups:[{size:512,layers:Array.from({length:GROUND_LAYERS},(_,i)=>i),bytes:groundBytes(GROUND_LAYERS)}]}});
   assert.equal(f.renderer.stats.pbrLayers,2);
   const gpu=f.renderer.gpu;assert.equal(gpu.motifs.texture,motifs);assert.equal(gpu.motifs.view.dimension,'2d-array');assert.equal(gpu.motifs.slopeGain,4);
   assert.equal(gpu.brdfLut.texture,lut);assert.equal(gpu.brdfLut.format,'rgba16float');
   const world=worldDraw(f);assert.equal(world.albedo.texture,albedoTexture);assert.equal(world.albedo.format,undefined,'the view keeps the sRGB texture format');
   assert.equal(world.albedo.dimension,'2d-array');assert.equal(world.ready,1);
   f.renderer.dispose();for(const t of [motifs,lut,albedoTexture,normal,rough,solsBake,solsDetail,byLabel(f,'FERRO sols couleur')])assert.equal(t.destroyed,true,t.label);
+});
+
+test('la bibliothèque change de résolution à chaud et le filtrage seul ne relance pas le calcul',async()=>{
+  const f=await fixture({creation:()=>({groundSize:256})}),r=f.renderer;
+  assert.equal(r.stats.bootBake.groundLevels,9);
+  const ancienne=byLabel(f,'FERRO sols couleur');
+  assert.equal(ancienne.size.width,256);
+  assert.equal(await r.setMaterialSampling({size:256,anisotropy:4}),true);
+  assert.equal(f.computePasses.length,1);
+  const layers=[];layers[15]={tile:2,size:128,near:.5,far:2};
+  const a=r.setMaterialSampling({size:512}),b=r.setMaterialSampling({size:1024,layers,near:3,far:70,anisotropy:16});
+  assert.equal(await a,false);assert.equal(await b,true);
+  assert.equal(ancienne.destroyed,true);
+  // 0.3.91 : la nouvelle source est cuite couche par couche (ground_group, une passe et une soumission chacune) à 1024 ;
+  // la couche 15, limitée à 128, réside dans un groupe 128 qui reçoit les niveaux 3… de sa cuisson.
+  const passes=f.computePasses.slice(1);
+  assert.equal(passes.length,GROUND_LAYERS);
+  for(const pass of passes)assert.deepEqual(pass.dispatches.map(d=>[d.entry,...d.size]),[['ground_group',64,64,1],...chain('mip_srgb',1024,11,1),...chain('mip_average',1024,11,1)]);
+  assert.deepEqual(clone(r.stats.bootBake.residence.groups.map(g=>[g.size,g.layers.length])),[[1024,GROUND_LAYERS-1],[128,1]]);
+  assert.equal(r.stats.bootBake.groundLevels,11);
+  const world=f.programs.world,pass=f.frame().find(p=>p.label==='FERRO scene');
+  const draw=pass.draws.find(d=>d.group?.label==='world:main');
+  const off=name=>world.uniforms.fields.find(x=>x.name===name).offset/4;
+  const at=off('uMaterialSampling')+15*4,range=off('uMaterialRange');
+  assert.deepEqual(Array.from(draw.uniforms.slice(at,at+4)),[.5,1/128,.5,2]);
+  assert.deepEqual(Array.from(draw.uniforms.slice(range,range+4)),[3,70,1,10]);
+  const albedo=world.textures.find(t=>t.name==='uGroundAlbedo');
+  assert.equal(draw.group.entries.find(t=>t.binding===albedo.samplerBinding).resource.maxAnisotropy,16);
+  await assert.rejects(r.setMaterialSampling({size:333}),/invalides/);
+  assert.equal(r.stats.bootBake.groundSize,1024);
+  r.dispose();
 });
 
 test('a creation that fails after the bake started releases every baked texture',async()=>{
@@ -210,4 +244,189 @@ test('engine.createRenderer leaves a FMaterials bank unloaded; FRenderBackends l
   assert.equal(gpu.backend,'webgpu');assert.equal(bank.layers.length,0,'WebGPU bakes the bank');
   const gl=await create(canvas,{materials:bank,backend:'webgl2'},{webgpu,webgl2,supported:true});
   assert.equal(gl.backend,'webgl2');assert.equal(gl.renderer.layersAtCreate,2,'WebGL2 receives the canvases at creation');
+});
+
+// 0.3.91 (15/12/2026) — groupes de résolution du catalogue de matières. Une couche réduite libère sa mémoire : elle
+// réside dans un tableau à sa définition, rempli des niveaux k… de sa cuisson à la source. Faux GPU : octets, choix des
+// groupes, pic de bascule, repli quand une allocation échoue.
+const levelsOf=size=>Math.log2(size)+1;
+const arrayBytes=(size,layers)=>2*4*layers*Array.from({length:levelsOf(size)},(_,mip)=>(size>>mip)**2).reduce((a,b)=>a+b);
+const tempBytes=size=>arrayBytes(size,1);
+const TISSU=[19,20,21,34,35,36,37],ALL=Array.from({length:GROUND_LAYERS},(_,i)=>i);
+const tissu=size=>{const layers=[];for(const i of TISSU)layers[i]={size};return layers;};
+function residencePlan(){const context=vm.createContext({});for(const file of ['renderer.js','webgpu-shaders.js','webgpu-renderer.js'])vm.runInContext(source(file),context);return context.FRenderWebGPU.materialResidence;}
+const worldMain=f=>{const pass=f.frame().find(p=>p.label==='FERRO scene'),draw=pass.draws.find(d=>d.group?.label==='world:main');assert(draw,'world:main');return draw;};
+const bound=(f,draw,name)=>{const t=f.programs.world.textures.find(x=>x.name===name);return draw.group.entries.find(e=>e.binding===t.binding).resource;};
+const uniform=(f,draw,name,count)=>{const at=f.programs.world.uniforms.fields.find(x=>x.name===name).offset/4;return Array.from(draw.uniforms.slice(at,at+count));};
+
+test('0.3.91 : materialResidence garde un seul groupe par défaut et choisit au plus trois définitions au moindre coût',()=>{
+  const plan=residencePlan();
+  // Défaut : le groupe unique de la cuisson d'amorçage. Fine 512 = 123 Mio, Maximale 1024 = 491 Mio.
+  const fine=plan({size:512});
+  assert.deepEqual(clone(fine.groups),[{size:512,levels:10,layers:ALL,bytes:arrayBytes(512,GROUND_LAYERS)}]);
+  assert.equal(fine.grouped,false);assert.deepEqual(Array.from(fine.place),[...ALL,4]);
+  assert.equal(Math.round(fine.bytes/2**20),123);assert.equal(Math.round(plan({size:1024}).bytes/2**20),491);
+  // Une famille réduite : deux groupes, la mémoire baisse de la différence exacte.
+  const two=plan({size:512,layers:tissu(256)});
+  assert.deepEqual(clone(two.groups.map(g=>[g.size,g.layers])),[[512,ALL.filter(i=>!TISSU.includes(i))],[256,TISSU]]);
+  assert.equal(two.bytes,arrayBytes(512,GROUND_LAYERS-7)+arrayBytes(256,7));assert.equal(two.grouped,true);
+  assert.deepEqual([two.place[0],two.place[19],two.place[37],two.place[GROUND_LAYERS]],[0,64,64+6,two.place[4]]);
+  // Limites hors puissance de deux, sous 16 ou au-delà de la source.
+  const odd=plan({size:512,layers:Object.assign([],{2:{size:300},3:{size:10},5:{size:4096}})});
+  assert.deepEqual([odd.resident[2],odd.resident[3],odd.resident[5]],[512,16,512]);
+  // Le granulat (entrée 46) relit la couche 4 : elle réside à la plus grande des deux définitions.
+  const chips=plan({size:1024,layers:Object.assign([],{4:{size:128},[GROUND_LAYERS]:{size:1024}})});
+  assert.equal(chips.resident[4],1024);assert.equal(chips.place[GROUND_LAYERS],chips.place[4]);
+  // Cinq définitions : la source reste, les deux autres groupes sont ceux d'une recherche exhaustive.
+  // L'entrée 46 est limitée elle aussi : sans cela, elle garderait la couche 4 à la source.
+  const layers=ALL.map(()=>({size:512}));layers[GROUND_LAYERS]={size:512};layers[0]={size:1024};layers[6]=layers[7]={size:64};layers[15]={size:128};for(const i of TISSU)layers[i]={size:256};
+  const many=plan({size:1024,layers}),wanted=ALL.map(i=>layers[i].size);
+  let best=Infinity;const sizes=[512,256,128,64];
+  for(const a of sizes)for(const b of sizes){const chosen=[1024,a,b];best=Math.min(best,wanted.reduce((sum,n)=>sum+arrayBytes(Math.min(...chosen.filter(c=>c>=n)),1),0));}
+  assert.equal(many.groups.length,3);assert.equal(many.bytes,best);
+  assert.deepEqual(clone(many.groups.map(g=>[g.size,g.layers.length])),[[1024,1],[512,GROUND_LAYERS-11],[256,10]]);
+  assert(ALL.every(i=>many.resident[i]>=wanted[i]),'aucune couche sous sa limite');
+  assert.deepEqual(clone(many.groups.map(g=>g.layers.length)).reduce((a,b)=>a+b),GROUND_LAYERS);
+  assert.throws(()=>plan({size:333}),/invalides/);assert.throws(()=>plan({size:16384},8192),/invalides/);
+});
+
+test('0.3.91 : réduire une famille libère sa mémoire, le pic alloué est celui du plan et l\'image change entre deux images',async()=>{
+  const f=await fixture(),r=f.renderer,old=[byLabel(f,'FERRO sols couleur'),byLabel(f,'FERRO sols détail')];
+  const before=worldMain(f);
+  assert.equal(before.pipeline.fragment.constants,undefined,'pipeline ordinaire : aucune constante');
+  assert.doesNotMatch(before.pipeline.label,/:g$/);
+  const plan=r.materialPlan({size:512,layers:tissu(256)}),fresh=arrayBytes(512,GROUND_LAYERS-7)+arrayBytes(256,7);
+  assert.deepEqual(clone(plan.transition),{current:arrayBytes(512,GROUND_LAYERS),next:fresh,fresh,temp:tempBytes(512),peak:arrayBytes(512,GROUND_LAYERS)+fresh+tempBytes(512),kept:0,copies:GROUND_LAYERS-7,bakes:7,pipelines:true});
+  const textures=f.textures.length,passes=f.computePasses.length,copies=f.copies.length,device=r.gpu.device,createPipeline=device.createRenderPipeline,compiled=[];
+  device.createRenderPipeline=d=>{compiled.push(d.label);return createPipeline(d);};
+  assert.equal(await r.setMaterialSampling({size:512,layers:tissu(256)}),true);
+  // Les variantes du monde déjà employées sont compilées dans le mode groupé avant l'échange, aucune pendant l'image.
+  assert(compiled.length>0&&compiled.every(label=>/^FERRO world:.*:g$/.test(label)),compiled.join());
+  const prepared=compiled.length;
+  const residence=r.stats.bootBake.residence;
+  assert.equal(residence.peak,plan.transition.peak,'pic alloué = pic prévu');assert.equal(residence.planned,plan.transition.peak);
+  assert.deepEqual([residence.bytes,residence.grouped,residence.transitions,residence.error,r.stats.bootBake.bytes.ground],[fresh,true,1,null,fresh]);
+  assert.deepEqual(f.textures.slice(textures).map(t=>[t.label,t.size.width,t.size.depthOrArrayLayers,t.format,t.mipLevelCount,!!t.destroyed]),[
+    ['FERRO matières couleur 512',512,GROUND_LAYERS-7,'rgba8unorm-srgb',10,false],['FERRO matières détail 512',512,GROUND_LAYERS-7,'rgba8unorm',10,false],
+    ['FERRO matières couleur 256',256,7,'rgba8unorm-srgb',9,false],['FERRO matières détail 256',256,7,'rgba8unorm',9,false],
+    ['FERRO matières cuisson 512',512,1,'rgba8unorm',10,true],['FERRO matières cuisson détail 512',512,1,'rgba8unorm',10,true]]);
+  assert(old.every(t=>t.destroyed),'l\'ancien catalogue est rendu après l\'échange');
+  // Une passe par couche cuite, à la source ; les autres couches sont recopiées des anciens tableaux, tous niveaux.
+  const baked=f.computePasses.slice(passes);
+  assert.deepEqual(baked.map(p=>p.label),TISSU.map(i=>'FERRO matières couche '+i));
+  for(const pass of baked)assert.deepEqual(pass.dispatches.map(d=>[d.entry,...d.size]),[['ground_group',32,32,1],...chain('mip_srgb',512,10,1),...chain('mip_average',512,10,1)]);
+  const moved=f.copies.slice(copies),[albedo512,detail512,albedo256]=f.textures.slice(textures);
+  assert.equal(moved.length,(GROUND_LAYERS-7)*10*2+7*9*2);
+  const layer22=moved.filter(c=>c.source.texture===old[0]&&c.source.origin[2]===22);
+  assert.deepEqual(layer22.map(c=>[c.source.mipLevel,c.destination.texture===albedo512,c.destination.mipLevel,c.destination.origin[2],...c.size]),Array.from({length:10},(_,m)=>[m,true,m,19,512>>m,512>>m,1]));
+  const layer19=moved.filter(c=>c.destination.texture===albedo256&&c.destination.origin[2]===0);
+  assert.deepEqual(layer19.map(c=>[c.source.texture.label,c.source.mipLevel,c.destination.mipLevel,...c.size]),Array.from({length:9},(_,m)=>['FERRO matières cuisson 512',m+1,m,256>>m,256>>m,1]));
+  assert(moved.filter(c=>c.destination.texture===detail512).length===(GROUND_LAYERS-7)*10);
+  // Image suivante : trois liaisons de matières, places des couches, pipeline groupé (constante posée, clé « :g »).
+  const after=worldMain(f);
+  assert.equal(bound(f,after,'uGroundAlbedo').texture,albedo512);assert.equal(bound(f,after,'uGroundAlbedo1').texture,albedo256);
+  assert.equal(bound(f,after,'uGroundAlbedo2').dimension,'2d-array');assert(!/matières/.test(bound(f,after,'uGroundAlbedo2').texture.label||''));
+  assert.deepEqual(uniform(f,after,'uMaterialPlace',48).slice(17,23),[17,18,64,65,66,19]);
+  assert.deepEqual(clone(after.pipeline.fragment.constants),{ferro_ground_grouped:1});assert.match(after.pipeline.label,/:g$/);
+  assert.equal(compiled.length,prepared,'aucune compilation pendant l\'image');device.createRenderPipeline=createPipeline;
+  // Les limites restent celles de 0.3.90, rapportées à la source : les niveaux lus sont les mêmes.
+  assert.deepEqual(uniform(f,after,'uMaterialSampling',(GROUND_LAYERS+1)*4).slice(19*4,19*4+4),[1,1/256,1,1]);
+  r.dispose();
+});
+
+test('0.3.91 : le retour au défaut rend le pipeline ordinaire et les mêmes uniformes de matières',async()=>{
+  const f=await fixture(),r=f.renderer,names=[['uMaterialSampling',(GROUND_LAYERS+1)*4],['uMaterialRange',4],['uMaterialPlace',48],['uGroundReady',1]];
+  const snapshot=draw=>names.map(([n,c])=>uniform(f,draw,n,c));
+  // Réglage par défaut, comme un hôte au démarrage : aucune bascule, l'image de référence.
+  assert.equal(await r.setMaterialSampling({size:512}),true);assert.equal(r.stats.bootBake.residence.transitions,0);
+  const before=worldMain(f);
+  assert.equal(await r.setMaterialSampling({size:512,layers:tissu(256)}),true);
+  const back=r.materialPlan({size:512});
+  assert.deepEqual([back.transition.copies,back.transition.bakes,back.transition.peak],[GROUND_LAYERS-7,7,arrayBytes(512,GROUND_LAYERS-7)+arrayBytes(256,7)+arrayBytes(512,GROUND_LAYERS)+tempBytes(512)]);
+  assert.equal(await r.setMaterialSampling({size:512}),true);
+  const after=worldMain(f);
+  assert.equal(after.pipeline,before.pipeline,'même pipeline ordinaire, repris du cache');
+  assert.deepEqual(snapshot(after),snapshot(before));
+  assert.deepEqual(clone(r.stats.bootBake.residence.groups),[{size:512,layers:ALL,bytes:arrayBytes(512,GROUND_LAYERS)}]);
+  // Les couches cuites de nouveau à la source reçoivent tous leurs niveaux (k = 0).
+  const last=f.copies.filter(c=>c.source.texture.label==='FERRO matières cuisson 512'&&c.destination.origin[2]===19);
+  assert.deepEqual(last.slice(-10).map(c=>[c.source.mipLevel,c.destination.mipLevel]),Array.from({length:10},(_,m)=>[m,m]));
+  r.dispose();
+});
+
+test('0.3.91 : d\'une grande source à une petite, le pic compte l\'ancien catalogue, le neuf et deux couches temporaires',async()=>{
+  const f=await fixture(),r=f.renderer;
+  const up=r.materialPlan({size:1024});
+  assert.deepEqual([up.transition.peak,up.transition.bakes,up.transition.copies],[arrayBytes(512,GROUND_LAYERS)+arrayBytes(1024,GROUND_LAYERS)+tempBytes(1024),GROUND_LAYERS,0]);
+  assert.equal(await r.setMaterialSampling({size:1024}),true);assert.equal(r.stats.bootBake.residence.peak,up.transition.peak);
+  const down=r.materialPlan({size:512});
+  assert.deepEqual([down.transition.current,down.transition.next,down.transition.peak],[arrayBytes(1024,GROUND_LAYERS),arrayBytes(512,GROUND_LAYERS),arrayBytes(1024,GROUND_LAYERS)+arrayBytes(512,GROUND_LAYERS)+tempBytes(512)]);
+  assert.equal(await r.setMaterialSampling({size:512}),true);
+  assert.equal(r.stats.bootBake.residence.peak,down.transition.peak);
+  assert.deepEqual([Math.round(up.transition.peak/2**20),Math.round(down.transition.peak/2**20)],[624,616]);
+  assert.equal(r.stats.bootBake.bytes.ground,arrayBytes(512,GROUND_LAYERS));
+  r.dispose();
+});
+
+test('0.3.91 : une allocation refusée laisse l\'ancien catalogue en place et une demande suivante repart normalement',async()=>{
+  const f=await fixture(),r=f.renderer,device=r.gpu.device,old=byLabel(f,'FERRO sols couleur'),create=device.createTexture,textures=f.textures.length;
+  device.createTexture=d=>{if(d.label==='FERRO matières détail 256')throw Error('createTexture refusé');return create(d);};
+  await assert.rejects(r.setMaterialSampling({size:512,layers:tissu(256)}),/createTexture refusé/);
+  device.createTexture=create;
+  const made=f.textures.slice(textures);
+  assert.deepEqual(made.map(t=>[t.label,!!t.destroyed]),[['FERRO matières couleur 512',true],['FERRO matières détail 512',true],['FERRO matières couleur 256',true]]);
+  assert.equal(old.destroyed,undefined,'ancien catalogue intact');assert.equal(bound(f,worldMain(f),'uGroundAlbedo').texture,old);
+  const residence=r.stats.bootBake.residence;
+  assert.deepEqual([residence.error,residence.transitions,residence.grouped,r.stats.bootBake.bytes.ground],['createTexture refusé',0,false,arrayBytes(512,GROUND_LAYERS)]);
+  // Erreur rapportée par la portée out-of-memory : même retour, tout ce qui a été créé est rendu.
+  let pops=0;const pop=device.popErrorScope;device.popErrorScope=async()=>++pops===2?{message:'mémoire vidéo épuisée'}:null;
+  const before=f.textures.length;
+  await assert.rejects(r.setMaterialSampling({size:1024}),/mémoire vidéo épuisée/);
+  device.popErrorScope=pop;
+  assert(f.textures.slice(before).every(t=>t.destroyed),'textures neuves et temporaires rendues');
+  assert.equal(old.destroyed,undefined);assert.equal(r.stats.bootBake.residence.error,'mémoire vidéo épuisée');
+  assert.equal(await r.setMaterialSampling({size:512,layers:tissu(256)}),true);
+  assert.deepEqual([r.stats.bootBake.residence.error,r.stats.bootBake.residence.transitions,old.destroyed],[null,1,true]);
+  r.dispose();
+});
+
+test('0.3.91 : une demande plus récente arrête la cuisson en cours entre deux couches et rend ses textures',async()=>{
+  const f=await fixture(),r=f.renderer,device=r.gpu.device,old=byLabel(f,'FERRO sols couleur'),done=device.queue.onSubmittedWorkDone,textures=f.textures.length,passes=f.computePasses.length;
+  let waits=0,newer=null;
+  device.queue.onSubmittedWorkDone=()=>{if(++waits===3)newer=r.setMaterialSampling({size:512,anisotropy:2});return done();};
+  const first=r.setMaterialSampling({size:1024});
+  assert.equal(await first,false);assert.equal(await newer,true);
+  device.queue.onSubmittedWorkDone=done;
+  assert.equal(f.computePasses.length-passes,3,'trois couches cuites, puis arrêt');
+  assert(f.textures.slice(textures).every(t=>t.destroyed),'tout ce que la cuisson arrêtée a créé est rendu');
+  assert.equal(old.destroyed,undefined);assert.equal(r.stats.bootBake.residence.transitions,0);assert.equal(r.stats.bootBake.anisotropy,2);
+  r.dispose();
+});
+
+test('0.3.91 : seuls les étages du monde qui lisent le catalogue déclarent la constante de pipeline',()=>{
+  const context=vm.createContext({});vm.runInContext(source('webgpu-shaders.js'),context);
+  const programs=context.FRenderWebGPUShaders.programs,declaration='override ferro_ground_grouped: bool = false;';
+  assert.deepEqual(clone(programs.world.groundGrouped),['fragment','fragmentMasked']);
+  assert.deepEqual(clone(programs.worldPhoto.groundGrouped),['fragment','fragmentMasked','fragmentCoverage']);
+  for(const [name,program] of Object.entries(programs))for(const stage of ['vertex','fragment','fragmentMasked','fragmentCoverage','compute']){
+    const code=program[stage];if(typeof code!=='string')continue;
+    assert.equal(code.includes(declaration),!!program.groundGrouped?.includes(stage),name+' '+stage);
+  }
+  // Trois tableaux de matières au plus : le programme photo reste sous 16 textures et 16 échantillonneurs par étage.
+  assert.equal(programs.worldPhoto.textures.length,14);assert.equal(programs.worldPhoto.textures.filter(t=>t.samplerBinding!==undefined).length,14);
+});
+
+test('0.3.95 · les trois sols tropicaux et la commande du granulat sont indépendants',async()=>{
+  const f=await fixture(),r=f.renderer,layers=[];
+  for(const [i,tile] of [[4,1],[43,2],[44,4],[45,8],[46,.5]])layers[i]={size:i===43?128:512,tile};
+  assert.equal(await r.setMaterialSampling({size:512,layers}),true);
+  const draw=worldMain(f);
+  const places=uniform(f,draw,'uMaterialPlace',48),sampling=uniform(f,draw,'uMaterialSampling',47*4);
+  assert.equal(places[46],places[4]);
+  assert.equal(places[43],64);
+  assert.equal(new Set([43,44,45,46].map(i=>places[i])).size,4);
+  assert.deepEqual([4,43,44,45,46].map(i=>sampling[4*i]),[1,.5,.25,.125,2]);
+  assert.equal(sampling[43*4+1],1/128);
+  assert.equal(sampling[46*4+1],0);
+  r.dispose();
 });

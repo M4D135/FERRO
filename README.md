@@ -1,6 +1,14 @@
 # FERRO
 
-Moteur procédural de référence pour **EMPRISE, METAL, BITUME, Point de rupture et DESERT**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). Cette branche prépare **0.3.85-matieres.1**. [Catalogue et qualification](docs/matieres-0385.md).
+**FERRO 0.3.95** et **[World Library 0.2.0](world/README.md)** sont communs à DESERT, BITUME, EMPRISE, METAL et Point de rupture. Les 35 modules du moteur et les 3 modules de contenu sont distribués avec deux verrous SHA-256. [Guide d’installation et de qualification](docs/FERRO-UNIFIED.md).
+
+Le rendu WebGPU réunit les profils extérieur et photo. La litière, l’argile ocre et le sable corallien utilisent les couches 43 à 45. La commande de granulat 46 relit la couche de gravier 4. En profil naturel, le lissage des silhouettes reste indépendant de l’alternance des échantillons de contact photo.
+
+En 0.3.94 (15/12/2026), la prépasse photo WebGPU des découpes transmet sept attributs au fragment. Sur les feuilles doubles observées, elle réutilise les positions du recto pour le verso, en conservant les deux sens de parcours. La couleur et les ombres gardent les indices d’origine.
+
+En 0.3.93 (15/12/2026), la passe photo WebGPU des surfaces opaques rigides à teinte lissée spécialise les entrées constantes du fragment. La route et le sol gardent leurs pigments, normales et reflets. Les lots mixtes utilisent le chemin générique.
+
+En 0.3.92 (15/12/2026), WebGPU spécialise la passe de couleur après couverture pour les groupes et listes indirectes de feuilles découpées homogènes (`27.125`). Le matériau reste variable pour les lots mixtes, les nappes et les ombres. L’option de création `leafOnly: false` permet une comparaison avec le chemin général.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.
 

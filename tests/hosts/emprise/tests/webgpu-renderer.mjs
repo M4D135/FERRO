@@ -35,8 +35,14 @@ const cam={pos:[0,1.6,0],yaw:0,pitch:0,near:.15,overlayNear:.035,far:180},models
 const hooks=[];renderer.draw(cam,models,{time:4,foule:{gpuShadow(pass,v){hooks.push(['shadow',v.matrice.length]);return {appels:1,triangles:4};},gpuColor(pass,v){hooks.push(['color',v.msaa]);assert(v.ombre.textureView);return {appels:1,triangles:4,instances:1};}}});
 assert.deepEqual(hooks,[['shadow',16],['color',4]]);assert(renderer.stats.reflections);assert.equal(renderer.stats.msaa,4);assert.equal(renderer.stats.shadowMaps,3);
 const frame=fake.submissions.at(-1),shadow=frame.find(p=>p.descriptor.label==='FERRO shadow atlas'),post=frame.filter(p=>p.descriptor.label?.startsWith('FERRO bloom'));
-assert.equal(post.length,3);const postPassOffset=FRenderWebGPUShaders.programs.post.uniforms.fields.find(f=>f.name==='uPass').offset/4;
-assert.deepEqual(post.map(p=>new Int32Array(p.draws[0].groups[0].descriptor.entries[0].resource.buffer.data)[postPassOffset]),[0,1,2],'Distinct UBOs retain per-pass values until submission');
+assert.deepEqual(post.map(p=>p.descriptor.label),[
+ 'FERRO bloom prefilter','FERRO bloom down 1','FERRO bloom down 2','FERRO bloom down 3',
+ 'FERRO bloom up 3','FERRO bloom up 2','FERRO bloom up 1'
+]);
+const postPassOffset=FRenderWebGPUShaders.programs.post.uniforms.fields.find(f=>f.name==='uPass').offset/4;
+const postBuffers=post.map(p=>p.draws[0].groups[0].descriptor.entries[0].resource.buffer);
+assert.equal(new Set(postBuffers).size,post.length,'Each bloom level needs its own texel size');
+assert.deepEqual(postBuffers.map(b=>new Float32Array(b.data)[postPassOffset]),[0,1,1,1,2,2,2],'Distinct UBOs retain per-pass values until submission');
 const shadowBuffers=new Set(shadow.draws.map(d=>d.groups[0].descriptor.entries[0].resource.buffer));assert.equal(shadowBuffers.size,3,'Lamp/sun/torch matrices need independent storage');
 const main=frame.find(p=>p.descriptor.label==='FERRO scene'),overlay=frame.find(p=>p.descriptor.label==='FERRO close weapon');assert.notEqual(main.descriptor.depthStencilAttachment.view,overlay.descriptor.depthStencilAttachment.view,'Close weapon never destroys SSR world depth');
 const buffers=fake.allocated.filter(x=>x.descriptor.usage&GPUBufferUsage.UNIFORM).length;
@@ -54,7 +60,9 @@ renderer.updateWorld([wall,wall,remote],1,undefined,{revisionedMeshes:true});ass
 renderer.draw(cam,[],{time:4});assert.equal(renderer.stats.staticVisible,2);
 renderer.updateWorld(scene,2,undefined,{revisionedMeshes:true});assert.equal(renderer.stats.chunkUpdateIncremental,false,'Prior duplicate occurrences require general reconciliation');assert.equal(renderer.stats.chunkBuildBytes,64,'Removing duplicate occurrence restores a single native row');
 renderer.draw(cam,[],{time:4});assert.equal(renderer.stats.staticVisible,1);
-renderer.updateWorld(scene,3);assert.equal(renderer.stats.chunkUpdateIncremental,true);assert.equal(renderer.stats.chunkBuildBytes,0);
+// A revisioned scene has no value snapshots. Keep the same tracking mode when
+// checking for no uploads, otherwise FERRO has to record a fresh baseline.
+renderer.updateWorld(scene,3,undefined,{revisionedMeshes:true});assert.equal(renderer.stats.chunkUpdateIncremental,true);assert.equal(renderer.stats.chunkBuildBytes,0);
 const newWall={...wall,color:[.2,.3,.4]},afterScene=[newWall,remote];renderer.updateWorld(afterScene,4,undefined,{revisionedMeshes:true,meshDelta:{before:scene,after:afterScene,full:false,splices:[{start:0,deleteCount:1,items:[newWall]}]}});
 assert.equal(renderer.stats.meshDeltaApplied,true,'Native updateWorld forwards explicit source deltas');assert.equal(renderer.stats.chunkBuildBytes,64);renderer.draw(cam,[],{time:4});assert.equal(renderer.stats.staticVisible,1);
 renderer.dispose();assert(fake.destroyed);assert.equal(context.configured,false);assert(fake.allocated.every(x=>x.destroyed));

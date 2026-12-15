@@ -22,7 +22,8 @@ async function fixture(options={}){
   const pass=descriptor=>{let bind='',pipeline=null,geometry=null,instances=null;return {
     setPipeline(p){pipeline=p;},setViewport:noop,setScissorRect:noop,setIndexBuffer:noop,draw:noop,end:noop,
     setVertexBuffer(slot,buffer,offset=0,size){if(slot===0)geometry=buffer;else {instances={buffer,offset,size};instanceBinding++;}},
-    setBindGroup(index,group){bind=group.label;},
+    // Comme Chrome : un troisième argument explicite doit être une suite de décalages (0.3.90).
+    setBindGroup(index,group,offsets){if(arguments.length>2&&!Array.isArray(offsets)&&!ArrayBuffer.isView(offsets))throw TypeError('The provided value cannot be converted to a sequence.');bind=group.label;},
     drawIndexed(count,n=1,firstIndex=0,baseVertex=0,firstInstance=0){
       // Matières lues au moment de l'appel dans le flux d'instances lié : 16 flottants par instance, matière en 3.
       const terrain=geometry?.label==='FERRO terrain vertices';
@@ -113,6 +114,61 @@ test('every group goes to the discard-free pipeline unless it can reject fragmen
   f.renderer.dispose();
 });
 
+test('prépass photo des découpes : mêmes sommets et mêmes échantillons, couleur uniquement à profondeur égale',async()=>{
+  for(const msaa of [0,4]){
+    const f=await fixture({creation:{msaa,ombresPhoto:{tuile:512},prepassMasked:true}});
+    f.renderer.setWorld([],[],sun);
+    const objets=[box([0,1,-6],27.125),{...box([1,1,-7],2,{opacity:.45}),shape:'sphere'},
+      {...box([0,0,-8],8),shape:'wedge'},box([0,.9,-.6],1,{overlay:true,opacity:.5,s:[.06,.06,.06]})];
+    f.draws.length=0;
+    f.renderer.draw(camera,objets,{time:1,adaptive:false,msaa:msaa===4,shadows:false,bloom:false,torch:false});
+    const scene=f.draws.filter(d=>d.bind==='world:main');
+    const decoupes=scene.filter(d=>d.masked==='true');
+    assert.equal(decoupes.length,4);
+    assert.equal(scene.length,5);
+    // 0.3.89 : la profondeur des découpes passe avant le monde opaque, leur couleur après, à profondeur égale.
+    assert.deepEqual(scene.map(d=>d.masked),['true','true','false','true','true']);
+    assert.equal(f.draws.filter(d=>d.bind==='world:overlay').length,1);
+    for(let i=0;i<2;++i){
+      const a=decoupes[i],b=decoupes[i+2];
+      assert.deepEqual(a.materials,b.materials);assert.equal(a.n,b.n);assert.equal(a.count,b.count);
+      const [avant,apres]=[a,b].map(d=>f.pipelines.find(p=>p.label===d.pipeline));
+      assert.equal(avant.vertex.module,apres.vertex.module);assert.equal(avant.layout,apres.layout);
+      assert.equal(avant.vertex.entryPoint,'coverage');assert.equal(apres.vertex.entryPoint,'main');
+      const sortie=avant.vertex.module.code.match(/struct CoverageOutput\s*\{([^}]+)\}/)[1];
+      assert.deepEqual([...sortie.matchAll(/@location\((\d+)\).*?\b(v\w+):/g)].map(m=>m[1]+m[2]),
+        ['0vWorld','3vLocal','5vDimensions','7vAnchor','8vMaterial','14vOpacity','15vGroundCoverage']);
+      assert.match(sortie,/@invariant @builtin\(position\)/);
+      assert.match(avant.vertex.module.code,/@invariant @builtin\(position\)/);
+      assert.equal(avant.multisample.count,msaa||1);assert.deepEqual(avant.multisample,apres.multisample);
+      assert.equal(avant.fragment.targets[0].writeMask,0);assert(avant.depthStencil.depthWriteEnabled);
+      assert.equal(avant.fragment.module.code,f.programs.worldPhoto.fragmentCoverage);
+      assert.match(avant.fragment.module.code,/ferroMaskPrologue\(\);/);
+      assert.equal(apres.fragment.module.code,f.programs.worldPhoto.fragmentMasked);
+      assert.equal(avant.fragment.constants?.ferro_leaf_only,undefined);
+      assert.equal(apres.fragment.constants?.ferro_leaf_only,b.materials.includes(27.125)?1:undefined);
+      assert.match(apres.fragment.module.code,/override ferro_leaf_only: bool = false/);
+      assert.equal(apres.depthStencil.depthCompare,'equal');assert.equal(apres.depthStencil.depthWriteEnabled,false);
+    }
+    f.renderer.dispose();
+  }
+});
+
+test('a mixed instance group keeps the general lighting even when its first material is a leaf',async()=>{
+ const f=await fixture({creation:{msaa:4,ombresPhoto:{tuile:512},prepassMasked:true}});
+ f.renderer.setWorld([],[],sun);
+ f.draws.length=0;
+ f.renderer.draw(camera,[box([0,1,-6],27.125),box([1,1,-7],2),{...box([1,1,-8],27.15),shape:'sphere'}],{time:1,adaptive:false,msaa:true,shadows:false,bloom:false,torch:false});
+ const scene=f.draws.filter(d=>d.bind==='world:main');
+ assert.equal(scene.length,4);
+ assert.equal(scene.filter(d=>d.materials[0]===27.125).length,2);
+ for(const d of scene){
+  assert.deepEqual(d.materials,d.materials[0]===27.125?[27.125,2]:[f32(27.15)]);
+  assert.doesNotMatch(d.pipeline,/:leaf:/);
+ }
+ f.renderer.dispose();
+});
+
 test('the opaque world fragment holds no discard and opaque depth has no fragment stage',async()=>{
   for(const creation of [{},{ombresPhoto:{tuile:512}}]){
     const f=await fixture({creation}),world=f.programs[creation.ombresPhoto?'worldPhoto':'world'],depth=f.programs.depth;
@@ -138,6 +194,36 @@ test('the opaque world fragment holds no discard and opaque depth has no fragmen
     assert.equal(f.pipelines.filter(p=>{const k=parse(p.label);return k.background==='true'&&k.masked==='false';}).length,0);
     f.renderer.dispose();
   }
+});
+
+test('only rigid smooth terrain can specialise the opaque photo fragment, including adjacent flat sections',async()=>{
+ for(const [msaa,photo,enabled] of [[0,true,true],[4,true,true],[4,false,true],[4,true,false]]){
+  const f=await fixture({creation:{msaa,ombresPhoto:photo?{tuile:512}:undefined,rigidSmooth:enabled}});
+  f.renderer.setWorld([],[],sun);
+  const section=(count,smooth,shift=0,mat=21.125)=>{
+   const sommets=[],indices=[];
+   for(let i=0;i<count;i++)for(const [x,z] of [[0,0],[1,0],[0,-1]]){
+    indices.push(sommets.length/13);sommets.push(x,0,-6+z,0,1,0,shift,0,0,i===0?mat:25.125,.3,.2,.4);
+   }
+   return {sommets:new Float32Array(sommets),indices:new Uint32Array(indices),vertexTint:smooth?'smooth':'flat'};
+  };
+  f.renderer.setNappes([section(1,true),section(2,false),section(3,true),section(4,true,.2),section(5,true,0,12)]);
+  f.draws.length=0;f.renderer.draw(camera,[],{time:1,adaptive:false,msaa:!!msaa,shadows:false,torch:false,bloom:false});
+  const main=f.draws.filter(d=>d.terrain&&d.bind==='world:main');
+  assert.deepEqual(main.map(d=>d.count).sort((a,b)=>a-b),[3,6,9,12,15]);
+  for(const d of main){
+   const p=f.pipelines.find(p=>p.label===d.pipeline);
+   const specialised=photo&&enabled&&(d.count===3||d.count===9);
+   assert.equal(p.fragment.constants?.ferro_rigid_smooth,specialised?1:undefined);
+   if(specialised){
+    assert.equal(d.nappe,'rigid');
+    assert.equal(d.masked,'false');
+    assert.match(p.fragment.module.code,/override ferro_rigid_smooth: bool = false/);
+    assert.match(p.fragment.module.code,/vMaterial_1 = vMaterial;/);
+   }
+  }
+  f.renderer.dispose();
+ }
 });
 
 test('cockpit and terrain sections take the same split, the holed sea section last',async()=>{

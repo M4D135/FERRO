@@ -15,7 +15,7 @@ async function fixture({features=[],creation={}}={}){
   const handle=d=>({...d,destroy:noop});
   const texture=d=>{const t={...handle(d),createView:()=>({texture:t})};textures.push(t);return t;};
   const uniforms=group=>{const buffer=group?.entries?.find(e=>e.binding===0)?.resource?.buffer;return buffer?new Float32Array(buffer.data.slice(0)):null;};
-  const pass=descriptor=>{const record={label:descriptor.label,attachment:descriptor.colorAttachments[0],draws:[]};passes.push(record);let pipeline=null,group=null;return {
+  const pass=descriptor=>{const record={label:descriptor.label,attachment:descriptor.colorAttachments[0],depth:descriptor.depthStencilAttachment,draws:[]};passes.push(record);let pipeline=null,group=null;return {
     setPipeline(p){pipeline=p;},setBindGroup(index,g){group=g;},setViewport:noop,setScissorRect:noop,setIndexBuffer:noop,setVertexBuffer:noop,end:noop,
     draw(count){record.draws.push({count,pipeline,group,uniforms:uniforms(group)});},
     drawIndexed(count,n=1){record.draws.push({count,n,pipeline,group,indexed:true});}};};
@@ -160,4 +160,46 @@ test('scene programs write linear radiance; post.wgsl is the only display transf
     [['uScene',1,2,'float','filtering'],['uBloom',3,4,'float','filtering'],['uReflection',5,6,'float','filtering']]);
   assert(/fn tonemapAgx/.test(wgsl)&&/fn tonemapAces/.test(wgsl)&&/fn tonemapFerro/.test(wgsl));
   assert.equal((wgsl.match(/\btextureSample\(/g)||[]).length,0,'post.wgsl lit ses textures à niveau explicite');
+});
+
+test('la résolution photographique retrouve la nouvelle texture après un aller-retour MSAA', async () => {
+  const f=await fixture({creation:{msaa:4}});
+  const photo=msaa=>{
+    const passes=f.frame({msaa,bloom:true,reflections:true,optique:{contact:{force:.85},entrelacee:true}});
+    const rendu=passes.find(p=>p.label==='FERRO scene');
+    const resolve=passes.find(p=>p.label==='FERRO résolution photographique');
+    assert.equal(!!resolve,msaa);
+    if(msaa){
+      assert.equal(resolve.draws[0].group.entries[0].resource,rendu.attachment.view);
+      assert.equal(resolve.draws[0].group.entries[1].resource,rendu.depth.view);
+      assert.equal(resolve.draws[0].pipeline.depthStencil.depthCompare,'always');
+      assert(!passes.some(p=>p.label==='FERRO SSR depth resolve'));
+      const ssr=passes.find(p=>p.label==='FERRO screen space reflections');
+      assert(ssr.draws[0].group.entries.some(e=>e.resource===resolve.depth.view));
+    }
+    return rendu.attachment.view;
+  };
+  const initiale=photo(true);
+  assert.equal(photo(true),initiale);
+  photo(false);
+  assert.notEqual(photo(true),initiale);
+  const sansOptique=f.frame({msaa:true,bloom:true,reflections:true});
+  assert(sansOptique.some(p=>p.label==='FERRO SSR depth resolve'));
+  f.renderer.dispose();
+});
+
+test('0.3.95 · le lissage extérieur ne provoque aucune alternance de la grille de contact',async()=>{
+  const f=await fixture({creation:{naturalLighting:true,msaa:4}});
+  for(const msaa of [false,true,false]){
+    const passes=f.frame({msaa,bloom:true,optique:{contours:true,entrelacee:true,contact:{force:.94}}});
+    const shadow=passes.find(p=>p.label==='FERRO ombre de contact');
+    const film=passes.find(p=>p.label==='FERRO finition optique');
+    assert.ok(shadow&&film);
+    for(const pass of [shadow,film]){
+      const pixel=pass.draws[0].uniforms.slice(16,20);
+      assert.equal(pixel[2],0,'pas de phase alternée sur la demi-résolution');
+      assert.equal(pixel[3],msaa?0:1,'contours extérieurs uniquement sans MSAA');
+    }
+  }
+  f.renderer.dispose();
 });

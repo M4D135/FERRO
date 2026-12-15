@@ -29,7 +29,7 @@ with Browser() as browser:
    continue;
   }
   // LOT 0.2 : fragment null = pipeline sans étage fragment (profondeur opaque) ; fragmentMasked = second pipeline.
-  const stages=['vertex','fragment','fragmentMasked'].filter(stage=>typeof p[stage]==='string');
+  const stages=['vertex','fragment','fragmentMasked','fragmentCoverage'].filter(stage=>typeof p[stage]==='string');
   for(const stage of stages){row.stageSha256[stage]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p[stage]))),b=>b.toString(16).padStart(2,'0')).join('');row.discards[stage]=(p[stage].match(/\\bdiscard\\b/g)||[]).length;if(stage!=='vertex'&&p[stage]===p.vertex){modules[stage]=modules.vertex;continue;}modules[stage]=device.createShaderModule({label:name+' '+stage,code:p[stage]});const info=await modules[stage].getCompilationInfo();row.messages.push(...info.messages.map(m=>({stage,type:m.type,line:m.lineNum,message:m.message})));}
   if(row.messages.some(m=>m.type==='error'))continue;
   const entries=[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type:'uniform',minBindingSize:p.uniforms.byteLength}}];
@@ -39,14 +39,25 @@ with Browser() as browser:
   const fxBlend={color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha',operation:'add'},alpha:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha',operation:'add'}};
   const additive={color:{srcFactor:'one',dstFactor:'one',operation:'add'},alpha:{srcFactor:'zero',dstFactor:'one',operation:'add'}};
   const make=async(fragment,format,samples,blend)=>{
-   const desc={label:name+(fragment==='fragmentMasked'?' masked':'')+' '+format,layout,vertex:{module:modules.vertex,entryPoint:p.vertexEntryPoint||'main',buffers:['world','worldPhoto','depth','fx'].includes(name)?mainBuffers:['crowd','crowdShadow'].includes(name)?crowdBuffers:[]},primitive:{topology:'triangle-list'},multisample:{count:samples}};
+   const desc={label:name+(fragment==='fragmentMasked'?' masked':'')+' '+format,layout,vertex:{module:modules.vertex,entryPoint:p.vertexEntryPoint||'main',buffers:['world','worldPhoto','exterior','landscape','depth','fx'].includes(name)?mainBuffers:['crowd','crowdShadow'].includes(name)?crowdBuffers:[]},primitive:{topology:'triangle-list'},multisample:{count:samples}};
    if(modules[fragment])desc.fragment={module:modules[fragment],entryPoint:p.fragmentEntryPoint||'main',targets:depth?[]:[{format,...(blend?{blend}:{})}]};
-   if(['world','worldPhoto','depth','fx','crowd','crowdShadow','crowdPoint'].includes(name))desc.depthStencil={format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal'};
-   try{await device.createRenderPipelineAsync(desc);return true;}catch(e){row.messages.push({type:'error',stage:'pipeline '+fragment+' '+format,message:e.message});return false;}
+   if(['world','worldPhoto','exterior','landscape','depth','fx','crowd','crowdShadow','crowdPoint'].includes(name))desc.depthStencil={format:'depth32float',depthWriteEnabled:true,depthCompare:'less-equal'};
+   if(fragment==='fragmentCoverage'){
+    desc.vertex.entryPoint=p.coverageEntryPoint;
+    desc.fragment.targets[0].writeMask=0;
+   }
+   try{
+    await device.createRenderPipelineAsync(desc);
+    if(p.groundGrouped?.includes(fragment)){
+     desc.fragment.constants={ferro_ground_grouped:1};
+     await device.createRenderPipelineAsync(desc);
+     row.groupedPipelines=(row.groupedPipelines||0)+1;
+    }return true;}catch(e){row.messages.push({type:'error',stage:'pipeline '+fragment+' '+format,message:e.message});return false;}
   };
   const variants=depth?[['depth32float',1,null]]:name==='post'?[...formats.flatMap(f=>[[f,1,null],[f,1,additive]]),[canvasFormat,1,null]]:name==='ssr'?formats.map(f=>[f,1,null]):formats.map(f=>[f,4,name==='fx'?fxBlend:null]);
   row.targets=variants.map(([format,samples,blend])=>format+(samples>1?' x'+samples:'')+(blend===additive?' additive':blend?' blend':''));
   row.pipeline=true;for(const [format,samples,blend] of variants)row.pipeline=(await make('fragment',format,samples,blend))&&row.pipeline;
+  if(modules.fragmentCoverage)for(const [format,samples,blend] of variants)row.pipeline=(await make('fragmentCoverage',format,samples,blend))&&row.pipeline;
   if(modules.fragmentMasked){row.maskedPipeline=true;for(const [format,samples,blend] of variants)row.maskedPipeline=(await make('fragmentMasked',format,samples,blend))&&row.maskedPipeline;}
  }
  device.destroy();return report;

@@ -1,7 +1,7 @@
 {
   "repository": "M4D135/emprise",
-  "commit": "cc004826a506e6979eaaec217748fe85d5cd6ac5",
-  "tree": "8251fffbe0d5d92f6ed65d0810c68c48141614cd",
+  "commit": "e3f364ef44c4610274085cc60748901f759bc4e3",
+  "tree": "237e1090162de68615967147aab26d45f6f281f9",
   "tests": [
     "frame-timestamp.mjs",
     "render-backends-handoff.mjs",
@@ -12,14 +12,14 @@
     "webgpu-renderer.mjs"
   ],
   "files": {
-    "src/game.js": "44f1e7e61e13aae758175b09ded8ea5ac33ae29c",
+    "src/game.js": "93c709c3ede7dc2b8a1d3aeba8bd31cef3c9d621",
     "tests/frame-timestamp.mjs": "189735bba6d42851e64d5a166f06d5589ef48a2e",
     "tests/render-backends-handoff.mjs": "591344d75340e409f4e587d5a2fb0fa0d1d6e050",
     "tests/render-backends.mjs": "20377294ac623ed99821799b92c4723b0fab867d",
-    "tests/renderer-overlay.mjs": "237c5411c100643d0f68f5ce64a56e33efa199cd",
+    "tests/renderer-overlay.mjs": "fa88fd54a170cb1c95802722b734fb805ac6c8c7",
     "tests/renderer-recovery-lifecycle.mjs": "69be0b25ff978af489a72032a78f4441b8eef523",
     "tests/shadow-bias.mjs": "bd8c0ae164c921a509aef70df9356db7da62a4a3",
-    "tests/webgpu-renderer.mjs": "fe3fb0b12467dd838ac189cad9743629dfdc1d85"
+    "tests/webgpu-renderer.mjs": "2e3d8dee79d2d0e00b09292f66da33afc1363381"
   },
-  "scope": "Original EMPRISE renderer lifecycle/backend/overlay/shadow hooks in an isolated host. No EMPRISE main mutation and no complete city/gameplay claim."
+  "scope": "EMPRISE 0.6.8 · isolated current overlay, bloom, backend and shadow tests from the local FERRO unification branch."
 }

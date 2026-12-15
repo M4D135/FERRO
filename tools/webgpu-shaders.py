@@ -86,6 +86,20 @@ def array_replace(src,name):
 # (materials 11.5 to 12.1). WGSL discard demotes to a helper invocation, so the derivatives of surviving fragments are
 # unchanged. The renderer routes each instance group to the right pipeline.
 MASK_VARIANTS={'world','worldPhoto','depth','exterior','landscape'}
+# Exactly the inputs used by ferroMaskPrologue. Share the position calculation
+# and vertex module with the colour pass, including the invariant position.
+COVERAGE_IO=('vWorld','vLocal','vDimensions','vAnchor','vMaterial','vOpacity','vGroundCoverage')
+
+def coverage_entry(code):
+ fields=re.search(r'struct VertexOutput \{([^}]*)\}',code)[1].splitlines()
+ names=(*COVERAGE_IO,'gl_Position')
+ kept=[line for line in fields if any(' '+name+':' in line for name in names)]
+ if len(kept)!=len(names):raise ValueError('worldPhoto: unexpected coverage interface')
+ params,setup=re.search(r'@vertex\s+fn main\((.*?)\) -> VertexOutput \{(.*?main_1\(\);)',code,re.S).groups()
+ body='\n'.join(kept)
+ values=', '.join(re.search(r'(\w+):',line)[1] for line in kept)
+ return code+'\nstruct CoverageOutput {\n'+body+'\n}\n@vertex\nfn coverage('+params+') -> CoverageOutput {' + setup + '\n    return CoverageOutput('+values+');\n}\n'
+
 SEA_DISCARDS=('if(m>12.04&&m<12.06&&max(abs(vWorld.x),abs(vWorld.z))<=4000.)discard;',
               'if(m<12.1&&max(seaOffset.x,seaOffset.y)<uSeaOrigin.z)discard;')
 MASK_PROLOGUE='''
@@ -164,6 +178,12 @@ def linear_crowd(name,program):
  if '0.4545f' in code or CROWD_VIGNETTE.search(code):raise ValueError(name+' : sortie non linéaire')
  return program
 
+# FERRO 0.3.91 (15/12/2026) : groupes de résolution du catalogue de matières. La fonction GLSL groundGrouped() devient
+# la constante de pipeline ferro_ground_grouped (override WGSL), fausse par défaut : le pipeline ordinaire ne garde,
+# après spécialisation, que la lecture d'un seul tableau d'avant 0.3.91. Les étages qui la déclarent sont listés dans
+# groundGrouped ; le moteur ne passe la constante qu'à eux.
+GROUND_GROUPED=('fn groundGrouped() -> bool {\n    return false;\n}',
+ 'override ferro_ground_grouped: bool = false;\n\nfn groundGrouped() -> bool {\n    return ferro_ground_grouped;\n}')
 def compile_pair(name,pair):
  srcs={k:strip_comments(pair[k]) for k in ('vertex','fragment')}
  if name in LINEAR_EDITS:srcs['fragment']=linear_output(name,srcs['fragment'])
@@ -199,6 +219,16 @@ def compile_pair(name,pair):
  # Both world fragments share the uniforms, textures and varyings declared by the original GLSL.
  if name in MASK_VARIANTS:
   opaque,srcs['fragmentMasked']=mask_variants(name,srcs['fragment'])
+  if name=='worldPhoto':
+   # Same projection, coverage, cutouts, LOD and water holes as the colour pass.
+   # The sun depth shader has different water rules and cannot be reused here.
+   srcs['fragmentCoverage']=remove_function(srcs['fragmentMasked'],'main')+'\nvoid main(){ferroMaskPrologue();fragColor=vec4(0.);}\n'
+   # Specialise only lighting. Coverage, wind and alpha still use the real material.
+   masked=exact(srcs['fragmentMasked'],'void ferroMaskPrologue(){','bool ferroLeafOnly(){return false;}\nvoid ferroMaskPrologue(){')
+   # Material is flat per instance. Use the same library entry and recipe as the generic shader.
+   before,lighting=masked.split('bool smoothTerrainTint=vColor.w>1.5;')
+   srcs['fragmentMasked']=before+'bool smoothTerrainTint=!ferroLeafOnly()&&vColor.w>1.5;\n'+ \
+    'float litMaterial=ferroLeafOnly()?27.125:vMaterial;\n'+re.sub(r'\bvMaterial\b','litMaterial',lighting)
   if opaque is None:del srcs['fragment']
   else:srcs['fragment']=opaque
  # Vertex output and fragment input locations must match by semantic name.
@@ -215,6 +245,8 @@ def compile_pair(name,pair):
   src=re.sub(r'\bgl_VertexID\b','gl_VertexIndex',src);src=re.sub(r'\bgl_InstanceID\b','int(gl_InstanceIndex)',src)
   def io(m):
    if m['layout']:return m[0]
+   if stage=='fragmentCoverage' and m['way']=='in' and m['name'] not in COVERAGE_IO:
+    return m['type']+' '+m['name']+';'
    if stage=='vertex' and m['way']=='in':raise ValueError('Vertex input missing location '+m[0])
    loc=0 if stage!='vertex' and m['way']=='out' else varyings[m['name']]
    return f"layout(location={loc}) "+(m['flat'] or '')+m['way']+' '+m['type']+' '+m['name']+';'
@@ -262,11 +294,26 @@ def compile_pair(name,pair):
    src=re.sub(r'\bvoid\s+main\s*\(', 'void ferro_main(',src)
    src+='\nvoid main(){ferro_main();gl_Position.z=(gl_Position.z+gl_Position.w)*.5;}\n'
   glsl='#version 450 core\n'+'\n'.join(definitions)+'\n'+src
-  path=WORK/(name+'.'+('vert' if stage=='vertex' else 'masked.frag' if stage=='fragmentMasked' else 'frag'));path.write_text(glsl)
+  suffix={'vertex':'vert','fragment':'frag','fragmentMasked':'masked.frag','fragmentCoverage':'coverage.frag'}[stage]
+  path=WORK/(name+'.'+suffix);path.write_text(glsl)
   wgsl=path.with_suffix(path.suffix+'.wgsl')
   result=subprocess.run([str(COMPILER),'vert' if stage=='vertex' else 'frag',str(path),str(wgsl)],capture_output=True,text=True)
   if result.returncode:raise RuntimeError(f'{name} {stage}\n'+result.stdout+result.stderr)
   code=wgsl.read_text()
+  if name in ('world','worldPhoto','exterior','landscape') and 'groundGrouped' in code:
+   code=exact(code,*GROUND_GROUPED);out.setdefault('groundGrouped',[]).append(stage)
+  if name=='worldPhoto' and stage=='fragmentMasked':
+   code=exact(code,'fn ferroLeafOnly() -> bool {\n    return false;\n}',
+    'override ferro_leaf_only: bool = false;\n\nfn ferroLeafOnly() -> bool {\n    return ferro_leaf_only;\n}')
+   out['leafOnly']=True
+  if name=='worldPhoto' and stage=='fragment':
+   # The rigid vertex path with iRotation.w == 98 emits these exact flat inputs.
+   # Material, positions, interpolated tint and normals must remain per triangle.
+   code='override ferro_rigid_smooth: bool = false;\n'+code
+   for varying,value in [('vEmission','0f'),('vOutdoor','1f'),('vOverlay','0f'),('vObject','0f'),
+                         ('vAnchor','vec3f(0f)'),('vDimensions','vec3f(1f)'),('vColor','vec4f(vColor.rgb,2f)')]:
+    code=exact(code,f'    {varying}_1 = {varying};',f'    {varying}_1 = select({varying}, {value}, ferro_rigid_smooth);')
+   out['rigidSmooth']=True
   # GLSL has no non-comparison depth sampler type. Retype only declared depth
   # inputs and preserve the original vec4 result consumed by .r expressions.
   for tex in textures:
@@ -279,6 +326,12 @@ def compile_pair(name,pair):
     if compare:return 'vec4<f32>(textureSampleCompareLevel('+','.join(args)+'),0.0,0.0,1.0)'
     args[-1]='0';return 'vec4<f32>(textureSampleLevel('+','.join(args)+'),0.0,0.0,1.0)'
    code=call_replace(code,'textureSampleLevel',depth_call)
+  # The photo cutout prepass and its colour pass must generate identical
+  # clip positions even when the Metal compiler fuses different operations.
+  if stage=='vertex' and name=='worldPhoto':
+   code=exact(code,'@builtin(position) gl_Position:', '@invariant @builtin(position) gl_Position:')
+   code=coverage_entry(code)
+   out['coverageEntryPoint']='coverage'
   code='diagnostic(off, derivative_uniformity);\n'+code
   wgsl.write_text(code)
   validated=wgsl.with_suffix('.validated.wgsl');r=subprocess.run([str(COMPILER),'wgsl',str(wgsl),str(validated)],capture_output=True,text=True)
