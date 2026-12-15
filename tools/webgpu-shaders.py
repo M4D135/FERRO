@@ -16,6 +16,37 @@ RT.update(DEPTH)
 def source_programs():
  script="""const fs=require('fs'),vm=require('vm');let source=fs.readFileSync('src/ferro/renderer.js','utf8');source=source.replace('globalThis.FRender=', 'globalThis.__ferroShaders={VERT,FRAG,FX_VERT,FX_FRAG,DEPTH_FRAG,POST_VERT,SKY_FRAG,SSR_FRAG,POST_FRAG,PDR_GLSL,photoFragment};globalThis.FRender=');vm.runInThisContext(source);const s=globalThis.__ferroShaders;const result={worldPhoto:{vertex:s.VERT,fragment:s.photoFragment(s.FRAG,true)},world:{vertex:s.VERT,fragment:s.FRAG},depth:{vertex:s.VERT,fragment:s.DEPTH_FRAG},sky:{vertex:s.POST_VERT,fragment:s.SKY_FRAG},fx:{vertex:s.FX_VERT,fragment:s.FX_FRAG},post:{vertex:s.POST_VERT,fragment:s.POST_FRAG},ssr:{vertex:s.POST_VERT,fragment:s.SSR_FRAG}};console.log(JSON.stringify(result));"""
  result=json.loads(subprocess.check_output([NODE,'-e',script],cwd=ROOT,text=True))
+ # Natural lighting reuses the exact catalogue, skin, microgeometry and coastal strata.
+ # Specialize the two disjoint draw families before translation, not at game build.
+ world=result['world']
+ def between(a,b):
+  source=world['fragment']
+  if source.count(a)!=1 or source.count(b)!=1: raise ValueError('outdoor include: '+a+' / '+b)
+  return source[source.index(a):source.index(b,source.index(a)+len(a))]
+ code=(ROOT/'src/ferro/wgsl/exterior.glsl').read_text()
+ blocks={'PREAMBLE':world['fragment'].split('    // Smooth landscape and track pigments')[0],
+  'OBJECT_LIBRARY':between('    if(library){','    if(m>19.05&&m<19.15){').split('#endif')[0],
+  'SKIN_FIBRES':between('bool isSkin=vMaterial==18.03125','    // FERRO 0.3.53 : sols naturels du terrain'),
+  'LANDSCAPE':between('    // FERRO 0.3.53 : sols naturels du terrain','    if(m>2.5&&m<3.5)pbrWeight=1.;')}
+ # The exterior pass uses both the base and the fine strata at independent scales.
+ # Shift them with a continuous metric warp instead of a second lookup of each.
+ blocks['LANDSCAPE']=exact(blocks['LANDSCAPE'],'vec2 wp=vWorld.xz;',"""vec2 wp=vWorld.xz;
+      vec2 ripple=vec2(noise(wp*.19),noise(wp*.23+5.73))-.5;
+      wp+=ripple*.74+vec2(.24,-.31)*(noise(wp*.72)-.5);""").replace('groundFetch(', 'groundRead(')
+ blocks['OBJECT_LIBRARY']=blocks['OBJECT_LIBRARY'].replace('groundFetch(', 'groundRead(')
+ for token,block in blocks.items():code=exact(code,'@@'+token+'@@',block)
+ for name,ground in [('exterior',False),('landscape',True)]:
+  main=code.split('@@OBJECT@@')
+  assert len(main)==2
+  objects,terrain=main[1].split('@@TERRAIN@@')
+  terrain,lighting=terrain.split('@@LIGHT@@')
+  result[name]={'vertex':world['vertex'],'fragment':main[0]+(terrain if ground else objects)+lighting}
+ sky=result['sky']
+ start=sky['fragment'].index('    if(ray.y>-.03){')
+ end=sky['fragment'].index('    }',start)+5
+ deck=(ROOT/'src/ferro/wgsl/cumulus.glsl').read_text()
+ result['cloudscape']={'vertex':exact(sky['vertex'],'vec4(p*2.-1.,0.,1.);','vec4(p*2.-1.,1.,1.);'),
+                       'fragment':sky['fragment'][:start]+deck+sky['fragment'][end:]}
  return result
 
 def strip_comments(src):return re.sub(r'/\*.*?\*/|//[^\n]*','',src,flags=re.S)
@@ -54,7 +85,7 @@ def array_replace(src,name):
 # fragment rejects first, before any material or lighting work: ground cover, opacity fades and the holed sea planes
 # (materials 11.5 to 12.1). WGSL discard demotes to a helper invocation, so the derivatives of surviving fragments are
 # unchanged. The renderer routes each instance group to the right pipeline.
-MASK_VARIANTS={'world','worldPhoto','depth'}
+MASK_VARIANTS={'world','worldPhoto','depth','exterior','landscape'}
 SEA_DISCARDS=('if(m>12.04&&m<12.06&&max(abs(vWorld.x),abs(vWorld.z))<=4000.)discard;',
               'if(m<12.1&&max(seaOffset.x,seaOffset.y)<uSeaOrigin.z)discard;')
 MASK_PROLOGUE='''
@@ -85,7 +116,8 @@ def mask_variants(name,fragment):
   exact(fragment,DEPTH_MASK,DEPTH_MASK)
   return None,fragment
  core=exact(exact(exact(fragment,'groundCoverDiscard();'),'opaqueOpacityDiscard();'),'leafCutDiscard();')
- for target in SEA_DISCARDS:core=exact(core,target)
+ if name not in ('exterior','landscape'):
+  for target in SEA_DISCARDS:core=exact(core,target)
  opaque=remove_function(remove_function(remove_function(core,'groundCoverDiscard'),'opaqueOpacityDiscard'),'leafCutDiscard')
  if re.search(r'\bdiscard\b',opaque):raise ValueError(name+' : discard restant dans le fragment opaque')
  main=list(re.finditer(r'\bvoid\s+main\s*\(\s*\)\s*\{',core))
@@ -110,7 +142,7 @@ WORLD_LINEAR=(('color=color/(color+vec3(.76));',''),('color=pow(max(color,vec3(0
 SKY_LINEAR=(('color=color/(color+vec3(.76));color=pow(max(color,vec3(0.)),vec3(.4545));',''),
  ('float vignette=pow(max(0.,16.*vUV.x*vUV.y*(1.-vUV.x)*(1.-vUV.y)),.13);',''),
  ('fragColor=vec4(color*mix(.76,1.,vignette),0.);','fragColor=vec4(color,0.);'))
-LINEAR_EDITS={'world':WORLD_LINEAR,'worldPhoto':WORLD_LINEAR,'sky':SKY_LINEAR}
+LINEAR_EDITS={'world':WORLD_LINEAR,'worldPhoto':WORLD_LINEAR,'sky':SKY_LINEAR,'cloudscape':SKY_LINEAR}
 def linear_output(name,fragment):
  for target,replacement in LINEAR_EDITS[name]:fragment=exact(fragment,target,replacement)
  if re.search(r'\.4545\b',fragment):raise ValueError(name+' : courbe d’affichage restante')
@@ -145,10 +177,10 @@ def compile_pair(name,pair):
   f=srcs['fragment'].replace('photoBspline(highp sampler2D carte,','photoBspline(')
   f=f.replace('photoBspline(uOmbreTuile,','photoBspline(').replace('texture(carte,tap)','texture(uOmbreTuile,tap)')
   srcs['fragment']=f
- if name in ('world','worldPhoto','fx'):
+ if name in ('world','worldPhoto','fx','exterior','landscape'):
   srcs['vertex']='#define CAMERA_RELATIVE_OVERLAY\n'+srcs['vertex']
  # FERRO 0.3.53 : la bibliothèque de sols n'existe que sous WebGPU ; WebGL2 garde ses appels GL historiques.
- if name in ('world','worldPhoto'):
+ if name in ('world','worldPhoto','exterior','landscape'):
   srcs['fragment']='#define FERRO_GROUND_LIBRARY\n'+srcs['fragment']
   srcs['fragment']+='\nuniform vec3 uDrawOrigin;\n'
  declarations={}
@@ -176,7 +208,7 @@ def compile_pair(name,pair):
    if (stage=='vertex' and m['way']=='out') or (stage!='vertex' and m['way']=='in'):
     if m['name'] not in varyings:varyings[m['name']]=len(varyings)
  out={'uniforms':uniforms,'textures':textures,'entryPoint':'main','sourceSha256':hashlib.sha256((pair['vertex']+pair['fragment']).encode()).hexdigest()}
- if name in LINEAR_EDITS:out['output']='linear'
+ if name in LINEAR_EDITS or name in ('exterior','landscape'):out['output']='linear'
  if name in MASK_VARIANTS:out['fragment']=None
  for stage,src in srcs.items():
   src=UNIFORM.sub('',src);src=re.sub(r'#version[^\n]*','',src);src=re.sub(r'precision\s+\w+\s+\w+\s*;','',src)
