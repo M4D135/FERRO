@@ -52,6 +52,9 @@
     ['marseilleTiles',23.75,40,2.00,3,1,0],
     ['palmBark',25.875,41,1.00,1,1,0],
     ['oliveBark',25.75,42,.80,1,1,0],
+    ['leafLitter',25.375,43,1.31,0,1,0],
+    ['ochreClay',24.875,44,1.72,0,1,0],
+    ['coralSand',24.75,45,1.81,0,1,0],
     // Reprises après toutes les couches : carbone verni, la trame cuite du carbone (couche 18) sous le vernis
     // brillant de la famille laquée.
     ['varnishedCarbon',16.375,18,.12,2,.25,0],
@@ -60,7 +63,8 @@
   ].map(([name,id,layer,tile,mode,relief,near])=>Object.freeze({name,id,layer,tile,mode,relief,near})));
   const MATERIALS = Object.freeze({
     faceSkin:18.03125,leftPalm:18.05859375,rightPalm:18.06640625,bodySkin:18.09375,
-    coastalGround:25.25,linenCanvas:29.0625,weatheredBrass:1.0625,
+    coastalGround:25.25,coastalStrata:25.3125,leafLitter:25.375,ochreClay:24.875,coralSand:24.75,
+    linenCanvas:29.0625,weatheredBrass:1.0625,
     weatheredAsphalt:21,weatheredConcrete:22,weatheredStone:23,weatheredPaint:24,
     organicSoil:25,fibrousBark:26,botanicalFoliage:27,fineLeather:28,wovenFabric:29,
     plateBark:26.25,fissuredBark:26.375,broadLeaves:27.25,cutLeaves:27.125,pineNeedles:27.375,limeStucco:22.25,
@@ -958,7 +962,7 @@ ${SURFACE_NOISE_RESULT}
   // 3 prairie, 4 gravier, 5 neige. Couleur sRGB et hauteur ; normale, rugosité, occlusion. Deux lectures décalées
   // selon un indice lent, mêlées par la hauteur cuite : la tuile ne se répète plus en damier. Les gradients viennent
   // de l'appelant, calculés hors des branches.
-  float groundScale(float layer){return layer<.5?2.5:layer<1.5?2.:layer<2.5?4.:layer<3.5?1.6:layer<4.5?1.4:3.5;}
+  float groundScale(float layer){return layer>42.5?(layer<43.5?1.31:layer<44.5?1.72:1.81):layer<.5?2.5:layer<1.5?2.:layer<2.5?4.:layer<3.5?1.6:layer<4.5?1.4:3.5;}
   void groundFetch(float layer,vec2 p,vec2 gx,vec2 gy,out vec4 albedo,out vec4 detail){
     float k=noise(p*.43+vec2(layer*7.31,layer*3.17))*6.;
     float i=floor(k),f=fract(k);
@@ -1117,7 +1121,7 @@ float derme(vec3 p){
     bool lightSoil=smoothTerrainTint&&vMaterial==8.125;
     bool roadGrain=smoothTerrainTint&&vMaterial==14.125,roadPaint=smoothTerrainTint&&vMaterial==14.25;
     bool trackAsphalt=smoothTerrainTint&&vMaterial==21.125;
-${detail?`    bool coastal=smoothTerrainTint&&vMaterial==25.25;
+${detail?`    bool coastal=smoothTerrainTint&&(vMaterial==25.25||vMaterial==25.3125);
 `:''}    bool terrainUV=smoothTerrainTint&&(${detail?'coastal||':''}lightSoil||roadGrain||roadPaint||vMaterial==25.125||trackAsphalt);
     vec2 uv=terrainUV?vWorld.xz:(an.y>.65?vSurface.xz:(an.x>an.z?vSurface.zy:vSurface.xy));
     float recipe=vMaterial>20.5&&vMaterial<29.5?floor(vMaterial+.5)-20.:0.;
@@ -1810,7 +1814,37 @@ if(isSkin){
     }
     // FERRO 0.3.53 : sols naturels du terrain lus dans la bibliothèque cuite, avec relief, rugosité et occlusion. La
     // teinte de l'hôte (biome, saison) choisit les deux couches plates et colore ; la pente amène éboulis et roche.
-#ifdef FERRO_GROUND_LIBRARY
+${detail?`    // Variante de nappe à trois champs interpolés. R suit la succession
+    // roche (.0), limon (.25), sable sec (.65), sable trempé (1). G décrit
+    // le couvert vivant. B délimite exclusivement la terre foulée.
+    bool strata=smoothTerrainTint&&vMaterial==25.3125;
+    float shore=0.,damp=0.,meadow=0.,path=0.,seam=0.,bedrock=0.,gravelPatch=0.;
+    if(strata){
+      vec2 p=vWorld.xz;
+      float field=noise(p*.63+vec2(23.8,4.7));
+      float crumb=noise(p*4.86+vec2(8.7,12.3));
+      seam=(field-.5)*.51+(crumb-.5)*.24;
+      float sediment=tintRGB.x;
+      bedrock=max(1.-smoothstep(.0,.225,sediment),1.-smoothstep(.59,.82,geometricNormal.y+seam*.17));
+      shore=smoothstep(.285,.62,sediment+seam*.17);
+      damp=smoothstep(.675,.983,sediment+.10*seam);
+      float rim=smoothstep(.16,.76,tintRGB.z+seam*.46);
+      path=rim*(1.-shore)*(1.-bedrock);
+      meadow=smoothstep(.12,1.04,tintRGB.y+seam);
+      // Seul le couloir fourni par l'hôte est susceptible de porter un
+      // banc de gravier. Un champ indépendant le fragmente à deux échelles.
+      if(tintRGB.z>.14){
+        float patchiness=.62*noise(p*2.35+9.4)+.38*noise(p*8.46);
+        gravelPatch=smoothstep(.15,.55,tintRGB.z)*smoothstep(.652,.825,patchiness)*(1.-shore)*(1.-bedrock);
+      }
+      vec3 compost=mix(vec3(.107,.060,.029),vec3(.104,.159,.048),meadow);
+      vec3 earth=mix(compost,vec3(.255,.143,.071),path);
+      vec3 beach=mix(vec3(.833,.658,.398),vec3(.339,.202,.101),damp);
+      tintRGB=mix(mix(earth,beach,shore),vec3(.286,.221,.157),bedrock)*(1.+seam*.43);
+      base=tintRGB;roughness=.88;metalness=0.;cavity=1.;
+      n=geometricNormal;
+    }
+`:''}#ifdef FERRO_GROUND_LIBRARY
     // 0.3.54 : toutes les familles sol (8) et pierre (9) du terrain, recettes 25/23 comprises : plus de bande lisse.
     bool groundLibrary=uGroundReady>.5&&smoothTerrainTint&&m>7.5&&m<9.5;
     if(groundLibrary){
@@ -1830,33 +1864,56 @@ if(isSkin){
       float wRock=m>8.5?1.:smoothstep(.80-.18*wSnow,.60-.18*wSnow,ny+gBreak*.08);
       float wScree=(1.-wRock)*(1.-wSnow)*(1.-smoothstep(.82,.95,ny+gBreak*.10))*.9;
       vec2 wp=vWorld.xz;
+      vec2 flatX=dwx.xz,flatY=dwy.xz;
       vec4 gA=vec4(.5),gD=vec4(.5,.5,.9,1.),tA=vec4(.5),tD=vec4(.5,.5,.9,1.);
-      if(wRock<.99){
-        float sa=groundScale(la);groundFetch(la,wp/sa,dwx.xz/sa,dwy.xz/sa,gA,gD);
+${detail?`      if(strata){
+        // Le couvert teinte l'humus. L'albédo cuit, son relief et son
+        // occlusion restent liés, y compris à angle rasant.
+        la=43.;lb=shore>.01?45.:44.;
+        wb=max(shore,path);wa=1.-wb;
+        if(wb>.992){la=lb;wa=1.;wb=0.;}
+        wRock=bedrock;wScree=gravelPatch;wSnow=0.;
+        mat2 angle=mat2(.803,.596,-.596,.803);
+        wp=angle*wp;flatX=angle*flatX;flatY=angle*flatY;
+      }
+`:''}      if(wRock<.99){
+        float sa=groundScale(la);groundFetch(la,wp/sa,flatX/sa,flatY/sa,gA,gD);
         float flatT=wb/max(wa+wb,1e-4);
         // Le choix de matière reste ancré dans le monde, y compris au bord du champ.
         // Le détail fin seul peut s'atténuer avec l'excentricité du regard.
         if(flatT>.03){
-          float sb=groundScale(lb);groundFetch(lb,wp/sb,dwx.xz/sb,dwy.xz/sb,tA,tD);
+          float sb=groundScale(lb);groundFetch(lb,wp/sb,flatX/sb,flatY/sb,tA,tD);
           float t=groundHeightBlend(gA.a,tA.a,flatT);gA=mix(gA,tA,t);gD=mix(gD,tD,t);
         }
-${detail?`        if(coastal){
+${detail?`        if(coastal&&!strata){
           // Bancs discontinus de la couche gravier commune, plus présents sur terre battue.
           float shingle=smoothstep(.41,.78,noise(wp*.71)*.73+noise(wp*4.4)*.27);
           wScree=max(wScree,(.18+.65*shingle)*(.81*wEarth+.29*wSand)*(1.-wRock));
         }
 `:''}        if(wScree>.03){
-          groundFetch(4.,wp/1.4,dwx.xz/1.4,dwy.xz/1.4,tA,tD);
-          float t=groundHeightBlend(gA.a,tA.a,wScree);gA=mix(gA,tA,t);gD=mix(gD,tD,t);
+          groundFetch(4.,wp/1.4,flatX/1.4,flatY/1.4,tA,tD);
+          float t=${detail?'strata?wScree*.77*smoothstep(.40,.71,tA.a):':''}groundHeightBlend(gA.a,tA.a,wScree);gA=mix(gA,tA,t);gD=mix(gD,tD,t);
         }
         // Détail rapproché : la même matière 4,7 fois plus fine sous les roues et devant le capot.
         float nearW=(1.-smoothstep(6.,14.,gDist))*(1.-fovea);
         if(nearW>.02){
-          float sn=groundScale(la)/4.7;groundFetch(la,wp/sn+vec2(.37,.61),dwx.xz/sn,dwy.xz/sn,tA,tD);
+          float sn=groundScale(la)/4.7;
+${detail?`          if(strata){
+            mat2 rot=mat2(.624,.781,-.781,.624);
+            groundRead(la,(rot*wp)/sn+.37,rot*flatX/sn,rot*flatY/sn,tA,tD);
+            tD.xy=(tD.xy-.5)*rot+.5;
+          }else
+`:''}          groundFetch(la,wp/sn+vec2(.37,.61),dwx.xz/sn,dwy.xz/sn,tA,tD);
           gA.rgb*=mix(1.,.80+.40*tA.a,nearW*.55);gD.xy+=(tD.xy-.5)*.9*nearW;
         }
       }
       vec3 gPert=vec3(gD.x*2.-1.,0.,gD.y*2.-1.);
+${detail?`      if(strata){
+        mat2 angle=mat2(.803,.596,-.596,.803);
+        gPert.xz=(gPert.xz*angle)*.77;
+        wp=wp*angle;
+      }
+`:''}
       if(wRock>.01){
         // Roche : dessus sur les replats, de côté sur les parois. De près, la tuile de 4 m.
         float topW=smoothstep(.55,.85,an.y),farW=smoothstep(45.,150.,gDist);
@@ -1933,6 +1990,15 @@ ${detail?`    // Sédiments. La teinte continue porte l'humidité et la couvertu
       float wetC=(1.-smoothstep(.285,.55,tintRGB.g))*(1.-grassC)*smoothstep(.32,.43,tintRGB.r);
       float bankC=noise(uvC*1.6)+.28*noise(uvC*7.7)-.64;
       float washC=smoothstep(.13,.41,bankC);
+      if(strata){
+        sandC=shore;wetC=damp;grassC=meadow;
+        float soil=(1.-shore)*(1.-bedrock);
+        float mats=smoothstep(.32,.68,noise(uvC*.94)*.66+.34*noise(uvC*9.));
+        vec3 moss=mix(vec3(.076,.056,.021),vec3(.103,.187,.041),mats);
+        float growth=meadow*soil*(1.-path);
+        base=mix(base,base*.22+moss*.77,growth*.89);
+        base*=1.+soil*(.37*bankC+.29*(mats-.5));
+      }
       // Le sable mouillé et le lit du chemin restent distincts du pâturage.
       base=mix(base,tintRGB*(1.+bankC*.19),flatC*(groundLibrary?.30:.63));
       base*=1.-.24*wetC;
@@ -1942,7 +2008,7 @@ ${detail?`    // Sédiments. La teinte continue porte l'humidité et la couvertu
         float fineC=1.-smoothstep(.0012,.0046,pxC);
         float dustC=1.-smoothstep(.00029,.0013,pxC);
         vec2 stC=mat2(.8,.6,-.6,.8)*uvC;
-        float ripC=sin(stC.y*49.+noise(uvC*1.82)*5.+.6*noise(stC*7.))*sandC*flatC*(.34+bankC);
+        float ripC=sin(stC.y*49.+noise(uvC*1.82)*5.+.6*noise(stC*7.))*sandC*flatC*(.47+bankC);
         float gritC=(noise(uvC*62.)-.5)*nearC;
         float gritD=(noise(stC*234.)-.5)*fineC;
         float gritE=(noise(uvC*863.)-.5)*dustC;
@@ -1955,8 +2021,53 @@ ${detail?`    // Sédiments. La teinte continue porte l'humidité et la couvertu
         float depthC=.00032*gritF+.00038*ironF+.00105*ripC*nearC+.0011*gritC+.00054*gritD+.00022*gritE;
         base*=1.+grainC+.068*ripC*nearC;
         // Eclats irréguliers de 2 à 33 mm, couleur et facettes liées à la même inclusion.
-        float fractionC=flatC*(1.-.85*grassC)*(.78-.49*sandC+.34*washC);
-        for(int octaveC=0;octaveC<2;++octaveC){
+        float fractionC=strata?gravelPatch*(.63+.37*washC):flatC*(1.-.85*grassC)*(.78-.49*sandC+.34*washC);
+        if(strata){
+          // La couche fine est analytique sur les deux moteurs. Des nervures
+          // incisées coïncident avec la teinte des limbes et l'ombre du pli.
+          float forest=(1.-sandC)*(1.-path)*(1.-bedrock);
+          float detailMask=forest*(1.-smoothstep(.003,.012,pxC));
+          if(detailMask>.008){
+            vec2 field=mat2(.937,-.349,.349,.937)*uvC;
+            for(int k=0;k<2;k++){
+              float scale=k==0?4.23:9.34;
+              vec2 cellP=(k==0?field:stC)*scale;
+              cellP.x+=hash(vec2(floor(cellP.y),21.1));
+              vec2 id=floor(cellP);
+              float rnd=hash(id.yx+1.6),seed=hash(id+17.3);
+              vec2 local=fract(cellP)-.5-.33*(vec2(seed,rnd)-.5);
+              vec2 axis=normalize(vec2(hash(id+1.6),hash(id.yx+31.7))-.5+.0001);
+              float widthSeed=hash(id-11.4);
+              float u=dot(axis,local)/(.155+.163*widthSeed);
+              float taper=1.-u*u;
+              float v=dot(vec2(-axis.y,axis.x),local)-.094*(seed-.5)*taper;
+              float av=abs(v);
+              float aa=max(.002,pxC*scale*.72);
+              float thin=step(.79,rnd);
+              float width=mix(.025+.087*seed,.008+.005*seed,thin);
+              float edge=width*mix(max(0.,taper),1.-.25*abs(u),thin)*(1.-.28*u)-av;
+              edge+=.014*gritC+.012*gritD;
+              float center=1.-smoothstep(.001,.006+aa,av);
+              float vein=abs(fract(u*4.7-18.*av+.24*gritC)-.5);
+              float rib=1.-smoothstep(.01,.12+aa*3.,vein);
+              float pigment=hash(id.yx-3.);
+              float caught=smoothstep(.18,.35,hash(id+8.)+.77*seam-.25*meadow);
+              float visible=detailMask*caught*(1.-smoothstep(.94,1.03,abs(u)));
+              float leafMask=smoothstep(-aa,aa,edge+.004*center)*visible;
+              float rimMask=smoothstep(-.037-aa,-.002,edge)*visible;
+              vec3 brown=mix(vec3(.069,.031,.011),vec3(.299,.134,.033),pigment);
+              vec3 hue=mix(brown,vec3(.169,.173,.041),smoothstep(.74,.97,rnd));
+              hue=mix(hue,vec3(.084,.052,.025),thin*.65);
+              float shadow=max(0.,rimMask-leafMask);
+              base*=1.-.44*shadow;
+              cavity*=1.-.34*shadow;
+              base=mix(base,hue*(.85+.42*center+.19*rib+.59*gritC+.33*gritD-1.42*v),leafMask);
+              depthC+=leafMask*(.0014+.00084*center+.00031*rib+.0052*v)-.00048*rimMask;
+              roughness=mix(roughness,.67+.24*seed,leafMask);
+            }
+          }
+        }
+        if(fractionC>.001)for(int octaveC=0;octaveC<2;++octaveC){
           vec2 gridC=octaveC==0?uvC*15.3:stC*65.7;
           vec2 idC=floor(gridC);
           float seedC=hash(idC),toneC=hash(idC.yx+36.);

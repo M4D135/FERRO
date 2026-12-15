@@ -44,7 +44,7 @@
     }
 @@TERRAIN@@
     bool isSkin=false;
-    bool coastal=vMaterial==25.25;
+    bool coastal=vMaterial==25.25||vMaterial==25.3125;
 @@LANDSCAPE@@
 @@LIGHT@@
     float dist=length(uEye-vWorld);

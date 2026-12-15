@@ -9,7 +9,7 @@
 // tuile en mètres, relief). Une nouvelle matière s'ajoute en fin de liste, ici et là-bas ; MATIERES_COUNT et
 // BAKE.groundLayers (webgpu-renderer.js, 6 + MATIERES_COUNT) suivent. tests/ferro/materials-library.test.mjs vérifie
 // l'accord des trois.
-const MATIERES_COUNT = 37u;
+const MATIERES_COUNT = 40u;
 
 fn matiereTexel(k : u32, uv : vec2f) -> Ground {
   switch k {
@@ -50,6 +50,9 @@ fn matiereTexel(k : u32, uv : vec2f) -> Ground {
     case 34u: { return mTuilesPlates(uv); }
     case 35u: { return mEcorcePalmier(uv); }
     case 36u: { return mEcorceOlivier(uv); }
+    case 37u: { return mLeafLitter(uv); }
+    case 38u: { return mOchreClay(uv); }
+    case 39u: { return mCoralSand(uv); }
     default: { return mNeutre(uv); }
   }
 }
@@ -94,6 +97,9 @@ fn matiereGain(k : u32) -> f32 {
     case 34u: { return 11.; }
     case 35u: { return 13.; }
     case 36u: { return 13.; }
+    case 37u: { return 4.7; }
+    case 38u: { return 4.0; }
+    case 39u: { return 3.2; }
     default: { return 4.; }
   }
 }
