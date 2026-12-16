@@ -444,7 +444,32 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
         '      vec3 coatEnv=mix(mix(uAmbient*.24,uSkyBottom,.18),sky,smoothstep(-.20,.22,reflected.y));\n      coatEnv=mix(inside,coatEnv,outdoors);\n']];
     const vernis=code=>vernis0368.reduce((c,[neuf,ancien])=>c.replace(neuf,ancien),code);
     // FERRO 0.3.69 : horizon reflété par le mouillé, couchant du ciel et rayons dans l'air. Chaque passage est rétabli avant l'empreinte.
+    // Seule l'initialisation des coins du bruit du ciel change en 0.3.98.
+    // Revenir au bloc exact précédent pour vérifier l'empreinte des autres octets.
+    const nuage0398=`  // FERRO 0.3.98 (BITUME) : un même coin du ciel doit donner le même résultat
+  // depuis les quatre mailles, y compris aux coordonnées négatives.
+  // Le hachage reste entier jusqu'à la conversion des 24 bits de poids fort.
+  precision highp int;
+  float cloudCorner(ivec2 cell){
+    uint h=uint(cell.x)*0x9e3779b1u+uint(cell.y)*0x85ebca77u+0x68bc21ebu;
+    h=(h^(h>>16u))*0x7feb352du;
+    h=(h^(h>>15u))*0x846ca68bu;
+    return float((h^(h>>16u))>>8u)*(1./16777216.);
+  }
+  float noise(vec2 p){
+    ivec2 a=ivec2(floor(p));
+    vec2 b=fract(p);b=b*b*(3.-2.*b);
+    return mix(mix(cloudCorner(a),cloudCorner(a+ivec2(1,0)),b.x),
+               mix(cloudCorner(a+ivec2(0,1)),cloudCorner(a+ivec2(1)),b.x),b.y);
+  }
+`;
+    assert.equal(compiles.filter(c=>c.includes(nuage0398)).length,1,nom+' : hachage entier du ciel');
     const couchant0369=[
+      [nuage0398,`  float noise(vec2 p){
+    vec2 a=floor(p),b=fract(p);b=b*b*(3.-2.*b);
+    return mix(mix(hash(a),hash(a+vec2(1.,0.)),b.x),mix(hash(a+vec2(0.,1.)),hash(a+vec2(1.)),b.x),b.y);
+  }
+`],
       // 0.3.94 : ménisque des perles, peinture et gomme mouillées. Rétablir exactement les sources précédentes.
       ["          // La couche mouillée absorbe une partie du retour diffus. Garder les\n          // petites trouées du ciel plus lumineuses que les masses de feuillage.\n          color*=1.-lacquer*wet*(.21-.12*clearing);\n          color+=trees*gloss*highlight*(.13+.97*clearing)*(.032+.72*wet)*(1.-.35*sheet);\n", "          color+=trees*gloss*highlight*(.22+.78*clearing)*(.032+.72*wet)*(1.-.35*sheet);\n"],
       ["            ((.012+.026*clearing)*shoulder+(.13+1.36*shoulder)*fleck)*smoothstep(.02,.39,lift);\n", "            ((.012+.026*clearing)*shoulder+(.13+.92*shoulder)*fleck)*smoothstep(.02,.39,lift);\n"],
@@ -722,11 +747,27 @@ test('with ombresPhoto, the world shader gains the four effects once each and th
   const debut=a.indexOf('  float shadow(vec3 n,vec3 l,int slot)'),fin=a.indexOf('  void main() {');
   assert(b.includes(a.slice(debut,fin)),'shadow() inchangée (lampes, torche)');
   assert(!b.includes('float sunlight=outdoors>.5?shadow('));
+  assert(!b.includes('g/rayon'), 'la phase de la pénombre ne dépend pas du rayon');
+  assert.match(b,/uvS\+a,z-marge\+dot\(slope,a\)/);
+  assert.match(b,/if\(c5\.w>0\.\)/, 'lame basse facultative');
+  assert.match(b,/cielLibre\*cielLibre/, 'le ciel réfléchi respecte les appuis');
   // Les autres programmes (profondeur, post, ciel, effets, réflexions d'écran) ne changent pas.
   const autres=f=>f.shaders.map(h=>h.code).filter(code=>code!==monde(f)).join('\n');
   assert.equal(autres(avec),autres(sans));
   assert.equal(avec.renderer.stats.ombresPhoto.penombre,'off');
   sans.renderer.dispose();avec.renderer.dispose();
+});
+
+test('le reflet mouillé épouse les deux bourrelets de la laque sans éclaircir le plat',()=>{
+  const f=fixture(SOURCE,{creation:{...BITUME,ombresPhoto:true,vehiclePaint:true}});
+  const monde=f.shaders.find(h=>h.code.includes('float photoSoleil(')).code;
+  const profil=monde.match(/float arc=exp\(-pow\(abs\(abs\(vSurfaceNormal\.z\)-([.\d]+)\)\/([.\d]+),2\.\)\);/);
+  assert(profil);
+  const amplitude=z=>Math.exp(-(((Math.abs(z)-Number(profil[1]))/Number(profil[2]))**2));
+  assert(amplitude(-.86)>.9&&amplitude(.83)>.9);
+  assert(amplitude(.50)<.01&&amplitude(0)<.01);
+  assert(monde.includes('float shine=pow(1.-clamp(nv,0.,1.),2.)*lacquer*wet*trees;'));
+  f.renderer.dispose();
 });
 
 test('the shadow tile and comparison resources are created with the context, never while drawing',()=>{

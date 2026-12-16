@@ -19,8 +19,8 @@ async function fixture(options={}){
   let instanceBinding=0;
   const handle=d=>({...d,destroy:noop});
   const texture=d=>({...handle(d),createView:()=>({})});
-  const pass=descriptor=>{let bind='',pipeline=null,geometry=null,instances=null;return {
-    setPipeline(p){pipeline=p;},setViewport:noop,setScissorRect:noop,setIndexBuffer:noop,draw:noop,end:noop,
+  const pass=descriptor=>{let bind='',pipeline=null,geometry=null,instances=null,indices=null;return {
+    setPipeline(p){pipeline=p;},setViewport:noop,setScissorRect:noop,setIndexBuffer(b){indices=b;},draw:noop,end:noop,
     setVertexBuffer(slot,buffer,offset=0,size){if(slot===0)geometry=buffer;else {instances={buffer,offset,size};instanceBinding++;}},
     // Comme Chrome : un troisième argument explicite doit être une suite de décalages (0.3.90).
     setBindGroup(index,group,offsets){if(arguments.length>2&&!Array.isArray(offsets)&&!ArrayBuffer.isView(offsets))throw TypeError('The provided value cannot be converted to a sequence.');bind=group.label;},
@@ -31,6 +31,7 @@ async function fixture(options={}){
       const rows=terrain?null:new Float32Array(instances.buffer.data,address,n*16);
       const materials=rows?[...new Set(Array.from({length:n},(_,i)=>rows[i*16+3]))]:[];
       const record={pass:descriptor.label,bind,pipeline:pipeline.label,...parse(pipeline.label),count,n,terrain,materials,instanceBinding,firstInstance,address};
+      if(options.readIndices)record.indices=[...new Uint32Array(indices.data,firstIndex*4,count)];
       draws.push(record);options.drawHook?.(record);
     }};};
   const device={
@@ -82,6 +83,70 @@ function assertMaskedLast(draws,where){
   const last=draws.findLastIndex(d=>d.masked==='false'),first=draws.findIndex(d=>d.masked==='true');
   assert(first<0||first>last,where+' : les groupes masqués suivent tous les opaques');
 }
+
+
+test('opaque sun cards keep winding and fall back after shape edits',async()=>{
+ const a=[0,0,0],b=[1,0,0],c=[0,1,0],n=[0,0,1],m=[0,0,-1];
+ const pair=[[a,b,c,n,n,n],[a,c,b,m,m,m]],triangles=Array(8).fill(pair).flat();
+ const f=await fixture({readIndices:true,creation:{indexRegisteredShapes:true,cullRigidSunCasters:true},register:r=>r.forme('opaque-card',triangles)});
+ f.renderer.setWorld([],[],sun);
+ f.renderer.setLots([{objets:[{...box([0,1,-6],27),shape:'opaque-card'}],centre:[0,1,-6],rayon:4,portee:100}]);
+ const draw=()=>{
+  f.draws.length=0;f.renderer.draw(camera,[],{shadows:true,sunOnly:true,adaptive:false,bloom:false});
+  const shadow=f.draws.find(d=>d.bind==='depth:sun'),colour=f.draws.find(d=>d.bind==='world:main');
+  assert.equal(shadow.count,triangles.length*3);
+  assert.equal(shadow.count,colour.count);
+  return [shadow.indices,colour.indices];
+ };
+ const [compact,colour]=draw();
+ assert.equal(f.renderer.stats.shadowCardTriangles,triangles.length);
+ const [x,y,z]=colour;
+ assert.deepEqual(compact,Array(8).fill([x,y,z,x,z,y]).flat());
+ assert.ok(new Set(colour).size>=6);
+ f.renderer.setPrimitiveIndexing(false);
+ const [full,basic]=draw();assert.deepEqual(full,basic);
+ f.renderer.setPrimitiveIndexing(true);assert.deepEqual(draw()[0],compact);
+ const changed=new Float32Array(triangles.flat(2));changed[18]=.45;
+ f.renderer.updateShape('opaque-card',changed);
+ assert.deepEqual(draw()[0],full);assert.equal(f.renderer.stats.shadowCardTriangles,0);
+ f.renderer.dispose();
+});
+
+test('outdoor 27 cards share a single face only for exact reverse normals and uniform batches',async()=>{
+ const a=[0,0,0],b=[1,0,0],c=[0,1,0],n=[0,0,1],m=[0,0,-1];
+ const pair=[[a,b,c,n,n,n],[a,c,b,m,m,m]],triangles=Array(8).fill(pair).flat();
+ const f=await fixture({readIndices:true,creation:{ombresPhoto:{tuile:512},msaa:4,indexRegisteredShapes:true,cullRigidSunCasters:true,doubleTrees:true},
+  register:r=>{r.forme('paired',triangles);r.forme('bent',[...triangles.slice(0,-1),[a,c,b,m,m,[0,.6,-.8]]]);}});
+ f.renderer.setWorld([],[],sun);
+ const plant=(shape,mat=27,extra)=>({...box([0,1,-6],mat,extra),shape});
+ const draw=(objets,lod=false)=>{
+  const centre=[0,1,-6];
+  f.renderer.setLots([{objets,loin:lod?objets:[],centre,rayon:1,portee:100,bascule:6,detailLointain:lod,lodBlend:lod}]);
+  f.draws.length=0;f.renderer.draw(camera,[],{shadows:true,sunOnly:true,adaptive:false,msaa:true,bloom:false});
+  return f.draws;
+ };
+ const normal=draw([plant('paired'),plant('bent')]);
+ for(const bind of ['world:main','depth:sun']){
+  const [paired,bent]=normal.filter(d=>d.bind===bind);
+  assert.equal(paired.count,triangles.length*3/2);
+  assert.equal(bent.count,triangles.length*3);
+  const p=f.pipelines.find(p=>p.label===paired.pipeline);
+  assert.equal(p.primitive.cullMode,'none');
+  if(bind==='world:main')assert.equal(p.fragment.entryPoint,'card');
+  assert.equal(f.pipelines.find(p=>p.label===bent.pipeline).primitive.cullMode,'back');
+ }
+ assert.equal(f.renderer.stats.doubleTreeTriangles,triangles.length);
+ for(const rows of [[plant('paired'),plant('paired',26.375)],[plant('paired',27,{windResponsive:true})],[plant('paired',27,{groundCover:true})]]){
+  assert.ok(draw(rows).every(d=>d.count===triangles.length*3));
+ }
+ const blend=draw([plant('paired')],true).filter(d=>d.bind.startsWith('world:lod'));
+ assert.equal(blend.length,2);
+ assert.ok(blend.every(d=>d.count===triangles.length*3/2&&d.masked==='true'));
+ f.renderer.setPrimitiveIndexing(false);assert.ok(draw([plant('paired')]).every(d=>d.count===triangles.length*3));
+ f.renderer.setPrimitiveIndexing(true);f.renderer.updateShape('paired',new Float32Array(triangles.flat(2)));
+ assert.ok(draw([plant('paired')]).every(d=>d.count===triangles.length*3));
+ f.renderer.dispose();
+});
 
 test('every group goes to the discard-free pipeline unless it can reject fragments in that view',async()=>{
   const f=await fixture();
@@ -174,7 +239,7 @@ test('the opaque world fragment holds no discard and opaque depth has no fragmen
     const f=await fixture({creation}),world=f.programs[creation.ombresPhoto?'worldPhoto':'world'],depth=f.programs.depth;
     const find=(name,masked,extra={})=>{
       const wanted={name,masked:String(masked),background:'false',overlay:'false',nappe:'false',front:'false',...extra};
-      const found=f.pipelines.filter(p=>Object.entries(wanted).every(([k,v])=>parse(p.label)[k]===v));
+      const found=f.pipelines.filter(p=>!p.vertex.constants?.ferro_tree&&Object.entries(wanted).every(([k,v])=>parse(p.label)[k]===v));
       assert.equal(found.length,1,JSON.stringify(wanted));return found[0];
     };
     const worldOpaque=find('world',false),worldMasked=find('world',true),depthOpaque=find('depth',false),depthMasked=find('depth',true);
@@ -368,4 +433,107 @@ test('les lots éligibles partagent neuf couvertures intermédiaires, deux silho
   f.draws.length=0;vue.pos[2]=0;f.renderer.draw(vue,[],fx);
   assert.equal(f.draws.filter(d=>d.pass==='FERRO scene'&&d.materials.includes(27)).length,1);
   assert.equal(f.renderer.stats.lodBlendLots,0);f.renderer.dispose();
+});
+
+test('photo tree constants apply to whole groups only, leaving mixed and wind-responsive batches intact',async()=>{
+ for(const enabled of [false,true]){
+  const f=await fixture({creation:{msaa:4,ombresPhoto:{tuile:512},treeMaterial:enabled}});
+  f.renderer.setWorld([],[],sun);
+  const plant=(shape,mat,extra)=>box([0,1,-9],mat,{shape,surface:'architecture',color:[.4,.7,.2],...extra});
+  f.draws.length=0;
+  f.renderer.draw(camera,[plant('box',27),plant('octa',26.375),plant('bevel',27),plant('bevel',26.375),
+   plant('ring',27,{windResponsive:true}),plant('sphere',27.125)],{msaa:true,adaptive:false,shadows:false,bloom:false});
+  const main=f.draws.filter(d=>d.bind==='world:main'&&d.masked==='false');
+  assert.equal(main.length,4);
+  const materials=[];
+  for(const d of main){
+   const p=f.pipelines.find(p=>p.label===d.pipeline);
+   assert.equal(p.fragment.constants?.ferro_tree,p.vertex.constants?.ferro_tree);
+   if(p.vertex.constants?.ferro_tree){
+    assert.deepEqual(d.materials,[p.vertex.constants.ferro_tree]);
+    materials.push(p.vertex.constants.ferro_tree);
+   }
+  }
+  assert.deepEqual(materials.sort(),enabled?[26.375,27]:[]);
+  assert.ok(f.draws.some(d=>d.materials.includes(27.125)&&d.masked==='true'&&!d.pipeline.includes(':tree')));
+  f.renderer.dispose();
+ }
+});
+
+test('a range can fully extinguish a grass group inside a mixed lot, never a flower or a surviving tuft',async()=>{
+ const f=await fixture({creation:{ombresPhoto:{tuile:512}}});
+ f.renderer.setWorld([],[],sun);
+ const plant=(shape,z,groundCover,mat)=>box([0,1,z],mat,{shape,groundCover,surface:'architecture'});
+ const plants=[plant('foliage',-8,true,27),plant('bevel',-10,true,26),plant('bevel',-7,false,25),
+  plant('sphere',-1,true,23),plant('sphere',-14,true,23)];
+ for(const distance of [[0,5],[0,30],null]){
+  f.draws.length=0;
+  f.renderer.draw(camera,plants,{time:1,adaptive:false,shadows:false,bloom:false,groundCover:{distance}});
+  const m=f.draws.filter(d=>d.bind==='world:main').flatMap(d=>d.materials);
+  assert.equal(m.includes(27),distance?.[1]!==5);
+  assert.ok(m.includes(26)&&m.includes(25)&&m.includes(23),JSON.stringify({m,distance}));
+ }
+ f.renderer.dispose();
+});
+test('each camera, the sun and the vehicle tile keep their own dynamic actors',async()=>{
+ const f=await fixture({creation:{cullRigidSunCasters:true,cullRigidActors:true,ombresPhoto:{tuile:512},prepassMasked:true}});
+ f.renderer.setWorld([],[],{sunDirection:[0,1,0]});
+ const a=(p,mat,extra)=>({...box(p,mat,extra),shape:'sphere'});
+ const fx={time:1,adaptive:false,shadows:true,sunOnly:true,torch:false,bloom:false,
+   ombreProche:{centre:[0,1,-3],etendue:3.5,debut:3,fin:4}};
+ const view={...camera,sun:{center:[0,1,0],extent:12,depth:60}};
+ const rows=[a([0,1,6],1),a([0,1,-6],2),a([0,1,-45],3),a([0,1,-3],4)];
+ const scene=name=>f.draws.filter(d=>d.bind===name).map(d=>d.materials);
+ const paint=(cam,meshes=rows,settings=fx)=>{f.draws.length=0;f.renderer.draw(cam,meshes,settings);};
+ paint(view);
+ assert.deepEqual(scene('world:main'),[[2,3,4]]);
+ assert.deepEqual(scene('depth:sun'),[[1,2]]);
+ assert.deepEqual(scene('depth:tile-photo'),[[4]]);
+ const each=f.draws.find(d=>d.bind==='depth:sun').count/3;
+ assert.equal(f.renderer.stats.actorTrianglesSkipped,each*2);
+ paint({...view,yaw:Math.PI});
+ assert.deepEqual(scene('world:main'),[[1]]);
+ assert.deepEqual(scene('depth:sun'),[[1,2]]);
+ assert.deepEqual(scene('depth:tile-photo'),[[4]]);
+ rows[0].s=[30,.1,.1];rows[0].r=[0,Math.PI/2,0];
+ paint(view);
+ assert.deepEqual(scene('world:main'),[[1,2,3,4]]);
+ paint(view,[a([0,1,15],1,{windResponsive:true}),a([0,1,16],27.125),a([0,1,25],12.2),a([0,1,35],3,{groundCover:true})],{...fx,ombreProche:null});
+ assert.deepEqual(scene('world:main'),[[1,27.125,f32(12.2),3],[1,27.125,f32(12.2),3]]);
+ f.renderer.dispose();
+});
+
+test('dynamic camera clipping follows the shifted projection and preserves both masked passes',async()=>{
+ const rows=[-50,-14,0,14,50].map((x,i)=>({...box([x,1,-10],1+i,{opacity:.75}),shape:'sphere'}));
+ for(const enabled of [true,false]){
+  const f=await fixture({creation:{cullRigidActors:enabled,ombresPhoto:{tuile:512},prepassMasked:true}});
+  f.renderer.setWorld([],[],sun);
+  for(const [shift,keep] of [[-.8,[3,4]],[.8,[2,3]],[0,[3]]]){
+   f.draws.length=0;
+   f.renderer.draw({...camera,decentrement:[shift,0]},rows,{time:1,shadows:false,adaptive:false,bloom:false});
+   const scene=f.draws.filter(d=>d.bind==='world:main');
+   const expected=enabled?keep:[1,2,3,4,5];
+   assert.deepEqual(scene.map(d=>d.materials),[expected,expected]);
+   assert.equal(scene[0].address,scene[1].address);
+   assert.equal(f.renderer.stats.actorTrianglesSkipped,2*(5-expected.length)*scene[0].count/3);
+  }
+  f.renderer.dispose();
+ }
+});
+
+test('photo WGSL preserves the normals of both leaf faces and skips only unresolved grain',async()=>{
+  const f=await fixture({creation:{ombresPhoto:{tuile:512}}});
+  try {
+    const photo=f.programs.worldPhoto;
+    for(const src of [photo.fragment,photo.fragmentMasked]){
+      assert.match(src,/@builtin\(front_facing\) front: bool/);
+      assert.match(src,/select\(select\(vSurfaceNormal, -vNormal, ferro_tree == 27f\), vNormal, front\)/);
+      assert.match(src,/select\(select\(vSurface, -vFaceNormal, ferro_tree == 27f\), vFaceNormal, front\)/);
+      const body=name=>src.match(new RegExp('fn '+name+'\\([\\s\\S]+?\\n}'))[0];
+      const grain=body('surfaceNoise');
+      assert.match(grain,/<= 0f\)\s*\{\s*return 0\.5f;/);
+      assert.ok(grain.indexOf('noise(')>grain.indexOf('return 0.5f'));
+      assert.doesNotMatch(body('photoSoleil'),/foveaEccentricity\(/);
+    }
+  } finally {f.renderer.dispose();}
 });

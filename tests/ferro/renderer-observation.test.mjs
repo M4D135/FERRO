@@ -12,6 +12,7 @@ async function fixture({compute=true,creation={},formes}={}){
   const pass=d=>{let pipeline=null,instances=null,indices=null;return {setPipeline(p){pipeline=p;},setViewport:noop,setScissorRect:noop,setIndexBuffer(b,type,offset=0){indices={b,offset};},setBindGroup:noop,draw:noop,end:noop,
     setVertexBuffer(slot,buffer,offset=0){if(slot===1)instances={buffer,offset};},
     drawIndexed(count,n=1){draws.push({pass:d.label,pipeline:pipeline.label,count,n,indirect:false});},
+    drawIndirect(buffer,offset){draws.push({pass:d.label,pipeline:pipeline.label,carte:true,vertex:pipeline.vertex,fragment:pipeline.fragment,cull:pipeline.primitive.cullMode,appel:offset/20,region:instances.offset/64});},
     drawIndexedIndirect(buffer,offset){draws.push({pass:d.label,pipeline:pipeline.label,indirect:true,indices,appels:buffer.label,appel:offset/20,sortie:instances.buffer.label,region:instances.offset/64});}};};
   const device={limits:{maxTextureDimension2D:8192},lost:new Promise(()=>{}),addEventListener:noop,destroy:noop,pushErrorScope:noop,popErrorScope:async()=>null,
     createBuffer:d=>{const b={...handle(d),data:new ArrayBuffer(d.size)};buffers.push(b);return b;},createTexture:texture,createSampler:handle,createBindGroupLayout:handle,createPipelineLayout:handle,createBindGroup:handle,
@@ -36,7 +37,7 @@ const bois=(x,z,shape='cylinder')=>({shape,p:[x,0,z],r:[0,.4,0],s:[1,8,1],mat:26
 const houppier=(x,z,shape='sphere')=>({shape,p:[x,0,z],r:[0,.4,0],s:[6,9,6],mat:27.125,color:[.4,.2,.05]});
 const lot=extra=>({objets:[],loin:[],centre:[0,4,-30],rayon:20,portee:900,bascule:60,...extra});
 
-test('les feuilles réutilisent les positions du recto uniquement en couverture et tant que les sommets restent fixes',async()=>{
+test('les feuilles réutilisent les positions du recto pour la couverture et le soleil tant que les sommets restent fixes',async()=>{
   const a=[0,0,0],b=[1,0,0],c=[0,1,0],n=[0,0,1],m=[0,0,-1];
   const triangles=[[a,b,c,n,n,n],[a,c,b,m,m,m]];
   const {renderer,image,dernier}=await fixture({creation:{prepassMasked:true,ombresPhoto:{tuile:512},indexRegisteredShapes:true},
@@ -44,16 +45,20 @@ test('les feuilles réutilisent les positions du recto uniquement en couverture 
   renderer.setLots([lot({objets:[houppier(0,-30,'double')],observe:{seuils:[60]}})]);
   const partage=dernier('FERRO positions des feuilles'),origine=dernier('FERRO indices');
   const scene=()=>image().draws.filter(d=>d.pass==='FERRO scene').map(d=>d.indices);
+  const soleil=()=>image().draws.find(d=>d.pass==='FERRO shadow atlas').indices;
   const [avant,apres]=scene();
+  assert.equal(soleil().b,partage);
   assert.ok(partage);assert.equal(avant.b,partage);assert.equal(apres.b,origine);
   const lire=i=>[...new Uint32Array(i.b.data,i.offset,6)];
   const [x,y,z]=lire(apres);
   assert.deepEqual(lire(avant),[x,y,z,x,z,y]);
   assert.equal(new Set(lire(apres)).size,6);
   renderer.setPrimitiveIndexing(false);assert.deepEqual(scene().map(lire),[lire(apres),lire(apres)]);
-  renderer.setPrimitiveIndexing(true);assert.equal(scene()[0].b,partage);
+  assert.equal(soleil().b,origine);
+  renderer.setPrimitiveIndexing(true);assert.equal(scene()[0].b,partage);assert.equal(soleil().b,partage);
   const miseAJour=new Float32Array(triangles.flat(2));miseAJour[18]=.5;
   renderer.updateShape('double',miseAJour);assert.equal(scene()[0].b,origine);
+  assert.equal(soleil().b,origine);
   renderer.setLots([]);assert.equal(partage.detruit,true);
 });
 
@@ -134,4 +139,30 @@ test('le nuanceur garde les deux silhouettes d’un fondu complémentaires',asyn
   // Marqueur 4+b : opacité 2+b, donc fondu +b. Marqueur 6+b : opacité 4+b, donc fondu −b.
   const fondu=marque=>{const o=marque-2;return o>3.5?4-o:o-2;};
   for(const b of [.02,.5,.98]){assert.ok(Math.abs(fondu(4+b)-b)<1e-9);assert.ok(Math.abs(fondu(6+b)+b)<1e-9);}
+});
+
+test('les feuilles recto verso ne fusionnent que les paires complètes de la matière 27,125 à drapeaux 2',async()=>{
+  const a=[0,0,0],b=[1,0,0],c=[0,1,0],n=[0,0,1],m=[0,0,-1],t=[1,0,0],u=[0,1,0];
+  const triangles=[[a,b,c,n,n,n],[a,c,b,m,t,u]];
+  const {renderer,image,dernier}=await fixture({creation:{prepassMasked:true,ombresPhoto:{tuile:512},indexRegisteredShapes:true,doubleLeaves:true},
+    formes:r=>{r.forme('double',triangles);r.forme('mixte',[...triangles,[a,c,b,m,t,u]]);}});
+  const feuilles=(shape,extra={})=>lot({objets:[{...houppier(0,-30,shape),...extra}],observe:{seuils:[60]}});
+  renderer.setLots([feuilles('double'),feuilles('mixte')]);
+  const sommets=dernier('FERRO feuilles recto verso'),indirect=new Uint32Array(dernier('FERRO appels vides').data);
+  // Ordre a,b,c au recto pour les deux jeux de normales.
+  assert.deepEqual([...new Float32Array(sommets.data)].slice(0,27),[a,n,m,b,n,u,c,n,t].flat());
+  const cartes=()=>image().draws.filter(d=>d.carte);
+  const [avant,apres,...reste]=cartes();
+  assert.equal(avant.cull,'none');assert.equal(apres.cull,'none');
+  assert.equal(avant.vertex.entryPoint,'coverage');assert.equal(apres.vertex.entryPoint,'card');
+  assert.equal(apres.fragment.entryPoint,'card');
+  assert.equal(avant.appel,apres.appel);assert.equal(avant.region,apres.region);
+  assert.equal(indirect[avant.appel*5],3);assert.equal(reste.length,0);
+  assert.equal(avant.pass,'FERRO scene');assert.equal(apres.pass,'FERRO scene');
+  renderer.setPrimitiveIndexing(false);assert.equal(cartes().length,0);
+  renderer.setPrimitiveIndexing(true);assert.equal(cartes().length,2);
+  renderer.updateShape('double',new Float32Array(triangles.flat(2)));assert.equal(cartes().length,0);
+  renderer.setLots([feuilles('double',{windResponsive:true})]);
+  assert.equal(cartes().length,0);assert.equal(sommets.detruit,true);
+  renderer.dispose();
 });

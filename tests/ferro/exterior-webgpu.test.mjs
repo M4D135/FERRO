@@ -35,3 +35,17 @@ test('The outdoor sky is linear and shares the original weather uniforms',()=>{
  assert.match(cloudscape.fragment,/condensate/);
  assert.notEqual(cloudscape.vertex,sky.vertex);
 });
+
+test('Les deux ciels partagent les mêmes coins de bruit, sans sinus dans les nuages',()=>{
+ const field=({fragment})=>{
+  const begin=fragment.indexOf('fn cloudCorner('),end=fragment.indexOf('fn cloud(');
+  assert.ok(begin>=0&&end>begin);
+  const code=fragment.slice(begin,end);
+  assert.match(code,/cloudCorner\(\w+: vec2<i32>\)/);
+  assert.match(code,/floor\(/);
+  assert.equal(code.match(/\bcloudCorner\(/g).length,5);
+  assert.doesNotMatch(code,/\b(?:sin|hash)\(/);
+  return code;
+ };
+ assert.equal(field(sky),field(cloudscape));
+});

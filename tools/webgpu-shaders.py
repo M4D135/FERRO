@@ -100,6 +100,32 @@ def coverage_entry(code):
  values=', '.join(re.search(r'(\w+):',line)[1] for line in kept)
  return code+'\nstruct CoverageOutput {\n'+body+'\n}\n@vertex\nfn coverage('+params+') -> CoverageOutput {' + setup + '\n    return CoverageOutput('+values+');\n}\n'
 
+def double_leaf_vertex(code):
+ # On a homogeneous outdoor card vSurface is vWorld, and vSurfaceNormal
+ # equals vNormal. Carry the reverse local + world normals in these two
+ # slots. Transform both with the very same per-instance rotation.
+ params,body=re.search(r'@vertex\s+fn main\((.*?)\) -> VertexOutput \{([^}]+)\}',code,re.S).groups()
+ code='var<private> backLocal: vec3f;\nvar<private> backWorld: vec3f;\n'+code
+ assignment=re.search(r'    rotation = [^;]+;',code)[0]
+ code=exact(code,assignment,assignment+'\n    if ferro_tree == 27.125f { backWorld = normalize(rotation * (backLocal / max(abs(iScale_1.xyz), vec3f(0.0001f)))); }')
+ return (code+'\n@vertex\nfn card('+params+', @location(6) reverseNormal:vec3f) -> VertexOutput {\n    backLocal = reverseNormal;'+
+         body.replace(' = vSurface;',' = backLocal;').replace(' = vSurfaceNormal;',' = backWorld;')+'}\n')
+
+def double_leaf_fragment(code):
+ # front_facing counts against the 16-input WebGPU limit. The regular entry
+ # keeps all its varyings. Cards pass these five values as exact constants.
+ main=code[code.rindex('@fragment'):]
+ card=exact(main,'fn main(', 'fn card(@builtin(front_facing) front: bool, ')
+ for field,value in [('vMaterial','ferro_tree'),('vOutdoor','1f'),('vOverlay','0f'),('vObject','0f'),('vGroundCoverage','1f')]:
+  param=re.search(r'@location\(\d+\) (?:@interpolate\(flat\) )?'+field+': f32, ',card)[0]
+  card=exact(card,param,'')
+  assignment=re.search(r'    '+field+'_1 = [^;]+;',card)[0]
+  card=exact(card,assignment,'    '+field+'_1 = '+value+';')
+ for field,value in [('vNormal','select(select(vSurfaceNormal, -vNormal, ferro_tree == 27f), vNormal, front)'),
+                     ('vFaceNormal','select(select(vSurface, -vFaceNormal, ferro_tree == 27f), vFaceNormal, front)'),('vSurfaceNormal','vNormal_1'),('vSurface','vWorld')]:
+  card=exact(card,'    '+field+'_1 = '+field+';', '    '+field+'_1 = '+value+';')
+ return code+'\n'+card
+
 SEA_DISCARDS=('if(m>12.04&&m<12.06&&max(abs(vWorld.x),abs(vWorld.z))<=4000.)discard;',
               'if(m<12.1&&max(seaOffset.x,seaOffset.y)<uSeaOrigin.z)discard;')
 MASK_PROLOGUE='''
@@ -184,6 +210,26 @@ def linear_crowd(name,program):
 # groundGrouped ; le moteur ne passe la constante qu'à eux.
 GROUND_GROUPED=('fn groundGrouped() -> bool {\n    return false;\n}',
  'override ferro_ground_grouped: bool = false;\n\nfn groundGrouped() -> bool {\n    return ferro_ground_grouped;\n}')
+def photo_pixel(src):
+ # Zero weight means a constant result. Keep the screen derivatives outside
+ # the branches, and keep the original noise and coordinates on every active tap.
+ src=exact(src,'    return .5+(noise(uv*frequency)-.5)*detail;',
+  '    if(detail<=0.)return .5;\n    return .5+(noise(uv*frequency)-.5)*detail;')
+ src=exact(src,'float fleck=mix(noise(rock),.5,smoothstep(.25,1.5,length(fwidth(rock))));',
+  'float rockBlur=smoothstep(.25,1.5,length(fwidth(rock)));\n        float fleck=rockBlur>=1.?.5:mix(noise(rock),.5,rockBlur);')
+ stone='1.15*smoothstep(.34,.86,noise(vWorld.xz*vec2(71.,67.)))+1.5*smoothstep(.46,.84,noise(vWorld.xz*vec2(233.,219.)))'
+ gate='clamp(1.5-max(fwidth(vWorld.x),fwidth(vWorld.z))*45.,0.,1.)'
+ src=exact(src,'float stone=mix(1.,'+stone+','+gate+');',
+  'float stoneGate='+gate+',stone=1.;\n      if(stoneGate>0.)stone=mix(1.,'+stone+',stoneGate);')
+ for field,weight in [('grit','resolved'),('gravel','fine')]:
+  src=exact(src,'float '+field+'=noise(vWorld.xz*','float '+field+'='+weight+'<=0.?.5:noise(vWorld.xz*')
+ # A single fovea coordinate serves the material, penumbra and far sun.
+ src=exact(src,'float photoSoleil(vec3 n,vec3 l){','float photoSoleil(vec3 n,vec3 l,float fovea){')
+ src=exact(src,'photoSoleil(geometricNormal,uSunDirection)','photoSoleil(geometricNormal,uSunDirection,fovea)')
+ src=exact(src,'float fovea=foveaEccentricity();\n      float v=0.;\n      if(fovea<.48){','float v=0.;\n      if(fovea<.48){')
+ src=exact(src,'float foveaLoin=foveaEccentricity();','float foveaLoin=fovea;')
+ return src
+
 def compile_pair(name,pair):
  srcs={k:strip_comments(pair[k]) for k in ('vertex','fragment')}
  if name in LINEAR_EDITS:srcs['fragment']=linear_output(name,srcs['fragment'])
@@ -196,7 +242,7 @@ def compile_pair(name,pair):
   # splitting image and sampler bindings. The generated WebGPU shader uses the same taps.
   f=srcs['fragment'].replace('photoBspline(highp sampler2D carte,','photoBspline(')
   f=f.replace('photoBspline(uOmbreTuile,','photoBspline(').replace('texture(carte,tap)','texture(uOmbreTuile,tap)')
-  srcs['fragment']=f
+  srcs['fragment']=photo_pixel(f)
  if name in ('world','worldPhoto','fx','exterior','landscape'):
   srcs['vertex']='#define CAMERA_RELATIVE_OVERLAY\n'+srcs['vertex']
  # FERRO 0.3.53 : la bibliothèque de sols n'existe que sous WebGPU ; WebGL2 garde ses appels GL historiques.
@@ -229,6 +275,11 @@ def compile_pair(name,pair):
    before,lighting=masked.split('bool smoothTerrainTint=vColor.w>1.5;')
    srcs['fragmentMasked']=before+'bool smoothTerrainTint=!ferroLeafOnly()&&vColor.w>1.5;\n'+ \
     'float litMaterial=ferroLeafOnly()?27.125:vMaterial;\n'+re.sub(r'\bvMaterial\b','litMaterial',lighting)
+   def tree_tint(src):
+    src=exact(src,'void main() {','bool ferroTree(){return false;}\nvoid main() {')
+    return exact(src,'bool smoothTerrainTint=', 'bool smoothTerrainTint=!ferroTree()&&')
+   opaque=tree_tint(opaque)
+   srcs['fragmentMasked']=tree_tint(srcs['fragmentMasked'])
   if opaque is None:del srcs['fragment']
   else:srcs['fragment']=opaque
  # Vertex output and fragment input locations must match by semantic name.
@@ -306,6 +357,18 @@ def compile_pair(name,pair):
    code=exact(code,'fn ferroLeafOnly() -> bool {\n    return false;\n}',
     'override ferro_leaf_only: bool = false;\n\nfn ferroLeafOnly() -> bool {\n    return ferro_leaf_only;\n}')
    out['leafOnly']=True
+  # A homogeneous tree batch only fixes the material and surface flags.
+  # Keep the original program for lighting, wind, tint, normals and opacity.
+  if name=='worldPhoto' and stage in ('vertex','fragment','fragmentMasked'):
+   code='override ferro_tree: f32 = 0f;\n'+code
+   if stage=='vertex':
+    for field,value in [('iPosition','ferro_tree'),('iRotation','2f')]:
+     code=exact(code,f'    {field}_1 = {field};',
+      f'    {field}_1 = vec4f({field}.xyz, select({field}.w, {value}, ferro_tree > 0f));')
+   else:
+    code=exact(code,'fn ferroTree() -> bool {\n    return false;\n}', 'fn ferroTree() -> bool {\n    return ferro_tree > 0f;\n}')
+    code=exact(code,'    vMaterial_1 = vMaterial;', '    vMaterial_1 = vMaterial;\n    if ferro_tree > 0f { vMaterial_1 = ferro_tree; }')
+   out['treeMaterial']=True
   if name=='worldPhoto' and stage=='fragment':
    # The rigid vertex path with iRotation.w == 98 emits these exact flat inputs.
    # Material, positions, interpolated tint and normals must remain per triangle.
@@ -314,6 +377,13 @@ def compile_pair(name,pair):
                          ('vAnchor','vec3f(0f)'),('vDimensions','vec3f(1f)'),('vColor','vec4f(vColor.rgb,2f)')]:
     code=exact(code,f'    {varying}_1 = {varying};',f'    {varying}_1 = select({varying}, {value}, ferro_rigid_smooth);')
    out['rigidSmooth']=True
+  if name=='worldPhoto' and stage in ('fragment','fragmentMasked'):
+   for field,value in [('vOutdoor','1f'),('vOverlay','0f'),('vObject','0f')]:
+    original=f'select({field}, {value}, ferro_rigid_smooth)' if stage=='fragment' else field
+    code=exact(code,f'    {field}_1 = {original};',
+     f'    {field}_1 = select({original}, {value}, ferro_tree > 0f);')
+   code=double_leaf_fragment(code)
+   out['doubleTreeEntryPoint']='card'
   # GLSL has no non-comparison depth sampler type. Retype only declared depth
   # inputs and preserve the original vec4 result consumed by .r expressions.
   for tex in textures:
@@ -330,7 +400,8 @@ def compile_pair(name,pair):
   # clip positions even when the Metal compiler fuses different operations.
   if stage=='vertex' and name=='worldPhoto':
    code=exact(code,'@builtin(position) gl_Position:', '@invariant @builtin(position) gl_Position:')
-   code=coverage_entry(code)
+   code=double_leaf_vertex(coverage_entry(code))
+   out['doubleLeafEntryPoint']='card'
    out['coverageEntryPoint']='coverage'
   code='diagnostic(off, derivative_uniformity);\n'+code
   wgsl.write_text(code)

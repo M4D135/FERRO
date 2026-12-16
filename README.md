@@ -1,5 +1,15 @@
 # FERRO
 
+FERRO 0.3.102 du 16 décembre 2026 stabilise la pénombre proche par neuf comparaisons centrées sur le récepteur, sans grille à pas variable. Les contacts suivent les flancs des pneus et atténuent aussi le reflet du ciel sur l'eau. Dans chaque groupe de 24 flottants de `contacts.boites`, les indices 19 et 23 donnent en mètres la position avant de la lame depuis le centre et sa demi-envergure. Laisser ce dernier à zéro pour un véhicule sans aileron avant. Les constantes, le nombre de textures et les passes de dessin restent identiques.
+
+La révision locale 0.3.101 du 16 décembre 2026 partage les deux faces des feuillages de BITUME. Le mode `doubleTrees` exige des triangles inversés dont les normales sont exactement opposées. Le mode `doubleLeaves` conserve les deux jeux de normales des feuilles découpées de la matière 27,125 et partage les instances entre profondeur et couleur. L’indexation d’origine reprend pour les formes modifiées, les drapeaux incompatibles et les groupes mélangés. Chaque caméra et le soleil peuvent écarter séparément les pièces rigides hors champ. Le filtre sur les acteurs de la vue est activé avec `cullRigidActors`. Ces choix n’impliquent aucune baisse de définition.
+
+La révision locale 0.3.100 du 16 décembre 2026 spécialise le rendu WebGPU des groupes homogènes de feuillage et d’écorce. Les touffes entièrement hors de portée sont écartées des passes de couleur. Le vernis, les épaules des pneus et les flaques reflètent les trouées du sous-bois.
+
+La révision locale 0.3.99 du 16 décembre 2026 réutilise les rotations de la spirale des ombres de contact. Le tampon à deux canaux conserve huit bits par portée. Le programme photo affine les matières du poste et le reflet des flaques.
+
+La révision locale 0.3.98 du 16 décembre 2026 stabilise les raccords du bruit des nuages. Les variantes photo et extérieur emploient les mêmes sommets de grille en arithmétique entière. Les étoiles, le vent et les paramètres météo restent indépendants de ce changement. Elle est installée dans BITUME 0.2.518.
+
 **FERRO 0.3.97** et **[World Library 0.4.0](world/README.md)** sont communs à DESERT, BITUME, EMPRISE, METAL et Point de rupture. Les 35 modules du moteur et les 10 modules de contenu sont distribués avec deux verrous SHA-256. [Guide d’installation et de qualification](docs/FERRO-UNIFIED.md).
 
 Le rendu WebGPU réunit les profils extérieur et photo. La litière, l’argile ocre et le sable corallien utilisent les couches 43 à 45. La commande de granulat 46 relit la couche de gravier 4. En profil naturel, le lissage des silhouettes reste indépendant de l’alternance des échantillons de contact photo.

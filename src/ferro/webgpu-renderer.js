@@ -5,6 +5,8 @@ const ALIGN=256,align=n=>Math.ceil(n/ALIGN)*ALIGN;
 // Sélection vide partagée (index spatial vide) : figée, aucun appelant ne la remplit.
 const NONE=Object.freeze([]);
 const GEOMETRY=[{arrayStride:24,attributes:[{shaderLocation:0,offset:0,format:'float32x3'},{shaderLocation:1,offset:12,format:'float32x3'}]},{arrayStride:64,stepMode:'instance',attributes:[{shaderLocation:2,offset:0,format:'float32x4'},{shaderLocation:3,offset:16,format:'float32x4'},{shaderLocation:4,offset:32,format:'float32x4'},{shaderLocation:5,offset:48,format:'float32x4'}]}];
+// Un seul sommet par coin de feuille avec les deux normales artistiques.
+const CARTE={arrayStride:36,attributes:[...GEOMETRY[0].attributes,{shaderLocation:6,offset:24,format:'float32x3'}]};
 const RIGID_TERRAIN=[{arrayStride:40,attributes:[{shaderLocation:0,offset:0,format:'float32x3'},{shaderLocation:1,offset:12,format:'float32x3'},{shaderLocation:2,offset:24,format:'float32x4'}]},
  {arrayStride:48,stepMode:'instance',attributes:[{shaderLocation:3,offset:0,format:'float32x4'},{shaderLocation:4,offset:16,format:'float32x4'},{shaderLocation:5,offset:32,format:'float32x4'}]}];
 const FULLSCREEN=`struct V { @builtin(position) p:vec4f, @location(0) uv:vec2f }; @vertex fn vs(@builtin(vertex_index) i:u32)->V { let p=vec2f(f32((i<<1u)&2u),f32(i&2u)); var o:V;o.p=vec4f(p*2.-1.,0.,1.);o.uv=vec2f(p.x,1.-p.y);return o; }`;
@@ -12,6 +14,8 @@ const COPY=FULLSCREEN+`@group(0) @binding(0) var t:texture_2d<f32>;@group(0) @bi
 // FERRO 0.3.76 : finition optique (effects.optique), jumelle de OPTIQUE_* en WebGL 2. Elle travaille sur la radiance linéaire HDR,
 // entre la scène et l'habitacle : ombre de contact à deux portées, mise au point en disque, contraste de pellicule et grain.
 const OPTIQUE_WGSL=`const compactContact=false;
+override alterner:bool=false;
+override profondeurDeChamp:bool=true;
 struct Reglages {projection:vec4f,contact:vec4f,net:vec4f,film:vec4f,pixel:vec4f,regard:vec4f};
 @group(0) @binding(0) var<uniform> r:Reglages;
 @group(0) @binding(1) var profondeur:texture_depth_2d;
@@ -46,18 +50,28 @@ fn bruit(p:vec2f)->f32 {return fract(52.9829189*fract(dot(p,vec2f(.06711056,.005
   // complémentaires. Chaque pixel garde les deux portées et sa profondeur native.
   // z alternates native contact samples. w only filters outdoor silhouettes.
   // Never alternate the already half-resolution outdoor contact buffer.
-  let pair=r.pixel.z>.5;
+  let pair=alterner;
   let phase=select(0,2*((i32(s.position.x)^i32(s.position.y))&1),pair);
   let count=select(32,16,pair);
+  // Même spirale dorée, mêmes rayons par pixel. La phase détermine
+  // le premier angle. Les incréments 1,3,1,3 suivent 0,1,4,5… ou 2,3,6,7…
+  let a0=angle+f32(phase)*2.3999632;
+  var dir=vec2f(cos(a0),sin(a0));
+  let un=vec2f(cos(2.3999632),sin(2.3999632));
+  let trois=vec2f(cos(7.1998896),sin(7.1998896));
+  let echelle=.5/(z*r.projection.xy);
+  let invPortee=vec2f(1.)/max(vec2f(.00000001),1.6*r.contact.zy*r.contact.zy);
   for(var j=0;j<count;j++){
     let i=select(j,2*(j&~1)+(j&1)+phase,pair);
     let k=(f32(i)+.5)/32.;let portee=select(r.contact.z,r.contact.y,i%2==0);
-    let a=angle+f32(i)*2.3999632;let rayon=portee*sqrt(k);
-    let q=uv+vec2f(cos(a),sin(a))*rayon/(z*r.projection.xy)*.5;
+    let q=uv+dir*(portee*sqrt(k))*echelle;
+    // Avancer aussi pour les points hors écran, avant le continue.
+    let rot=select(un,trois,pair&&(j&1)==1);
+    dir=dir*rot.x+vec2f(-dir.y,dir.x)*rot.y;
     if(any(q<vec2f(0.))||any(q>vec2f(1.))){continue;}
     let tap=select(q,(floor(q/r.pixel.xy)+.5)*r.pixel.xy,compactContact);
     let v=point(tap,metres(tap))-p;let d2=dot(v,v);
-    let creux=max(0.,dot(v,n)-z*.0016)/(sqrt(d2)+.0015)*max(0.,1.-d2/(portee*portee*1.6));
+    let creux=max(0.,dot(v,n)-z*.0016)/(sqrt(d2)+.0015)*max(0.,1.-d2*select(invPortee.y,invPortee.x,i%2==0));
     if(i%2==0){court+=creux;}else{ample+=creux;}
   }
   let loin=1.-smoothstep(r.contact.w*.55,r.contact.w,z);
@@ -76,7 +90,7 @@ fn garde(uv:vec2f,z:f32)->f32 {
 }
 @fragment fn finir(s:S)->@location(0) vec4f {
   let source=textureSampleLevel(image,lisse,s.uv,0.);
-  let z=metres(s.uv);let c0=cercle(z)*garde(s.uv,z);let haut=1./r.pixel.y;var x=source.rgb;
+  let z=metres(s.uv);var x=source.rgb;
   // Edge-only spatial AA for non-MSAA exteriors. Depth, never colour,
   // selects silhouettes. Continuous skin, fibres and aggregate stay untouched.
   if(compactContact && r.pixel.w>0.){
@@ -104,7 +118,7 @@ fn garde(uv:vec2f,z:f32)->f32 {
         let w=(1.08-delta.x)*(1.08-delta.y)/(.004+abs(metres(tap)-z)/z);
         somme+=textureSampleLevel(occlusion,lisse,q,0.).rg*w;poids+=w;
       }}
-    }else if(r.pixel.z>.5){
+    }else if(alterner){
       // La croix prend la phase opposée sur les quatre voisins. On pondère
       // chaque texel par sa profondeur pour éviter les halos au bord du cockpit.
       let t=vec2i(s.position.xy);let fin=vec2i(textureDimensions(occlusion))-1;
@@ -126,6 +140,8 @@ fn garde(uv:vec2f,z:f32)->f32 {
     let clair=dot(x,vec3f(.30,.55,.15));part=mix(part,1.,smoothstep(1.2,3.5,clair)*.75);
     x*=mix(vec3f(1.),pow(vec3f(part),vec3f(.94,1.02,1.08)),r.contact.x);
   }
+  if(profondeurDeChamp){
+  let c0=cercle(z)*garde(s.uv,z);let haut=1./r.pixel.y;
   let forme=vec2f(r.pixel.x/r.pixel.y,1.);
   var proche=0.;
   if(r.net.w>0.){for(var i=0;i<12;i++){let a=f32(i)*2.3999632;proche=max(proche,-cercle(metres(s.uv+vec2f(cos(a),sin(a))*forme*r.net.w*sqrt((f32(i)+.5)/12.))));}}
@@ -143,6 +159,7 @@ fn garde(uv:vec2f,z:f32)->f32 {
       w*=.75+.5*k;cumul+=min(textureSampleLevel(image,lisse,q,0.).rgb,vec3f(14.))*w;total+=w;
     }
     x=cumul/total;
+  }
   }
   x=max(vec3f(0.),mix(vec3f(dot(x,vec3f(.30,.55,.15))),x,r.film.x));
   if(r.film.y>0.){x=.18*pow(max(x,vec3f(0.))/.18,vec3f(1.+r.film.y));}
@@ -395,6 +412,11 @@ fn naitre(e:Element,niveau:u32,marque:f32){
   if(marque>0.){liste=f.listeFondu[niveau];base=f.regionFondu[niveau];}
   if(liste==0xffffffffu||horsChamp(e,niveau)){return;}
   let at=(base+atomicAdd(&appels[liste*5u+1u],1u))*4u;
+  // Un deuxième compteur ne réserve aucune instance. Les deux commandes
+  // lisent exactement la même plage et le même ordre de sortie.
+  if(vue.nombre.y==1u && (f.liste.w & (1u<<niveau))!=0u && f.listeFondu.w!=0xffffffffu){
+    atomicAdd(&appels[(liste+f.listeFondu.w)*5u+1u],1u);
+  }
   sortie[at]=e.r0;sortie[at+1u]=e.r1;sortie[at+2u]=e.r2;sortie[at+3u]=vec4f(e.r3.xyz,select(e.r3.w,marque,marque>0.));
 }
 // Part de l'élément que rien ne cachait à l'image précédente : seize rayons tirés dans son cadre, différents chaque fois.
@@ -572,7 +594,55 @@ async function create(canvas,options={}){
  const primitiveIndexing=options.indexPrimitives===true||registeredIndexing?S.indexPrimitiveVertices(source,registeredIndexing):null;
  stats.primitiveIndexing=!!primitiveIndexing;stats.primitiveIndexStats=primitiveIndexing?.stats||null;
  const groundIndex=S.groundCoverGeometry(source,primitiveIndexing?.indices||source.indices);stats.groundCoverIndex=groundIndex.stats;
- const vbo=buffer(source.vertices,GPUBufferUsage.VERTEX,'FERRO geometry'),ibo=buffer(groundIndex.indices,GPUBufferUsage.INDEX,'FERRO indices');
+ // Les deux faces d'une feuille opaque ont des normales distinctes, mais
+ // le soleil ne lit que les positions. Conserver l'ordre des deux triangles
+ // et leur orientation, même pour les normales du houppier qui divergent.
+ const shadowCards=new Map();
+ function geometryIndices(base){
+  if(!registeredIndexing||!options.cullRigidSunCasters)return buffer(base,GPUBufferUsage.INDEX,'FERRO indices');
+  const indices=source.indices,v=new Uint32Array(source.vertices.buffer,source.vertices.byteOffset,source.vertices.length);
+  const same=(a,b)=>{a*=6;b*=6;return v[a]===v[b]&&v[a+1]===v[b+1]&&v[a+2]===v[b+2];};
+  let size=0;
+  next:for(const name of Object.keys(source.ranges)){
+   const shape=source.ranges[name],first=shape.offset/4;
+   if(shape.count<48||shape.count%6!==0)continue;
+   let opposite=options.doubleTrees===true;
+   for(let j=first;j<first+shape.count;j+=6){
+    if(!same(indices[j],indices[j+3])||!same(indices[j+1],indices[j+5])||!same(indices[j+2],indices[j+4]))continue next;
+    // En couleur, le verso n'est déductible que si chaque normale
+    // est exactement opposée à celle du même sommet du recto.
+    if(opposite)for(let k=0;k<3;k++){
+     const x=indices[j+k]*6,y=indices[j+(k?6-k:3)]*6,p=source.vertices;
+     if(p[x+3]!==-p[y+3]||p[x+4]!==-p[y+4]||p[x+5]!==-p[y+5]){opposite=false;break;}
+    }
+   }
+   const entry={first,count:shape.count,offset:base.byteLength+size*4};
+   shadowCards.set(name,entry);size+=shape.count;
+   if(opposite){entry.front={count:shape.count/2,offset:base.byteLength+size*4};size+=shape.count/2;}
+  }
+  if(!size)return buffer(base,GPUBufferUsage.INDEX,'FERRO indices');
+  const cards=new Uint32Array(size);let at=0;
+  for(const shape of shadowCards.values()){
+   const start=at;
+   for(let j=shape.first;j<shape.first+shape.count;j+=6){
+    for(let k=0;k<3;k++){
+     const x=indices[j+k];let shared=x;
+     for(let q=at-1;q>=start&&q>=at-12;q--)if(same(x,cards[q])){shared=cards[q];break;}
+     cards[at++]=shared;
+    }
+    cards[at]=cards[at-3];cards[at+1]=cards[at-1];cards[at+2]=cards[at-2];at+=3;
+   }
+   // Les normales de deux triangles recto voisins peuvent différer.
+   // Le flux couleur garde les indices d'origine, jamais ceux de l'ombre.
+   if(shape.front)for(let j=shape.first;j<shape.first+shape.count;j+=6){
+    cards[at++]=indices[j];cards[at++]=indices[j+1];cards[at++]=indices[j+2];
+   }
+  }
+  const b=buffer(base.byteLength+cards.byteLength,GPUBufferUsage.INDEX,'FERRO indices');
+  device.queue.writeBuffer(b,0,base);device.queue.writeBuffer(b,base.byteLength,cards);
+  return b;
+ }
+ const vbo=buffer(source.vertices,GPUBufferUsage.VERTEX,'FERRO geometry'),ibo=geometryIndices(groundIndex.indices);
  const white=texture(1,1,'rgba8unorm'),whiteDepth=texture(1,1,depthFormat);device.queue.writeTexture({texture:white.texture},new Uint8Array([255,255,255,255]),{},[1,1]);
  gpu.shadowView=whiteDepth.view;
  const clear=device.createCommandEncoder();clear.beginRenderPass({colorAttachments:[],depthStencilAttachment:{view:whiteDepth.view,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}}).end();device.queue.submit([clear.finish()]);
@@ -584,15 +654,21 @@ async function create(canvas,options={}){
  function copyPipelineMsaa(targetFormat){const key=targetFormat+':4';if(!copyPipelines.has(key)){copyPipelines.set(key,device.createRenderPipeline({label:'FERRO copy '+key,layout:copyPipelineLayout,vertex:{module:copyModule,entryPoint:'vs'},fragment:{module:copyModule,entryPoint:'fs',targets:[{format:targetFormat}]},primitive:{topology:'triangle-list'},depthStencil:{format:depthFormat,depthWriteEnabled:false,depthCompare:'always'},multisample:{count:4}}));created(1);}return copyPipelines.get(key);}
  function copyBind(view){let group=copyBindings.get(view);if(!group){group=device.createBindGroup({layout:copyLayout,entries:[{binding:0,resource:view},{binding:1,resource:sampler()}]});copyBindings.set(view,group);}return group;}
  let optiqueOutils=null;
- function optiquePrete(){
+ function optiquePrete(alterner,profondeurDeChamp){
   if(!optiqueOutils){
    const module=device.createShaderModule({label:'FERRO finition optique',code:outdoor?OPTIQUE_WGSL.replace('compactContact=false','compactContact=true'):OPTIQUE_WGSL}),F=GPUShaderStage.FRAGMENT;
    const layout=device.createBindGroupLayout({label:'FERRO finition optique',entries:[{binding:0,visibility:F,buffer:{type:'uniform'}},{binding:1,visibility:F,texture:{sampleType:'depth'}},{binding:2,visibility:F,texture:{sampleType:'float'}},{binding:3,visibility:F,sampler:{type:'filtering'}},{binding:4,visibility:F,texture:{sampleType:'float'}}]});
-   const faire=(entree,cible)=>device.createRenderPipeline({label:'FERRO optique '+entree,layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),vertex:{module,entryPoint:'vs'},fragment:{module,entryPoint:entree,targets:[{format:cible}]},primitive:{topology:'triangle-list'}});
+   const faire=(entree,cible,constants)=>device.createRenderPipeline({label:'FERRO optique '+entree,layout:device.createPipelineLayout({bindGroupLayouts:[layout]}),vertex:{module,entryPoint:'vs'},fragment:{module,entryPoint:entree,constants,targets:[{format:cible}]},primitive:{topology:'triangle-list'}});
    const tampon=device.createBuffer({label:'FERRO optique',size:96,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});buffers.add(tampon);
-   optiqueOutils={layout,contact:faire('contact','rgba8unorm'),finir:faire('finir',format),tampon,valeurs:new Float32Array(24)};created(3);
+   optiqueOutils={layout,faire,tampon,valeurs:new Float32Array(24),contacts:[],finitions:[]};created(1);
   }
-  return optiqueOutils;
+  // Deux canaux de visibilité à huit bits. Même grille et précision.
+  // Une variante par mode réellement rencontré, y compris après redimensionnement.
+  const o=optiqueOutils,a=Number(alterner),b=a+2*Number(profondeurDeChamp);
+  if(!o.contacts[a]){o.contacts[a]=o.faire('contact','rg8unorm',{alterner});created(1);}
+  if(!o.finitions[b]){o.finitions[b]=o.faire('finir',format,{alterner,profondeurDeChamp});created(1);}
+  o.contact=o.contacts[a];o.finir=o.finitions[b];
+  return o;
  }
  const depthResolvePipeline=device.createRenderPipeline({label:'FERRO MSAA depth resolve',layout:'auto',vertex:{module:depthResolveModule,entryPoint:'vs'},fragment:{module:depthResolveModule,entryPoint:'fs',targets:[]},primitive:{topology:'triangle-list'},depthStencil:{format:depthFormat,depthWriteEnabled:true,depthCompare:'always'}});
  // Programme naturel explicite, sans changement du profil historique.
@@ -609,14 +685,16 @@ async function create(canvas,options={}){
  const loaded=await Promise.allSettled(['world','depth','sky','fx','post','ssr','taa'].map(loadProgram));
  for(const result of loaded)if(result.status==='rejected')throw result.reason;
  const fastLeaves=!!(options.leafOnly!==false&&programs.get('world').descriptor.leafOnly&&programs.get('world').fragmentCoverage);
+ const fastTrees=!!(options.treeMaterial!==false&&programs.get('world').descriptor.treeMaterial);
+ const fastCards=fastTrees&&options.doubleTrees===true&&programs.get('world').descriptor.doubleTreeEntryPoint;
  const fastTerrain=!!(options.rigidSmooth!==false&&programs.get('world').descriptor.rigidSmooth);
  // 0.3.91 (15/12/2026) : un pipeline du monde existe en deux modes du catalogue. Le mode groupé (plusieurs définitions)
  // reçoit la constante ferro_ground_grouped sur les étages qui la déclarent (manifeste : groundGrouped) et porte « :g »
  // en fin de clé ; le mode ordinaire garde la clé, le descripteur et le code d'avant. Un étage qui ne lit aucune matière
  // n'a qu'un mode.
  let groundGrouped=false;const pipelineSpecs=new Map();
- function pipelineSpec(name,{samples=gpu.samples,background=false,overlay=false,nappe=false,front=false,target=format,masked=false,phase=0,leaf=false,smooth=false}={}){return {name,samples,background,overlay,nappe,front,target,masked,phase,leaf,smooth};}
- const pipelineKey=(s,grouped)=>[s.name,s.samples,s.background,s.overlay,s.nappe,s.front,s.target,s.masked].join(':')+(s.leaf?':leaf':'')+(s.smooth?':smooth':'')+(s.phase?':'+s.phase:'')+(grouped?':g':'');
+ function pipelineSpec(name,{samples=gpu.samples,background=false,overlay=false,nappe=false,front=false,target=format,masked=false,phase=0,leaf=false,smooth=false,tree=0}={}){return {name,samples,background,overlay,nappe,front,target,masked,phase,leaf,smooth,tree};}
+ const pipelineKey=(s,grouped)=>[s.name,s.samples,s.background,s.overlay,s.nappe,s.front,s.target,s.masked].join(':')+(s.tree?':tree'+s.tree:'')+(s.leaf?':leaf':'')+(s.smooth?':smooth':'')+(s.phase?':'+s.phase:'')+(grouped?':g':'');
  const fragmentStage=(p,s)=>s.phase===1?'fragmentCoverage':s.masked&&p.fragmentMasked?'fragmentMasked':s.nappe&&p.terrain?'terrain':'fragment';
  const usesGroundGroups=(p,stage)=>stage==='terrain'?shaderSet.landscape.groundGrouped?.includes('fragment'):p.descriptor.groundGrouped?.includes(stage);
  const groupable=s=>{const p=programs.get(s.name);return !!p&&!!p[fragmentStage(p,s)]&&!!usesGroundGroups(p,fragmentStage(p,s));};
@@ -636,7 +714,7 @@ async function create(canvas,options={}){
   }
   return Promise.all(jobs);
  }
- function pipelineDescriptor({name,samples,background,overlay,nappe,front,target,masked,phase,leaf,smooth},grouped,key){
+ function pipelineDescriptor({name,samples,background,overlay,nappe,front,target,masked,phase,leaf,smooth,tree},grouped,key){
   const p=programs.get(name),mesh=name==='world'||name==='depth'||name==='fx',depth=name==='depth',blend=name==='fx'?{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha',operation:'add'},alpha:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha',operation:'add'}}:undefined;
   const descriptor={label:'FERRO '+key,layout:p.pipelineLayout,vertex:{module:p.vertex,entryPoint:p.descriptor.vertexEntryPoint||'main',buffers:mesh?(nappe==='rigid'?RIGID_TERRAIN:nappe?[GEOMETRY[0],{...GEOMETRY[1],stepMode:'vertex'}]:GEOMETRY):[]},primitive:{topology:'triangle-list',frontFace:'ccw',cullMode:front?'front':(mesh&&!nappe)?'back':'none'},multisample:{count:samples}};
   // LOT 0.2 : le fragment opaque du monde n'a aucun discard ; la profondeur opaque n'a pas d'étage fragment.
@@ -644,6 +722,22 @@ async function create(canvas,options={}){
   if(phase===1&&p.descriptor.coverageEntryPoint)descriptor.vertex.entryPoint=p.descriptor.coverageEntryPoint;
   if(fragment)descriptor.fragment={module:fragment,entryPoint:p.descriptor.fragmentEntryPoint||'main',targets:depth?[]:[{format:target,...(blend?{blend}:{})}]};
   if(fragment&&grouped&&usesGroundGroups(p,stage))descriptor.fragment.constants={ferro_ground_grouped:1};
+  if(phase===4){
+   descriptor.primitive.cullMode='none';
+   if(!depth)descriptor.fragment.entryPoint=p.descriptor.doubleTreeEntryPoint;
+  }
+  if(tree===27.125){
+   descriptor.primitive.cullMode='none';
+   descriptor.vertex.buffers=[phase===1?{arrayStride:36,attributes:GEOMETRY[0].attributes}:CARTE,GEOMETRY[1]];
+   descriptor.vertex.constants={ferro_tree:tree};
+   if(phase===2){
+    descriptor.vertex.entryPoint=descriptor.fragment.entryPoint=p.descriptor.doubleLeafEntryPoint;
+    descriptor.fragment.constants={...descriptor.fragment.constants,ferro_tree:tree};
+   }
+  }else if(tree){
+   descriptor.vertex.constants={ferro_tree:tree};
+   descriptor.fragment.constants={...descriptor.fragment.constants,ferro_tree:tree};
+  }
   if(leaf)descriptor.fragment.constants={...descriptor.fragment.constants,ferro_leaf_only:1};
   if(smooth)descriptor.fragment.constants={...descriptor.fragment.constants,ferro_rigid_smooth:1};
   if(mesh||name==='sky')descriptor.depthStencil={format:depthFormat,depthWriteEnabled:mesh&&name!=='fx'&&!background,depthCompare:background||name==='sky'&&!outdoor?'always':'less-equal',...(depth?{depthBias:2,depthBiasSlopeScale:1.1}:{})};
@@ -828,22 +922,42 @@ async function create(canvas,options={}){
  // peuvent rendre la recette 7 constante pour tout un appel de dessin.
  const feuilleDecoupee=m=>m>27.06&&m<27.19;
  const feuilleSimple=(m,flags)=>m===27.125&&flags!==34&&flags!==66&&flags!==98;
- const FEUILLES=2;
+ const FEUILLES=2,COUVERT=3;
+ // Les touffes peuvent partager un lot avec des fleurs ou des arbustes. Seule
+ // l’ancre de chaque touffe pilote vGroundCoverage. Un lot de 420 m peut donc
+ // être visible alors que toutes ses touffes sont hors de portée.
+ function couvertEteint(rows,at,count){
+  const range=vegetationState.range,eye=vegetationState.eye;
+  if(!(range[1]>range[0]))return false;
+  const limit=(range[1]*1.00001+.01)**2;
+  for(let i=0;i<count;i++,at+=16){
+   const x=rows[at]-eye[0],y=rows[at+1]-eye[1],z=rows[at+2]-eye[2];
+   if(!(x*x+y*y+z*z>limit))return false;
+  }
+  return true;
+ }
+ // Les lots panachés, les drapeaux de sol et les feuilles découpées
+ // conservent le programme général. Ne figer ni la teinte ni le vent.
+ function treeMaterial(m,flags){return fastTrees&&flags===2&&(m===27||m===26.375)?m:0;}
  function classifyMasks(slot,batch){
   const groups=batch.groups||NONE,values=batch.values,n=groups.length;
-  if(!slot.maskColor||slot.maskColor.length<n){slot.maskColor=new Uint8Array(Math.max(8,n));slot.maskDepth=new Uint8Array(slot.maskColor.length);}
+  if(!slot.maskColor||slot.maskColor.length<n){slot.maskColor=new Uint8Array(Math.max(8,n));slot.maskDepth=new Uint8Array(slot.maskColor.length);slot.tree=new Float32Array(slot.maskColor.length);}
   let any=0;
   for(let i=0;i<n;i++){
-   const g=groups[i],first=g.offset>>2,end=first+g.count*16;let color=0,depth=0,leaves=fastLeaves;
+   const g=groups[i],first=g.offset>>2,end=first+g.count*16;let color=0,depth=0,leaves=fastLeaves,tree=treeMaterial(values[first+3],values[first+11]);
    for(let at=first;at<end;at+=16){
     const flags=values[at+11],marker=values[at+15],m=values[at+3];
+    if(tree&&(m!==tree||flags!==2))tree=0;
     if(leaves&&feuilleSimple(m,flags)){color=depth=1;continue;}
     leaves=false;
     if(marker>1||marker<0||(flags&16)||feuilleDecoupee(m)){color=depth=1;break;}
     if(m>=11.5&&m<12.1)color=1;else if(m>12.1&&m<12.4)depth=1;
     if(color&&depth)break;
    }
-   slot.maskColor[i]=color&&leaves?FEUILLES:color;slot.maskDepth[i]=depth;any|=color|depth;
+   slot.tree[i]=color?0:tree;
+   let cover=!!color&&!leaves;
+   for(let at=first;cover&&at<end;at+=16)cover=(values[at+11]&16)!==0;
+   slot.maskColor[i]=cover?COUVERT:color&&leaves?FEUILLES:color;slot.maskDepth[i]=depth;any|=color|depth;
   }
   slot.maskBatch=batch;slot.masked=any;
  }
@@ -923,6 +1037,26 @@ async function create(canvas,options={}){
   }};
  TRACE_METHODS.forEach((method,code)=>{sceneTrace[method]=function(a,b,c,d,e){this.list.push(code,arguments.length,a,b,ArrayBuffer.isView(c)?c.slice():c,d,e);};});
  function ensureSlot(slot,batch,update=true){const required=Math.max(4,batch.values.byteLength);if(!slot.buffer||slot.capacity<required){const size=slot.buffer?Math.max(required,slot.capacity*2):required;freeBuffer(slot.buffer);slot.buffer=buffer(size,GPUBufferUsage.VERTEX,'FERRO instances');slot.capacity=align(size);update=true;}if(update&&batch.values.byteLength){device.queue.writeBuffer(slot.buffer,0,batch.values);stats.uploadBytes+=batch.values.byteLength;}if(update||slot.maskBatch!==batch)classifyMasks(slot,batch);slot.batch=batch;return slot;}
+ // L'hôte envoie l'union des acteurs du soleil, de la caméra et des glaces.
+ // Chaque paire de passes garde ses propres volumes. Les quatre plans latéraux
+ // viennent du VP effectif (objectif décentré, gigue comprise). On laisse les
+ // plans de profondeur au rasteriseur, y compris au contact de l'habitacle.
+ const clipActors=options.cullRigidActors===true;
+ const actorPlanes=new Float64Array(16);
+ function prepareActorView(){
+  if(!clipActors||warm)return null;
+  for(let i=0;i<4;i++){
+   const k=i>>1,s=i&1?-1:1,at=i*4;
+   const x=vp[3]+s*vp[k],y=vp[7]+s*vp[k+4],z=vp[11]+s*vp[k+8],r=1/Math.sqrt(x*x+y*y+z*z);
+   actorPlanes[at]=x*r;actorPlanes[at+1]=y*r;actorPlanes[at+2]=z*r;actorPlanes[at+3]=(vp[15]+s*vp[k+12])*r;
+  }
+  return actorVisible;
+ }
+ function actorVisible(e){
+  const x=e.p[0],y=e.p[1],z=e.p[2],a=actorPlanes;
+  for(let k=0;k<16;k+=4)if(a[k]*x+a[k+1]*y+a[k+2]*z+a[k+3]< -e.radius)return false;
+  return true;
+ }
  // Cull the ends of expensive static instance runs in the current camera or sun
  // volume. A large interior gap can split the run once. Survivors keep their order.
  let lotShapeBounds=effectView||overlayView;
@@ -930,26 +1064,32 @@ async function create(canvas,options={}){
  const instanceBound={p:[0,0,0],radius:0};
  let shapeRevision=0;
  function lotRadii(model,batch,group,shape){
+  const actor=model===dynamicSlot;
   if(shape.count<240||group.offset%64!==0)return null;
   const gale=weatherFrame?.gale[2]>0;
-  if(model.radiusRevision!==shapeRevision||model.radiusBatch!==batch||model.radiusGale!==gale){
+  if(!actor&&(model.radiusRevision!==shapeRevision||model.radiusBatch!==batch||model.radiusGale!==gale)){
    model.radiusGale=gale;model.radiusRevision=shapeRevision;model.radiusBatch=batch;model.radii=new Map();
   }
-  if(model.radii.has(group))return model.radii.get(group);
+  if(!actor&&model.radii.has(group))return model.radii.get(group);
   lotShapeBounds||=S.rigidOverlayView(source);
   const half=lotShapeBounds.halfExtents(group.name),v=batch.values;
-  const r=half?new Float32Array(group.count):null;
-  if(r)for(let j=0,at=group.offset/4;j<r.length;j++,at+=16){
+  if(!half)return null;
+  // Les listes dynamiques réutilisent leurs groupes avec des échelles et
+  // des positions différentes. Recalcul sur un seul tampon de travail.
+  if(actor&&!(model.scratch?.length>=group.count))model.scratch=new Float32Array(Math.max(32,group.count*2));
+  const r=actor?model.scratch:new Float32Array(group.count);
+  for(let j=0,at=group.offset/4;j<group.count;j++,at+=16){
    const flags=v[at+11],m=v[at+3];
-   if((flags&24)||flags>=32||(m>10.5&&m<12.5)){r[j]=Infinity;continue;}
+   if((flags&24)||flags>=32||(m>10.5&&m<12.5)||(actor&&m>25.5&&m<27.5)){r[j]=Infinity;continue;}
    // FERRO's tree vertex path clamps wind amplitude to four. The sum of
    // trunk sway, branch motion and leaf flutter stays inside a 2 m sphere,
    // and inside GALE_REACH (9 m) when a gale throws the limbs.
    const wind=m>25.5&&m<27.5?(gale?9:2):0;
    const pad=.06+.000003*(Math.abs(v[at])+Math.abs(v[at+1])+Math.abs(v[at+2]));
-   r[j]=Math.hypot(v[at+4]*half[0],v[at+5]*half[1],v[at+6]*half[2])*1.00001+wind+pad;
+   const x=v[at+4]*half[0],y=v[at+5]*half[1],z=v[at+6]*half[2];
+   r[j]=Math.sqrt(x*x+y*y+z*z)*1.00001+wind+pad;
   }
-  model.radii.set(group,r);return r;
+  if(!actor)model.radii.set(group,r);return r;
  }
  function instanceInView(values,offset,i,radii,intersects){
   const radius=radii[i];if(!Number.isFinite(radius))return true;
@@ -957,15 +1097,20 @@ async function create(canvas,options={}){
   p[0]=values[at];p[1]=values[at+1];p[2]=values[at+2];instanceBound.radius=radius;
   return intersects(instanceBound);
  }
- function renderBatch(pass,batch,storage,shadow=false,excludeNear=false,geometryBound=false,intersects=null,pair=null){
+ function renderBatch(pass,batch,storage,shadow=false,excludeNear=false,geometryBound=false,intersects=null,pair=null,lod=false){
   if(!batch?.groups?.length)return;
   if(storage.maskBatch!==batch)classifyMasks(storage,batch);
-  const masks=shadow?storage.maskDepth:storage.maskColor;let deferred=false,boundOffset=-1;
+  const masks=shadow?storage.maskDepth:storage.maskColor;let deferred=false,boundOffset=-1,activeTree=0;
+  const specialise=fastTrees&&(pass===sceneTrace||lod);
   if(!geometryBound){pass.setVertexBuffer(0,vbo);pass.setIndexBuffer(ibo,'uint32');}
   for(let i=0;i<batch.groups.length;i++){
    const group=batch.groups[i];let count=group.count-(excludeNear?(group.near||0):0);if(!count)continue;
    if(maskDrawing){if(!masks[i])continue;}else if(maskPhase&&masks[i]){deferred=true;continue;}
-   const shape=source.ranges[group.name];if(!shape)throw Error('Forme WebGPU inconnue : '+group.name);
+   if(maskDrawing&&!shadow&&masks[i]===COUVERT&&couvertEteint(batch.values,group.offset>>2,count)){
+    stats.lotTrianglesSkipped+=source.ranges[group.name].count/3*count;continue;
+   }
+   const card=shadow&&geometryBound&&stats.primitiveIndexing&&shadowCards.get(group.name);
+   let shape=card||source.ranges[group.name];if(!shape)throw Error('Forme WebGPU inconnue : '+group.name);
    if(!shape.count)continue;
    // Instance records occupy 64 bytes. Retain the binding across shapes; an external
    // packed stream may start between records, so keep its byte remainder in the binding.
@@ -976,7 +1121,9 @@ async function create(canvas,options={}){
      const rows=batch.values;let end=count;
      while(first<end&&!instanceInView(rows,group.offset,first,radii,intersects))first++;
      while(end>first+1&&!instanceInView(rows,group.offset,end-1,radii,intersects))end--;
-     stats.lotTrianglesSkipped+=(count-end+first)*shape.count/3;count=end-first;
+     if(storage===dynamicSlot)stats.actorTrianglesSkipped+=(count-end+first)*shape.count/3;
+     else stats.lotTrianglesSkipped+=(count-end+first)*shape.count/3;
+     count=end-first;
      if(!count)continue;
      // Split at most once, and only if a fully clipped interior run saves
      // at least 3,000 triangles, enough to repay a second indexed draw.
@@ -991,7 +1138,19 @@ async function create(canvas,options={}){
      }
     }
    }
+   if(card)stats.shadowCardTriangles+=shape.count/3*(count-gapLength);
    if(pair)useLeaves(pass,pair,masks[i]===FEUILLES);
+   const tree=specialise?storage.tree[i]:0;
+   const twoSided=fastCards&&stats.primitiveIndexing&&storage.tree[i]===27&&(specialise||card)&&shadowCards.get(group.name)?.front;
+   const mode=twoSided?-27:tree;
+   if(twoSided){
+    shape=twoSided;
+    stats.doubleTreeTriangles+=shape.count/3*(count-gapLength);
+   }
+   if(mode!==activeTree){
+    activeTree=mode;
+    pass.setPipeline(shadow?pipeline('depth',{samples:1,phase:twoSided?4:0}):pipeline('world',{masked:lod,tree,phase:twoSided?4:0}));
+   }
    const offset=group.offset%64;
    if(offset!==boundOffset){pass.setVertexBuffer(1,storage.buffer,offset);boundOffset=offset;}
    const base=(group.offset-offset)/64;
@@ -999,12 +1158,14 @@ async function create(canvas,options={}){
     const left=gapStart-first;
     pass.drawIndexed(shape.count,left,shape.offset/4,0,base+first);
     stats.drawCalls++;stats.triangles+=shape.count/3*left;if(!shadow)stats.instances+=left;
-    stats.lotTrianglesSkipped+=shape.count/3*gapLength;
+    if(storage===dynamicSlot)stats.actorTrianglesSkipped+=shape.count/3*gapLength;
+    else stats.lotTrianglesSkipped+=shape.count/3*gapLength;
     first=gapStart+gapLength;count-=left+gapLength;
    }
    pass.drawIndexed(shape.count,count,shape.offset/4,0,base+first);
    stats.drawCalls++;stats.triangles+=shape.count/3*count;if(!shadow)stats.instances+=count;
   }
+  if(activeTree)pass.setPipeline(shadow?pipeline('depth',{samples:1}):pipeline('world',{masked:lod}));
   if(deferred)deferMasked(0,batch,storage,shadow,excludeNear,intersects);
  }
  // Les prairies rejettent leurs brins éteints : elles passent toujours au pipeline masqué.
@@ -1033,6 +1194,7 @@ async function create(canvas,options={}){
  function updateShape(name,vertices){
   const range=source.ranges[name];
   if(!range||vertices.length!==range.count*6)throw Error('Shape vertex count changed: '+name);
+  shadowCards.delete(name);
   const restored=primitiveIndexing?.restore(name);
   const positions=observes?.positions?.formes.get(name);
   if(positions)positions.active=false;
@@ -1266,7 +1428,7 @@ async function create(canvas,options={}){
    if(!active){pass.setPipeline(pipeline('world',{masked:true}));active=true;}
    values.uLotBlend=(i-9)/10;
    pass.setBindGroup(0,bind('world','lod'+i,values,textures));
-   for(const model of bucket){renderBatch(pass,model.batch,model,false,false,false,model.lodClip);model.lodClip=null;}
+   for(const model of bucket){renderBatch(pass,model.batch,model,false,false,false,model.lodClip,null,true);model.lodClip=null;}
    bucket.length=0;
   }
   if(active){values.uLotBlend=0;pass.setBindGroup(0,mainUniforms);}
@@ -1306,16 +1468,18 @@ async function create(canvas,options={}){
  }
  function libererObserves(){
   if(!observes)return;
-  for(const b of [observes.elements,observes.familles,observes.modele,observes.masque,observes.memoire,observes.positions?.indices])freeBuffer(b);
+  for(const b of [observes.elements,observes.familles,observes.modele,observes.masque,observes.memoire,observes.positions?.indices,observes.positions?.cartes])freeBuffer(b);
   for(const e of [observes.couleur,observes.ombre])for(const b of [e.vue,e.sortie,e.appels,e.lecture])freeBuffer(b);
   observes=null;regard.vu=0;Object.assign(stats.observation,{elements:0,corps:0,familles:0,listes:0,nes:0,triangles:0,ombre:0});
  }
- // Les feuilles doubles ont deux normales pour la lumière. Pour la couverture
- // seule, le verso reprend les trois positions du recto dans l'ordre inverse.
+ // Les feuilles doubles ont deux normales pour la lumière. Pour les profondeurs
+ // de la couverture et du soleil, le verso reprend les trois positions du recto dans l'ordre inverse.
  // Conserver les deux triangles laisse le choix de la face au rasteriseur.
  function positionsFeuilles(listes){
   if(!fastLeaves||!registeredIndexing||!programs.get('world').descriptor.coverageEntryPoint)return null;
-  const formes=new Map(),blocs=[],v=source.vertices;let taille=0;
+  const formes=new Map(),blocs=[],v=source.vertices,cartes=[];
+  const rectoVerso=options.doubleLeaves===true&&fastTrees&&programs.get('world').descriptor.doubleLeafEntryPoint;
+  let taille=0;
   function meme(a,b){a*=6;b*=6;return v[a]===v[b]&&v[a+1]===v[b+1]&&v[a+2]===v[b+2];}
   for(const l of listes){
    if(!l.simple)continue;
@@ -1326,7 +1490,21 @@ async function create(canvas,options={}){
      if(!b)b=new Uint32Array(a);
      b[i+3]=a[i];b[i+4]=a[i+2];b[i+5]=a[i+1];
     }
-    formes.set(l.nom,b?{offset:taille*4,active:true}:null);
+    const position=b?{offset:taille*4,active:true}:null;
+    // Le verso peut avoir une normale qui ne s'oppose pas au recto. Vérifier
+    // toute la forme et copier la vraie normale de chacun des trois coins.
+    if(rectoVerso&&b&&b.length%6===0){
+     const debut=cartes.length;
+     for(let i=0;i<b.length;i+=6){
+      if(!meme(a[i],a[i+3])||!meme(a[i+1],a[i+5])||!meme(a[i+2],a[i+4])){cartes.length=debut;break;}
+      for(let j=0;j<3;j++){
+       const p=a[i+j]*6,n=a[i+(j===0?3:6-j)]*6;
+       cartes.push(v[p],v[p+1],v[p+2],v[p+3],v[p+4],v[p+5],v[n+3],v[n+4],v[n+5]);
+      }
+     }
+     if(cartes.length>debut)position.carte=debut*4;
+    }
+    formes.set(l.nom,position);
     if(b){blocs.push(b);taille+=b.length;}
    }
    l.position=formes.get(l.nom);
@@ -1334,7 +1512,8 @@ async function create(canvas,options={}){
   if(!taille)return null;
   const indices=new Uint32Array(taille);let debut=0;
   for(const b of blocs){indices.set(b,debut);debut+=b.length;}
-  return {formes,indices:buffer(indices,GPUBufferUsage.INDEX,'FERRO positions des feuilles')};
+  return {formes,indices:buffer(indices,GPUBufferUsage.INDEX,'FERRO positions des feuilles'),
+   cartes:cartes.length?buffer(new Float32Array(cartes),GPUBufferUsage.VERTEX,'FERRO feuilles recto verso'):null};
  }
  function reunirObserves(nombreLots){
   libererObserves();const slots=lotSlots.filter(s=>s.observed);if(!slots.length)return;
@@ -1349,11 +1528,16 @@ async function create(canvas,options={}){
   };
   function inscrire(m,noms,boite,lot,indice,q,portee,ombre,niveaux){
    const feuille=feuilleDecoupee(m.mat),cle=noms.join('|')+(feuille?'|f':'')+'|'+niveaux;let g=familles.get(cle);
-   if(!g)familles.set(cle,g={index:familles.size,noms,feuille,simple:feuille,niveaux,nombre:0});
+   if(!g)familles.set(cle,g={index:familles.size,noms,feuille,simple:feuille,carte:feuille,niveaux,nombre:0});
    g.nombre++;
    const p=m.p,e=m.s||[1,1,1],r=m.r||[0,0,0],c=m.color,demi=(boite.haut-boite.bas)*.5;
    f[at]=p[0];f[at+1]=p[1];f[at+2]=p[2];f[at+3]=m.mat||0;f[at+4]=e[0];f[at+5]=e[1];f[at+6]=e[2];f[at+7]=m.emissive||0;
    f[at+8]=r[0];f[at+9]=r[1];f[at+10]=r[2];f[at+11]=S.surfaceFlags(m,lotEnvironment);f[at+12]=c[0];f[at+13]=c[1];f[at+14]=c[2];f[at+15]=1;
+   if(!feuille){
+    const tree=treeMaterial(f[at+3],f[at+11]);
+    if(g.nombre===1||tree!==g.tree)g.tree=g.nombre===1?tree:0;
+   }
+   if(f[at+11]!==2)g.carte=false;
    if(g.simple&&!feuilleSimple(f[at+3],f[at+11]))g.simple=false;
    // Deux mètres de vent au-delà de la forme.
    f[at+16]=boite.x;f[at+17]=boite.bas+demi;f[at+18]=boite.z;f[at+19]=Math.hypot(boite.large,demi)+2;
@@ -1377,13 +1561,22 @@ async function create(canvas,options={}){
    if(!fondu)boites.set(enveloppe(nom).boite,g.index*pas+16+niveau*8);
    // Les feuilles sont toujours tracées au pipeline masqué : leurs fondus partagent la liste ordinaire.
    if(fondu&&g.feuille){table[k+8]=table[k];table[k+12]=table[k+4];return;}
-   const forme=source.ranges[nom],liste={nom,index:listes.length,niveau,fondu,simple:g.simple,masque:fondu||g.feuille,ombre:!fondu&&(niveau>0||g.niveaux<2),region,compte:forme.count,premier:forme.offset/4};
+   const forme=source.ranges[nom],liste={nom,index:listes.length,niveau,fondu,simple:g.simple,famille:g.index,carte:g.carte,tree:g.tree,masque:fondu||g.feuille,ombre:!fondu&&(niveau>0||g.niveaux<2),region,compte:forme.count,premier:forme.offset/4};
    listes.push(liste);table[k+(fondu?8:0)]=region;table[k+(fondu?12:4)]=liste.index;region+=g.nombre;
   }));}
   const positions=positionsFeuilles(listes);
   // Les trois passes partagent la commande indirecte. Décaler la liaison
   // uniquement sur les listes qui ont deux jeux d'indices.
-  const modele=new Uint32Array(listes.length*5);for(const l of listes){modele[l.index*5]=l.compte;modele[l.index*5+2]=l.position?0:l.premier;}
+  const modele=new Uint32Array(listes.length*(positions?.cartes?10:5));
+  for(const l of listes){
+   modele[l.index*5]=l.compte;modele[l.index*5+2]=l.position?0:l.premier;
+   l.carte=l.carte&&l.simple&&l.position?.carte!==undefined;
+   if(!l.carte)continue;
+   const base=l.famille*pas;
+   if(table[base+15]===0xffffffff)table[base+7]=0;
+   table[base+7]|=1<<l.niveau;table[base+15]=listes.length;
+   modele[(l.index+listes.length)*5]=l.compte/2;
+  }
   const U=GPUBufferUsage,ensemble=nom=>({nom,vue:buffer(224,U.UNIFORM,'FERRO observateur '+nom),sortie:buffer(region*64,U.STORAGE|U.VERTEX,'FERRO nés '+nom),appels:buffer(modele.byteLength,U.STORAGE|U.INDIRECT|U.COPY_SRC,'FERRO appels '+nom),groupe:null,carte:null});
   observes={total,positions,boitesValides:true,listes:listes.slice().sort((a,b)=>a.niveau-b.niveau||a.index-b.index),modeleValeurs:modele,
    elements:buffer(octets,U.STORAGE,'FERRO éléments'),familles:buffer(table,U.STORAGE,'FERRO familles'),modele:buffer(modele,U.COPY_SRC,'FERRO appels vides'),
@@ -1414,7 +1607,7 @@ async function create(canvas,options={}){
   device.queue.submit([encoder.finish()]);
   if(lire){
    ensemble.lu=true;const b=ensemble.lecture;
-   b.mapAsync(GPUMapMode.READ).then(()=>{const v=new Uint32Array(b.getMappedRange(),0,o.modeleValeurs.length);let nes=0,triangles=0;for(let i=0;i<v.length;i+=5){nes+=v[i+1];triangles+=v[i]/3*v[i+1];}b.unmap();ensemble.lu=false;if(principale)Object.assign(stats.observation,{nes,triangles});else stats.observation.ombre=triangles;}).catch(()=>{ensemble.lu=false;});
+   b.mapAsync(GPUMapMode.READ).then(()=>{const v=new Uint32Array(b.getMappedRange(),0,o.listes.length*5);let nes=0,triangles=0;for(let i=0;i<v.length;i+=5){nes+=v[i+1];triangles+=v[i]/3*v[i+1];}b.unmap();ensemble.lu=false;if(principale)Object.assign(stats.observation,{nes,triangles});else stats.observation.ombre=triangles;}).catch(()=>{ensemble.lu=false;});
   }
  }
  function plansPerspective(eye,axes,h,v,far){
@@ -1422,14 +1615,36 @@ async function create(canvas,options={}){
   return [cote(r,1,h),cote(r,-1,h),cote(u,1,v),cote(u,-1,v),plan(w,0),plan(w.map(x=>-x),far)];
  }
  function tracerObserves(pass,ensemble,masque,pair=null,couverture=false){
-  pass.setVertexBuffer(0,vbo);let lie=null,debut=0;
+  pass.setVertexBuffer(0,vbo);let lie=null,debut=0,activeTree=0,carte=false;
+  const cartes=(couverture||pair)&&stats.primitiveIndexing&&observes.positions?.cartes;
   for(const l of observes.listes){
    if(l.masque!==masque||ensemble===observes.ombre&&!l.ombre)continue;
-   const double=couverture&&stats.primitiveIndexing&&l.position?.active;
+   if(cartes&&l.carte&&l.position.active){
+    if(!carte){
+     pass.setPipeline(pipeline('world',{masked:true,tree:27.125,phase:couverture?1:2,leaf:!couverture}));
+     carte=true;
+    }
+    pass.setVertexBuffer(0,cartes,l.position.carte);
+    pass.setVertexBuffer(1,ensemble.sortie,l.region*64);
+    pass.drawIndirect(ensemble.appels,(l.index+observes.listes.length)*20);stats.drawCalls++;stats.doubleLeafDraws++;
+    continue;
+   }
+   if(carte){
+    pass.setVertexBuffer(0,vbo);pass.setPipeline(pair?pair.active:pipeline('world',{masked:true,phase:1}));carte=false;
+   }
+   const double=(couverture||ensemble===observes.ombre)&&stats.primitiveIndexing&&l.position?.active;
    const indices=double?observes.positions.indices:ibo,offset=double?l.position.offset:l.position?l.premier*4:0;
    if(lie!==indices||debut!==offset){pass.setIndexBuffer(indices,'uint32',offset);lie=indices;debut=offset;}
+   if(pass===sceneTrace&&!masque&&l.tree!==activeTree){
+    activeTree=l.tree;
+    pass.setPipeline(pipeline('world',{tree:activeTree}));
+   }
    if(pair)useLeaves(pass,pair,l.simple);
    pass.setVertexBuffer(1,ensemble.sortie,l.region*64);pass.drawIndexedIndirect(ensemble.appels,l.index*20);stats.drawCalls++;
+  }
+  if(activeTree)pass.setPipeline(pipeline('world'));
+  if(carte){
+   pass.setVertexBuffer(0,vbo);pass.setPipeline(pair?pair.active:pipeline('world',{masked:true,phase:1}));
   }
   if(lie!==ibo||debut)pass.setIndexBuffer(ibo,'uint32');
   if(pair)useLeaves(pass,pair,false);
@@ -1549,7 +1764,7 @@ async function create(canvas,options={}){
   if(samples>1)targets.msaa??=texture(width,height,format,samples);
   if(overlay&&!(runtimeTaa&&config.msaa))targets.overlayDepth??=texture(width,height,depthFormat,samples);
   if(overlay&&(reflections||optique))targets.pre??=texture(width,height);
-  if(optique){targets.optique??=texture(width,height);targets.occlusion??=texture(outdoor?Math.ceil(width/2):width,outdoor?Math.ceil(height/2):height,'rgba8unorm');}
+  if(optique){targets.optique??=texture(width,height);targets.occlusion??=texture(outdoor?Math.ceil(width/2):width,outdoor?Math.ceil(height/2):height,'rg8unorm');}
   // Halo Dual-Kawase : 1/4 (préfiltre ; alpha = tuiles de reflet), 1/8, 1/16 et 1/32 de la résolution.
   if(bloom&&!targets.a){
    const level=d=>texture(Math.ceil(width/d),Math.ceil(height/d));
@@ -1627,7 +1842,7 @@ async function create(canvas,options={}){
    mesurerObserves(observes.ombre,[plan(r,1,extent),plan(r,-1,extent),plan(u,1,extent),plan(u,-1,extent),plan(fw,1,-near),plan(fw,-1,far)],eye,100/S.lotDetailDistance(REPERE_OBSERVATION,viewTangent,canvas.height),false,1);
    tracerObserves(pass,observes.ombre,false);
   }
-renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,crowd,crowdSlot,true);
+  renderBatch(pass,dynamicBatch,dynamicSlot,true,true,false,!warm&&options.cullRigidSunCasters?inside:null);if(crowd)renderBatch(pass,crowd,crowdSlot,true);
   for(const entry of pdrLots)renderBatch(pass,entry.batch,entry,true);
   flushMasked(pass,'depth',{samples:1});
   if(observes&&!warm){pass.setPipeline(pipeline('depth',{samples:1,masked:true}));tracerObserves(pass,observes.ombre,true);}
@@ -1839,7 +2054,7 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
   const dynamicBatch=detail?photo.splitPack(ordinary,photo.nearMeshes,environment):packDynamic(ordinary,environment,true),torchPosition=eye.map((v,i)=>v+right[i]*.16-up[i]*.08),sunOnly=!!fx.sunOnly,hasOverlay=colourOverlay.length>0||overlayParticles.length>0||overlaySurface;
   for(const bucket of lodBuckets)bucket.length=0;
  stats.lodBlendLots=0;
- stats.drawCalls=stats.maskedDrawCalls=stats.lotTrianglesSkipped=stats.triangles=stats.instances=stats.uploadBytes=stats.uniformUploadBytes=stats.fxInstances=stats.lotsOccultes=stats.nappesOccultees=0;maskPhase=false;maskCount=0;stats.bloom=bloomEnabled(fx);stats.shadows=shadowsEnabled(fx);
+ stats.drawCalls=stats.maskedDrawCalls=stats.doubleLeafDraws=stats.actorTrianglesSkipped=stats.lotTrianglesSkipped=stats.triangles=stats.instances=stats.uploadBytes=stats.uniformUploadBytes=stats.fxInstances=stats.lotsOccultes=stats.nappesOccultees=0;maskPhase=false;maskCount=0;stats.bloom=bloomEnabled(fx);stats.shadows=shadowsEnabled(fx);
   stats.reflections=config.reflections&&stats.bloom&&fx.reflections!==false&&fx.reflections!=='off';stats.reflectionSteps=stats.reflections?18:0;
   const optique=fx.optique&&quality!=='low'?fx.optique:null;stats.optique=!!optique;
   prepareFrameTargets(hasOverlay,stats.bloom,stats.reflections,stats.shadows,!!optique);
@@ -1851,6 +2066,7 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
   const activeLots=Array.isArray(fx.lots)?fx.lots.length:0;for(let i=activeLots;i<pdrSlots.length;i++)freeBuffer(pdrSlots[i]?.buffer);pdrSlots.length=activeLots;
   const encoder=device.createCommandEncoder({label:'FERRO frame'}),timed=warm?null:startTiming();let firstPass=true;
   const begin=(descriptor,last=false)=>{if(timed&&(firstPass||last))descriptor.timestampWrites={querySet:timing.query,...(firstPass?{beginningOfPassWriteIndex:timed.index*2}:{}),...(last?{endOfPassWriteIndex:timed.index*2+1}:{})};firstPass=false;const pass=encoder.beginRenderPass(descriptor);if(warm)pass.setScissorRect(0,0,1,1);return pass;};
+  stats.doubleTreeTriangles=stats.shadowCardTriangles=0;
   stats.sunShadowReused=reuseSunAtlas(camera,fx,t);
   if(stats.shadows&&!stats.sunShadowReused){const pass=begin({label:'FERRO shadow atlas',colorAttachments:[],depthStencilAttachment:{view:shadowTarget.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'store'}});if(!sunOnly)shadowLights.forEach((light,i)=>{const fw=light.dir,lightAxes=fw?{forward:fw,right:[-fw[2],0,fw[0]],up:[0,1,0]}:null;shadowPass(pass,light,dynamicBatch,i,lightAxes,t);});if(environment)sunShadowPass(pass,eye,axes,dynamicBatch,t,camera,fx,crowd,pdrLots);if(!sunOnly&&fx.torch!==false)shadowPass(pass,{p:torchPosition},dynamicBatch,2,axes,t);pass.end();}
   const voile=fx.voile&&fx.voile.force>0&&(fx.voile.textureView||fx.voile.texture?.createView)?fx.voile:null;
@@ -1870,12 +2086,20 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
    if(regard.vu&&(regard.oeil.some((x,k)=>Math.abs(x-eye[k])>25)||regard.largeur!==Math.ceil(canvas.width/4)||regard.hauteur!==Math.ceil(canvas.height/4)))regard.vu=0;
    mesurerObserves(observes.couleur,plansPerspective(eye,axes,horizontal,vertical,far),eye,100/S.lotDetailDistance(REPERE_OBSERVATION,1/f,canvas.height),true,0,fx.masqueLots);
   }
+  // L'atlas du soleil est prêt. Le producteur peut préparer les instances
+  // dans le même encodeur, avant d'ouvrir la passe de dessin qui les lit.
+  if(typeof fx.foule?.gpuColor==='function'){
+   const env=environment||S.indoor;Object.assign(crowdView,{oeil:eye,avant:forward,droite:right,haut:up,fov,tangente:1/f,focale:canvas.height*f*.5,largeur:canvas.width,hauteur:canvas.height,near,far,temps:t,qualite:quality,msaa:gpu.samples>1?gpu.samples:0,soleil:env.sunDirection,couleurSoleil:env.sunColor,ambiance:env.ambient,brouillard:env.fog,densiteBrouillard:env.fogDensity,cielHaut:env.skyTop,cielBas:env.skyBottom});
+   Object.assign(crowdView.ombre,{textureView:stats.shadows?shadowTarget.view:whiteDepth.view,active:!!(stats.shadows&&environment),plein:sunOnly,texel:shadowTexel});crowdView.lumieres.nombre=selected.length;
+   fx.foule.gpuPrepare?.(encoder,crowdView);
+  }
   const pass=begin({label:'FERRO scene',colorAttachments:[{view:mainColor,...(targets.msaa&&!resoudre&&(!hasOverlay||keepWorld)?{resolveTarget:sceneBeforeOverlay.view}:{}),loadOp:'clear',clearValue:CLEAR_LINEAR,storeOp:targets.msaa&&!hasOverlay&&!resoudre?'discard':'store'}],depthStencilAttachment:{view:targets.depth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:stats.reflections||runtimeTaa||regarder||optique?'store':'discard'}});
   // 0.3.89 : le parcours du monde s'enregistre d'abord et se rejoue après le ciel. Avec les découpes en deux temps, leur
   // profondeur passe en tête : le monde opaque qu'elles cachent n'est plus éclairé (voir coverMasked).
   const trace=sceneTrace.begin(),couvrir=phasesMasque()===masqueDouble;
   trace.setPipeline(pipeline('world'));trace.setBindGroup(0,mainUniforms);beginOpaque();renderStatic(trace,shown,0);if(camera.chunked)drawChunks(trace,c=>S.visible(c,eye,axes,horizontal,vertical,Math.min(far,c.range),colourRadii));
-  renderNappes(trace,eye,axes,horizontal,vertical,far,mainUniforms,colourRadii,fx.masqueNappes);stats.lotsVisibles=warm?renderLotsWarm(trace,false):renderLots(trace,eye,axes,horizontal,vertical,far,null,colourRadii,fx.masqueLots);if(regarder)tracerObserves(trace,observes.couleur,false);renderBatch(trace,dynamicBatch,dynamicSlot);if(crowd)renderBatch(trace,crowd,crowdSlot);for(const entry of pdrLots)renderBatch(trace,entry.batch,entry);
+  renderNappes(trace,eye,axes,horizontal,vertical,far,mainUniforms,colourRadii,fx.masqueNappes);stats.lotsVisibles=warm?renderLotsWarm(trace,false):renderLots(trace,eye,axes,horizontal,vertical,far,null,colourRadii,fx.masqueLots);if(regarder)tracerObserves(trace,observes.couleur,false);
+  renderBatch(trace,dynamicBatch,dynamicSlot,false,false,false,prepareActorView());if(crowd)renderBatch(trace,crowd,crowdSlot);for(const entry of pdrLots)renderBatch(trace,entry.batch,entry);
   maskPhase=false;stats.maskCoverFirst=couvrir&&(maskCount>0||regarder)?1:0;
   if(couvrir){
    pass.setBindGroup(0,mainUniforms);
@@ -1897,10 +2121,7 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
    }
   },couvrir?masqueEgal:undefined);
   if(lateSky)paintSky();
-  if(typeof fx.foule?.gpuColor==='function'){
-   const env=environment||S.indoor;Object.assign(crowdView,{oeil:eye,avant:forward,droite:right,haut:up,fov,tangente:1/f,focale:canvas.height*f*.5,largeur:canvas.width,hauteur:canvas.height,near,far,temps:t,qualite:quality,msaa:gpu.samples>1?gpu.samples:0,soleil:env.sunDirection,couleurSoleil:env.sunColor,ambiance:env.ambient,brouillard:env.fog,densiteBrouillard:env.fogDensity,cielHaut:env.skyTop,cielBas:env.skyBottom});
-   Object.assign(crowdView.ombre,{textureView:stats.shadows?shadowTarget.view:whiteDepth.view,active:!!(stats.shadows&&environment),plein:sunOnly,texel:shadowTexel});crowdView.lumieres.nombre=selected.length;countCrowd(fx.foule.gpuColor(pass,crowdView));
-  }
+  if(typeof fx.foule?.gpuColor==='function')countCrowd(fx.foule.gpuColor(pass,crowdView));
   // Eliminate fully clipped rigid spray, smoke and tyre marks before sorting by
   // distance. The surviving effects keep their original back-to-front order.
   const visibleFx=particles.length&&effectView&&!warm?effectView.select(particles,eye,axes,horizontal,vertical,colourRadii,false,far):particles;
@@ -1937,9 +2158,11 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
   }
   if(!resoudre&&(stats.reflections||optique)&&targets.msaa){const depthPass=begin({label:'FERRO SSR depth resolve',colorAttachments:[],depthStencilAttachment:{view:targets.resolvedDepth.view,depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'store'}});depthPass.setPipeline(depthResolvePipeline);depthPass.setBindGroup(0,targets.depthResolveBind);depthPass.draw(3);depthPass.end();stats.drawCalls++;}
   if(optique){
-   const o=optiquePrete(),num=(v,d)=>Number.isFinite(v)?v:d,c=optique.contact||{},net=optique.net||[],v=o.valeurs,borne=(x,a,b)=>Math.max(a,Math.min(b,x));
+   const num=(v,d)=>Number.isFinite(v)?v:d,c=optique.contact||{},net=optique.net||[],borne=(x,a,b)=>Math.max(a,Math.min(b,x));
+   const alterner=!!(!outdoor&&optique.entrelacee&&canvas.height>=1080);
+   const o=optiquePrete(alterner,num(optique.lointain,0)>0||num(optique.avant,0)>0),v=o.valeurs;
    v.set([1/projection[0],1/projection[5],projection[10],projection[14],borne(num(c.force,.85),0,1),num(c.court,.07),num(c.ample,.42),num(c.limite,45),
-    num(net[0],0),num(net[1],1e6),borne(num(optique.lointain,0),0,.03),borne(num(optique.avant,0),0,.03),num(optique.saturation,1),num(optique.courbe,0),num(optique.grain,0),optique.grainFixe===false?(t*61)%97:0,1/canvas.width,1/canvas.height,!outdoor&&optique.entrelacee&&canvas.height>=1080?1:0,outdoor&&!targets.msaa&&optique.contours?1:0,
+    num(net[0],0),num(net[1],1e6),borne(num(optique.lointain,0),0,.03),borne(num(optique.avant,0),0,.03),num(optique.saturation,1),num(optique.courbe,0),num(optique.grain,0),optique.grainFixe===false?(t*61)%97:0,1/canvas.width,1/canvas.height,alterner?1:0,outdoor&&!targets.msaa&&optique.contours?1:0,
     ...(Array.isArray(optique.regard)&&optique.regard[2]>0&&optique.regard[3]>0?[num(optique.regard[0],.5),num(optique.regard[1],.5),optique.regard[2],optique.regard[3]]:[0,0,0,0])]);
    device.queue.writeBuffer(o.tampon,0,v);
    const profondeur=targets.msaa?targets.resolvedDepth:targets.depth,cible=sceneBeforeOverlay;
@@ -2113,8 +2336,18 @@ renderBatch(pass,dynamicBatch,dynamicSlot,true,true);if(crowd)renderBatch(pass,c
  if(programs.get('world').fragmentCoverage)for(const samples of config.msaa?[1,4]:[1]){
   for(const phase of masqueDouble)pipeline('world',{samples,masked:true,phase});
   if(fastLeaves)pipeline('world',{samples,masked:true,phase:2,leaf:true});
+  if(fastLeaves&&fastTrees&&options.doubleLeaves===true&&programs.get('world').descriptor.doubleLeafEntryPoint){
+   for(const phase of masqueDouble)pipeline('world',{samples,masked:true,phase,tree:27.125,leaf:phase===2});
+  }
  }
  for(const samples of config.msaa?[1,4]:[1]){pipeline('world',{samples});pipeline('world',{samples,masked:true});pipeline('world',{samples,background:true,masked:true});pipeline('world',{samples,overlay:true});pipeline('world',{samples,overlay:true,masked:true});pipeline('world',{samples,nappe:true});pipeline('world',{samples,nappe:true,masked:true});pipeline('world',{samples,nappe:'rigid'});pipeline('fx',{samples});pipeline('sky',{samples});}
+ if(fastTrees)for(const samples of config.msaa?[1,4]:[1])for(const tree of [27,26.375]){
+  pipeline('world',{samples,tree});pipeline('world',{samples,tree,masked:true});
+ }
+ if(fastCards){
+  pipeline('depth',{samples:1,phase:4});
+  for(const samples of config.msaa?[1,4]:[1])for(const masked of [false,true])pipeline('world',{samples,tree:27,masked,phase:4});
+ }
  if(fastTerrain)for(const samples of config.msaa?[1,4]:[1])pipeline('world',{samples,nappe:'rigid',smooth:true});
  pipeline('depth',{samples:1});pipeline('depth',{samples:1,masked:true});pipeline('ssr',{samples:1});pipeline('post',{samples:1});postAdditive();pipeline('post',{samples:1,target:canvasFormat});
  await settleMaterials();await ouvrirObservation();

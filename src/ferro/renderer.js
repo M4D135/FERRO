@@ -2791,9 +2791,21 @@ ${SUN_SHAFTS_GLSL}    color=color/(color+vec3(.76));
   uniform vec2 uSkyMotion;uniform vec4 uWeather;uniform vec2 uCloudOffset;uniform float uSkyNight;
 ${BOLT_GLSL}  out vec4 fragColor;
   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  // FERRO 0.3.98 (BITUME) : un même coin du ciel doit donner le même résultat
+  // depuis les quatre mailles, y compris aux coordonnées négatives.
+  // Le hachage reste entier jusqu'à la conversion des 24 bits de poids fort.
+  precision highp int;
+  float cloudCorner(ivec2 cell){
+    uint h=uint(cell.x)*0x9e3779b1u+uint(cell.y)*0x85ebca77u+0x68bc21ebu;
+    h=(h^(h>>16u))*0x7feb352du;
+    h=(h^(h>>15u))*0x846ca68bu;
+    return float((h^(h>>16u))>>8u)*(1./16777216.);
+  }
   float noise(vec2 p){
-    vec2 a=floor(p),b=fract(p);b=b*b*(3.-2.*b);
-    return mix(mix(hash(a),hash(a+vec2(1.,0.)),b.x),mix(hash(a+vec2(0.,1.)),hash(a+vec2(1.)),b.x),b.y);
+    ivec2 a=ivec2(floor(p));
+    vec2 b=fract(p);b=b*b*(3.-2.*b);
+    return mix(mix(cloudCorner(a),cloudCorner(a+ivec2(1,0)),b.x),
+               mix(cloudCorner(a+ivec2(0,1)),cloudCorner(a+ivec2(1)),b.x),b.y);
   }
   float cloud(vec2 p){return noise(p)*.52+noise(p*2.03+11.)*.28+noise(p*4.17)*.14+noise(p*8.1)*.06;}
   void main(){
@@ -4656,6 +4668,21 @@ ${BOLT_GLSL}  out vec4 fragColor;
         float voie=roue.y*zz;
         reste*=1.-photoEllipsoideQ(vec3(centre,(pointLocal.z+voie)/roue.z),normalePneu);
         reste*=1.-photoEllipsoideQ(vec3(centre,(pointLocal.z-voie)/roue.z),normalePneu);
+        // Le cylindre du pneu porte sur toute sa largeur. L'ellipsoïde
+        // s'écarte du sol près des flancs. Combler uniquement cette fente,
+        // sans projeter de bande sur les murs ni sous une roue en l'air.
+        vec2 empreinte=vec2(centre.x*1.65,(abs(pointLocal.z)-voie)/roue.z);
+        float sole=(1.-smoothstep(.26,1.68,dot(empreinte,empreinte)))
+                  *(1.-smoothstep(.02,.31,abs(centre.y+1.)))*max(normaleLocale.y,0.);
+        reste*=1.-.86*min(sole,1.);
+      }
+      // Les deux composantes libres donnent la position longitudinale
+      // et la demi-envergure d'une lame avant basse. Zéro la désactive.
+      if(c5.w>0.){
+        vec2 bord=max(abs(pointLocal.xz-vec2(c4.w,0.))-vec2(.085,c5.w-.044),0.);
+        float aile=1.-smoothstep(.0,.116,dot(bord,bord));
+        float sol=1.-smoothstep(.035,.23,abs(pointLocal.y+c3.y));
+        reste*=1.-.78*aile*sol*clamp(normaleLocale.y,0.,1.);
       }
       libre*=1.-(1.-reste)*c0.w*(1.-smoothstep(portee*.7,portee,sqrt(d2)));
     }
@@ -4691,14 +4718,10 @@ ${BOLT_GLSL}  out vec4 fragColor;
     }
     return v;
   }${pcss?`
-  // PCSS allégé : les neuf lectures fines de la B-spline donnent aussi la moyenne des bloqueurs (pesée comme elle,
-  // continue d'un texel à l'autre) ; quatre lectures de recherche au rayon maximal, motif fixe (aucun bruit, rien ne
-  // varie d'une image à l'autre) ; puis la même B-spline sur une grille de pas égal au rayon de pénombre, en
-  // comparaisons filtrées par le matériel. Fondu avec le filtre fin entre 1,25 et 2 texels de rayon. La grille large
-  // est accrochée au monde (repère du soleil, en texels), pas à l'origine de l'atlas qui suit la caméra : quand le
-  // carré avance d'un texel, chaque lecture garde sa place autour du point reçu. Les quatre lectures de recherche
-  // partent de uvS, le point reçu sans le bruit de calcul de la matrice du carré (décalage entier de texels arrondi),
-  // qui ne change plus de texel d'une image à l'autre.
+  // PCSS allégé. La B-spline fine pondère la distance des bloqueurs. Les
+  // neuf comparaisons larges pivotent par paires autour du point reçu.
+  // Une grille de pas variable, même ancrée au monde, changeait de phase
+  // quand la profondeur d'une branche variait le long de la chaussée.
   float photoPcss(vec2 uv,vec2 centre,vec3 wx,vec3 wy,float z,vec2 slope,float texel,float pz,vec3 n){
     float v=0.,zb=0.,nb=0.;
     for(int y=0;y<3;y++)for(int x=0;x<3;x++){
@@ -4717,13 +4740,15 @@ ${BOLT_GLSL}  out vec4 fragColor;
     if(nb>0.){
       float rayon=clamp((pz-zb/nb)*uPenombre.y*(1.+2.*clamp(uWeather.y,0.,1.)),1.,uPenombre.z);
       if(rayon>1.25){
-        float large=0.,marge=.00006*rayon;
-        vec2 vc=g/rayon,vf=fract(vc)-.5,vcentre=(floor(vc)+.5)*rayon;
-        vec3 ux=vec3(.5*(.5-vf.x)*(.5-vf.x),.75-vf.x*vf.x,.5*(.5+vf.x)*(.5+vf.x));
-        vec3 uy=vec3(.5*(.5-vf.y)*(.5-vf.y),.75-vf.y*vf.y,.5*(.5+vf.y)*(.5+vf.y));
-        for(int y=0;y<3;y++)for(int x=0;x<3;x++){
-          vec2 tap=uvS+(vcentre+vec2(float(x-1),float(y-1))*rayon-g)*texel;
-          large+=ux[x]*uy[y]*texture(uOmbreComparee,vec3(tap,z-marge+dot(slope,tap-uv)));
+        float marge=.00006*rayon;
+        // Deux couronnes décalées, centrées sur uvS. La comparaison
+        // filtrée conserve une transition continue entre texels voisins.
+        float large=.20*texture(uOmbreComparee,vec3(uvS,z-marge));
+        vec2 a=vec2(.418,.171)*rayon*texel,b=vec2(-.827,.347)*rayon*texel;
+        for(int i=0;i<4;i++){
+          large+=.12*texture(uOmbreComparee,vec3(uvS+a,z-marge+dot(slope,a)))
+                +.08*texture(uOmbreComparee,vec3(uvS+b,z-marge+dot(slope,b)));
+          a=vec2(-a.y,a.x);b=vec2(-b.y,b.x);
         }
         v=mix(v,large,smoothstep(1.25,2.,rayon));
       }
@@ -4809,6 +4834,96 @@ ${BOLT_GLSL}  out vec4 fragColor;
     source=once(source,'    if(recipe>4.5)light*=cavity;\n','    if(recipe>4.5)light*=cavity;\n    float contactOcc=uContactCount>0&&vObject<.5&&vOverlay<.5?photoContact(vWorld,geometricNormal):0.;\n    light*=1.-uContactReglages.x*contactOcc;\n');
     source=once(source,'    float sunlight=outdoors>.5?shadow(geometricNormal,uSunDirection,1):0.;\n','    float sunlight=outdoors>.5?photoSoleil(geometricNormal,uSunDirection):0.;\n    if(contactOcc>0.)sunlight*=1.-uContactReglages.y*pow(contactOcc,uContactReglages.z);\n');
     source=once(source,'    environmentReflection=mix(environmentReflection,uAmbient*.85,roughness*roughness*.8);\n','    environmentReflection=mix(environmentReflection,uAmbient*.85,roughness*roughness*.8);\n    environmentReflection*=1.-uContactReglages.x*contactOcc;\n');
+    // FERRO 0.3.99. Le pigment absorbe le retour diffus sous la laque.
+    // Les reflets rasants et les points spéculaires restent couleur du ciel.
+    const cadran='    // Cadran émaillé sous une glace bombée, en retrait de la lunette.';
+    source=once(source,cadran,`    if(objectPhoto&&(vMaterial==17.125||vMaterial==15.875||vMaterial==17.25)){
+      float haut=max(tintRGB.r,max(tintRGB.g,tintRGB.b));
+      vec3 pigment=clamp(tintRGB/max(haut,.001),0.,1.);
+      float chroma=1.-min(pigment.r,min(pigment.g,pigment.b));
+      float reflet=smoothstep(.35,1.8,min(color.r,min(color.g,color.b)));
+      float trajet=(1.-reflet)*smoothstep(.06,.48,nv)*smoothstep(.04,.17,haut);
+      color*=mix(vec3(1.),vec3(.39)+.40*pigment,chroma*trajet);
+    }
+    `+cadran.trimStart());
+    const couture='        color*=leather*wrap;';
+    source=once(source,couture,couture+`
+        // Le cuir clair perd du ciel sous le cerceau. Le relief des plis
+        // module surtout la composante diffuse, avant le lustre des crêtes.
+        float cuir=smoothstep(.085,.42,max(base.r,base.g))*(1.-smoothstep(1.4,2.4,distanceToEye));
+        color*=mix(vec3(1.),vec3(1.,.959,.913)*(.71+.19*top+.19*(grainHide-.5)),cuir);`);
+    const lentille='      color=mix(through*(.73+.24*incidence),radiance,.83*fresnel);';
+    source=once(source,lentille,`      // Le bourrelet concentre le reflet du ciel sur l'épaule éclairée.
+      // L'empreinte du pixel élargit et atténue le point de lumière.
+      float bord=sky*(1.-smoothstep(.34,.95,incidence));
+      color=mix(through*(.56+.36*incidence),radiance,.94*fresnel);
+      color+=bord*radiance*(.36+.65*sun)/(1.+5.*cone);`);
+    // Dans le sous-bois les trouées claires se reflètent sur le vernis.
+    // Garder leur dynamique jusqu'au tonemapping, surtout sur le bord du nez.
+    const vernis='      coatEnv/=1.+trees*.85*dot(coatEnv,vec3(.30,.55,.15));';
+    if(source.includes(vernis)){
+      source=once(source,vernis,`      float lucarne=trees*clamp(gaps+above*(.27+.73*leaves),0.,1.);
+      coatEnv/=1.+trees*(.85-.72*lucarne)*dot(coatEnv,vec3(.30,.55,.15));
+      float eclat=lucarne*(.4+.6*toward)*smoothstep(.26,.65,leaves);
+      coatEnv+=eclat*(uSkyBottom+uSunColor*vec3(.82,.59,.35))*(.86+1.6*duskSky);`);
+      // BITUME. Sur les deux bourrelets du poste, |normale.z| vaut 0,83 à
+      // 0,86 au milieu du reflet. Le filet mouillé suit cet arrondi et les
+      // trouées déjà filtrées. Le capot plat garde son reflet diffus.
+      source=once(source,'float arc=exp(-pow(abs(abs(vSurfaceNormal.z)-.735)/.128,2.));',
+        'float arc=exp(-pow(abs(abs(vSurfaceNormal.z)-.835)/.085,2.));');
+      source=once(source,'(.062+.15*clearing+.53*fleck)*arc+.041*broad);',
+        `(.092+.51*clearing+3.12*fleck)*arc+.041*broad);
+          // BITUME 0.2.522. La bande de ciel varie avec l'angle de vue.
+          // La courbure étale le reflet du côté ombragé et laisse passer
+          // les fins éclats des trouées du côté tourné vers le soleil.
+          float epaule=arc*(.43+.57*smoothstep(-.36,.52,lift));
+          float retour=smoothstep(-.44,.68,dot(around,sunSide));
+          float trouee=.18*leaves+.44*speck+.38*crown;
+          float bande=smoothstep(.42,.78,trouee)*(.44+.56*retour);
+          float pointe=smoothstep(.56,.76,.58*speck+.42*crown);
+          vec3 diffuse=uSkyBottom*vec3(.88,.92,1.)+uAmbient*.17;
+          vec3 rayon=highlight+uSunColor*vec3(.65,.48,.29)*(.2+.8*toward);
+          float filmProche=trees*wet*lacquer;
+          color+=filmProche*(diffuse*((.062+.094*(1.-retour))*shoulder+.032*broad)
+            +epaule*(.085*diffuse+rayon*(.31*bande+.45*clearing+3.7*fleck*fleck+3.1*pointe*pointe)));`);
+    }
+    // Les gouttes sont déjà des volumes. Le bord bombé réfléchit la cime
+    // et la petite caustique est décalée vers le bas de la surface éclairée.
+    const perle='      color+=bord*radiance*(.36+.65*sun)/(1.+5.*cone);';
+    source=once(source,perle,perle+`
+      float nettete=clamp(uWeather.x,0.,1.)/(1.+6.*cone);
+      float renvoi=smoothstep(.38,.93,ray.y);
+      float point=smoothstep(.76,.985,dot(ray,uSunDirection));
+      color*=1.-nettete*.23*incidence;
+      color+=nettete*((uSkyBottom+.24*uSunColor)*renvoi*(.42+.71*bord)
+        +uSunColor*point*(.38+1.24*sunlight));`);
+    const gomme='        color+=wet*(.057+.48*rim)*crown*(uAmbient+.37*softSky);';
+    if(source.includes(gomme))source=once(source,gomme,gomme+`
+        // Épaule humide et creux du flanc. Le grain reste solidaire de la roue.
+        float epaule=band*crown*(.35+.65*roll);
+        color*=1.-wet*.28*(1.-epaule);
+        color+=wet*epaule*lightRim*(.27+1.65*fringe+.85*rim)*(.26+.74*toSun);`);
+    const nappe='        horizon+=skylight*facet*ripple*(.19+.45*skySlit+.39*glimmer);';
+    if(source.includes(nappe))source=once(source,nappe,nappe+`
+        // Une trouée et le reflet qu'elle éclaire restent solidaires.
+        float lisse=pool*openWater*(.26+.64*puddle);
+        float lisiere=smoothstep(.28,.76,.60*gap+.40*glade);
+        float rayon=facet*lisse*lisiere*open;
+        vec3 percee=softSky+uSunColor*vec3(.94,.64,.34)*(.34+1.24*sunArc);
+        horizon+=percee*rayon*(.65+1.25*streak+.65*stone*glimmer);
+        sheen*=1.+facet*(.26*skySlit+.14*puddle+.21*lisse);
+        color*=1.-.16*rainSkin*facet*(1.-skySlit);`);
+    // L'eau occulte le diffus. Sans le même contact sur le ciel réfléchi,
+    // les pneus paraissent décollés des flaques. Comprimer en douceur le
+    // poids du film avant le plafond pour conserver le grain à ras du sol.
+    const film='      float film=rainSkin*sheen*(.035+.965*pow(1.-nv,trackAsphalt?3.:5.));';
+    if(source.includes(film))source=once(source,film,film+`
+      if(trackAsphalt){
+        float cielLibre=1.-uContactReglages.x*contactOcc;
+        horizon*=cielLibre*cielLibre*(.68+.32*sunlight);
+        float surplus=max(0.,film-.61);
+        film=min(film,.61)+surplus/(1.+surplus*3.34);
+      }`);
     return source;
   }
   const glslFloat=v=>v.toFixed(4);
