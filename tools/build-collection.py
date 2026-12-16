@@ -10,6 +10,9 @@ import sys
 import tempfile
 import zipfile
 
+sys.dont_write_bytecode = True
+from pack_collection import pack
+
 ENGINE = Path(__file__).resolve().parents[1]
 TOOLS = ENGINE / 'tools'
 BUILD = {'emprise': 'build.py', 'metal': 'tools/build.py', 'bitume': 'construire.py',
@@ -46,11 +49,12 @@ def main():
     parser.add_argument('--rebuild', action='store_true', help='Relancer les constructeurs locaux des cinq jeux')
     parser.add_argument('--notes', type=Path, help='Compte rendu Markdown de cette qualification')
     parser.add_argument('--webgpu', type=Path, help='Résultat de webgpu-validate.py')
+    parser.add_argument('--shared', action='store_true', help='Dédupliquer le ZIP, conserver le dossier autonome')
     args = parser.parse_args()
     base, result = args.root.resolve(), args.output.resolve()
     projects = {name:base/name for name in BUILD}
     projects['point-de-rupture'] /= 'Jeu'
-    archive = result.with_name(result.name+'.zip')
+    archive = result.with_name(result.name.replace('FERRO-', 'FERRO-5-jeux-', 1)+'.zip')
     if result.exists() or archive.exists():
         raise SystemExit('Une livraison existe déjà à cet emplacement.')
     initial = snapshot(dict(ferro=ENGINE, **projects))
@@ -76,6 +80,12 @@ def main():
                 raise SystemExit('Page différente de la révision qualifiée · '+game)
         run('build-world-lab.py', '--collection', '--report', report, '--output', stage/'index.html')
         shutil.copyfile(ENGINE/'world/README.md', stage/'WORLD.md')
+        shutil.copyfile(ENGINE/'docs/MOUVEMENTS.md', stage/'MOUVEMENTS.md')
+        shutil.copyfile(ENGINE/'world/sources/captures-cmu.json', stage/'captures-cmu.json')
+        info = stage/'MOUVEMENTS.md'
+        info.write_text(info.read_text().replace('../world/sources/captures-cmu.json','captures-cmu.json'))
+        for filename in ['LICENSE','NOTICE.md','vendor-lock.json']:
+            shutil.copyfile(ENGINE/'third_party/physx'/filename, stage/('PhysX-'+filename))
         if args.notes:
             shutil.copyfile(args.notes, stage/'LIRE-MOI.md')
         if args.webgpu:
@@ -89,10 +99,18 @@ def main():
         (stage/'commits.json').write_text(json.dumps(initial, indent=2)+'\n')
         sums = ''.join(sha(f)+'  '+f.name+'\n' for f in sorted(stage.iterdir()))
         (stage/'SHA256SUMS').write_text(sums)
+        folder = stage
+        if args.shared:
+            folder = Path(tmp)/'compact'/stage.name
+            pack(stage, folder)
+            sums = ''.join(sha(f)+'  '+f.relative_to(folder).as_posix()+'\n'
+                           for f in sorted(folder.rglob('*')) if f.is_file())
+            (folder/'SHA256SUMS').write_text(sums)
         package = Path(tmp)/archive.name
         with zipfile.ZipFile(package, 'w', compression=zipfile.ZIP_DEFLATED) as z:
-            for file in sorted(stage.iterdir()):
-                z.write(file, file.relative_to(tmp))
+            for file in sorted(folder.rglob('*')):
+                if file.is_file():
+                    z.write(file, file.relative_to(folder.parent))
         with zipfile.ZipFile(package) as z:
             if z.testzip():
                 raise SystemExit('Archive illisible')

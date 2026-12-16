@@ -1,6 +1,6 @@
 # FERRO
 
-**FERRO 0.3.96** et **[World Library 0.3.0](world/README.md)** sont communs à DESERT, BITUME, EMPRISE, METAL et Point de rupture. Les 35 modules du moteur et les 6 modules de contenu sont distribués avec deux verrous SHA-256. [Guide d’installation et de qualification](docs/FERRO-UNIFIED.md).
+**FERRO 0.3.97** et **[World Library 0.4.0](world/README.md)** sont communs à DESERT, BITUME, EMPRISE, METAL et Point de rupture. Les 35 modules du moteur et les 10 modules de contenu sont distribués avec deux verrous SHA-256. [Guide d’installation et de qualification](docs/FERRO-UNIFIED.md).
 
 Le rendu WebGPU réunit les profils extérieur et photo. La litière, l’argile ocre et le sable corallien utilisent les couches 43 à 45. La commande de granulat 46 relit la couche de gravier 4. En profil naturel, le lissage des silhouettes reste indépendant de l’alternance des échantillons de contact photo.
 

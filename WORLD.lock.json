@@ -1,36 +1,56 @@
 {
   "format": "ferro-world-lock",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "modules": [
     {
       "id": "world",
       "path": "world/ferro-world.js",
-      "sha256": "e0574da2a8c5329b3ee211b3f29ee852d535415501651160087e0625955458be"
+      "sha256": "3437f5f696ead635a6f7d7facc847d6bd1fd258c5e7e77f24f4f1fa614763636"
     },
     {
       "id": "surfaces",
       "path": "world/ferro-surfaces.js",
-      "sha256": "ca1cca94cf76561758669f6078648d8756a6ebc5d669ed33979fa61979c4644e"
+      "sha256": "f3df63a3e8db9b5bb08436201de4afed87ecb428fab959838c6ce07aab77dce8"
     },
     {
       "id": "nature",
       "path": "world/ferro-nature.js",
-      "sha256": "b8b5d9b830d586c0db3c5b2bf7d73ca9ec2ffa4e40ff3556095f0db0a5b9f10a"
+      "sha256": "0038795f49a3bf0ecfaff68f2a55fd77ff5f622a17a85cc4d6bbbf24c109da55"
     },
     {
       "id": "human",
       "path": "world/ferro-human.js",
-      "sha256": "2ad8df73fe5178a6a9a1243a17682ef3bf09ebd3a0287909c5120c93c8c38a8b"
+      "sha256": "0beeafa54e357f6d073549d27b66b6f080b2c1d563ea6985523fc32a90a2b81f"
     },
     {
       "id": "sound",
       "path": "world/ferro-sound.js",
-      "sha256": "d15480036dd7cbad857db63eb372b8dd68420810e91eece9a4085085d33170fe"
+      "sha256": "090c716513a3390e42d86ce4559a553e10083b581d49fae78a856256a4a8522d"
     },
     {
       "id": "objects",
       "path": "world/ferro-objects.js",
-      "sha256": "71a17079b5f5d29134ebf4c7fb5ea49e44236aac8080b66223a060427f942565"
+      "sha256": "ad76192584f2f2bdaf88796329f98fecb4f754517d8d90b4e88063c37b7c1f3d"
+    },
+    {
+      "id": "atlas",
+      "path": "world/ferro-atlas.js",
+      "sha256": "e766cfdfbf484dd0cc6ffaa2486bfb5620ca55f9984cc6e75fd757f26d777c47"
+    },
+    {
+      "id": "botany",
+      "path": "world/ferro-botany.js",
+      "sha256": "a2f336aa567595341f428436adba64441b5963a0432d7d09a66ed33246e56603"
+    },
+    {
+      "id": "camera",
+      "path": "world/ferro-camera.js",
+      "sha256": "2786ac4e1544184f2c907919f4891fd4ed43aeb67497bf768be365ae987d8ffb"
+    },
+    {
+      "id": "motions",
+      "path": "world/ferro-motions.js",
+      "sha256": "f626f93011959ad9b3616b804dbe472e33e122e8b893983a9038487cc66bee76"
     }
   ]
 }

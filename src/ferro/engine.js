@@ -2,9 +2,11 @@
 (function(G){'use strict';
  const names={passages:'FPassages',tacticalNetwork:'FBrain',loop:'FLoop',scheduler:'FSchedule',jobs:'FJobs',demo:'FDemo',surface:'FSurface',gpuProfile:'FGPUProfile',skies:'FSky',reflections:'FSceneReflections',render:'FRender',backends:'FRenderBackends',physics:'FPhysics',physx:'FPhysX',physicsGeometry:'FPhysicsGeometry',geometry:'FGeometry',vehicleDynamics:'FVehicleDynamics',navigation:'FNavigation',crowd:'FCrowd',crowdWebGPU:'FCrowdWebGPU',materials:'FMaterials',destruction:'FDestruction',input:'FInput',audio:'FAudio',motion:'FMotion',effects:'FEffects',recipes:'FRecipes',math:'FMath',music:'FMusic',musicTransitions:'FImuse'};
  function requireModule(name){const module=G[names[name]];if(!module)throw new Error('FERRO : module '+name+' non chargé.');return module;}
- const api={version:'0.3.96',apiVersion:1,
+ const api={version:'0.3.97',apiVersion:1,
   capabilities(){return Object.fromEntries(Object.entries(names).map(([name,key])=>[name,!!G[key]]));},
   require:requireModule,
+  // World scripts can be loaded after FERRO. Resolve only on demand.
+  library(){if(!G.FerroWorld?.library)throw new Error('FERRO World absent');return G.FerroWorld.library(G);},
   // 0.3.40 : la banque de FMaterials n'est plus dessinée d'avance ; WebGPU la cuit, FRenderBackends la charge pour WebGL2.
   async createRenderer(canvas,options={}){const materials=options.materials||requireModule('materials').create();if(!materials.layers.length&&!materials.procedural)await materials.load();return requireModule('backends').create(canvas,{...options,materials});},
   // Existing saves retain the original profile when their game calls FPhysics.

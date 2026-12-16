@@ -153,5 +153,57 @@ function excavate(source,field,ground,material){
  if(indices.length)list.push({sommets:new Float32Array(vertices),indices:new Uint32Array(indices),centre:[(left+right)/2,(low+high)/2,(near+far)/2],rayon:hypot(right-left,high-low,far-near)/2+.5,vertexTint:'smooth'});
  return list
 }
-G.FerroWorld=Object.freeze({version:'0.3.0',materials,moduleAt,field,excavate,at})
+// A host can supply an isolated module scope. No cross-game singleton or
+// evaluation of modules absent from its page. Catalogue keys are portable.
+const version='0.4.0';
+const modules=Object.freeze(['world','surfaces','nature','human','sound','objects','atlas','botany','camera','motions']);
+const dependencies=Object.freeze({objects:Object.freeze(['world','surfaces']),motions:Object.freeze(['human'])});
+function library(scope=G){
+ const loaded=new Map(),items=new Map();
+ for(const id of modules){
+  const key='Ferro'+id[0].toUpperCase()+id.slice(1);
+  const api=scope[key];
+  if(!api)continue;
+  if(api.version!==version)throw Error('World versions diverged · '+id);
+  loaded.set(id,api);
+ }
+ function get(id){
+  if(!loaded.has(id))throw Error('World module absent · '+id);
+  return loaded.get(id);
+ }
+ for(const [id,api] of loaded){
+  for(const name of dependencies[id]||[])get(name);
+  function add(key,label,source){
+   if(items.has(key))throw Error('Duplicate asset · '+key);
+   items.set(key,Object.freeze({id:key,module:id,label,source}));
+  }
+  if(id==='world')for(const m of Object.values(materials))add(m.id,m.label||m.id,m);
+  if(id==='surfaces')for(const s of api.recipes)add('surface.'+s.name,s.name,s);
+  if(id==='sound')for(const name of api.kinds)add('sound.'+name,name,name);
+  if(id==='camera')for(const [k,v] of Object.entries(api.rigs))add('camera.'+k,k==='heavy'?'Épaule':'Recul centré',v);
+  if(id==='human'){add('human.head','Visage','head');add('human.body','Corps','body')}
+  if(Array.isArray(api.index))for(const entry of api.index)add(entry.id,entry.label,entry);
+ }
+ const index=Object.freeze([...items.values()]);
+ function resolve(key){
+  const value=items.get(key);
+  if(!value)throw new RangeError('World asset absent · '+key);
+  return value;
+ }
+ function generate(key,options,render){
+  const item=resolve(key),mod=get(item.module);
+  if(item.module==='nature')return mod.generate(key,options);
+  if(item.module==='objects'||item.module==='botany')return mod.generate(key,options,render);
+  if(item.module==='atlas')return mod.load(key);
+  if(item.module==='sound')return mod.sample(item.source,options);
+  if(item.module==='motions')return mod.read(item.source.key,options?.phase??0,options?.loop);
+  if(item.module==='human'){
+   const body=item.source==='body',person=mod.install({},{body});
+   return body?person.bodyData:person.humanData;
+  }
+  return item.source;
+ }
+ return Object.freeze({version,index,get,generate,resolve,modules:Object.freeze([...loaded.keys()])});
+}
+G.FerroWorld=Object.freeze({version,modules,dependencies,library,materials,moduleAt,field,excavate,at})
 })(globalThis);

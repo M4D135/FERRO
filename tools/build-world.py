@@ -33,6 +33,13 @@ for part,origin in json.loads((world/'sources/human-origins.json').read_text()).
         raise SystemExit('Human generator provenance changed · '+part)
     human=human.replace('/*__'+part.upper()+'__*/',source.read_text().rstrip())
 emit(world/'ferro-human.js',human)
+motion_origin=json.loads((world/'sources/motion-origin.json').read_text())
+raw=world/'generators/captures.js'
+if digest(raw)!=motion_origin['sha256']:
+    raise SystemExit('Motion source changed · verify the CMU manifest')
+rows=raw.read_text().split('Desert.captures=',1)[1].strip().removesuffix(';')
+motion=(world/'sources/motions.js').read_text().replace('/*__BANK__*/{}',rows)
+emit(world/'ferro-motions.js',motion.replace('/*__CLIPS__*/{}',compact(json.loads((world/'sources/captures-cmu.json').read_text()))))
 registry=subprocess.check_output(['node','-e',"""
 require('./src/ferro/renderer.js');
 const list=Object.entries(FRender.materials).map(([name,id])=>{
@@ -44,12 +51,14 @@ process.stdout.write(JSON.stringify(list));
 emit(world/'ferro-surfaces.js',(world/'sources/surfaces.js').read_text().replace('/*__RECIPES__*/[]',registry))
 version=subprocess.check_output(['node','-e',"""
 require('./world/ferro-world.js');
-const versions=[FerroWorld.version,require('./world/ferro-surfaces.js').version,...['nature','human','sound','objects'].map(id=>require('./world/ferro-'+id+'.js').version)];
+const versions=[FerroWorld.version,...FerroWorld.modules.slice(1).map(id=>require('./world/ferro-'+id+'.js').version)];
 if(new Set(versions).size!==1)throw Error('World versions diverged');
-process.stdout.write(versions[0]);
+process.stdout.write(JSON.stringify({version:versions[0],modules:FerroWorld.modules}));
 """],cwd=root,text=True)
+spec=json.loads(version)
+version=spec['version']
 lock=dict(format='ferro-world-lock',version=version,modules=[])
-for key in ('world','surfaces','nature','human','sound','objects'):
+for key in spec['modules']:
     path=world/('ferro-'+key+'.js')
     lock['modules'].append(dict(id=key,path=path.relative_to(root).as_posix(),sha256=digest(path)))
 emit(root/'WORLD.lock.json',json.dumps(lock,indent=2)+'\n')

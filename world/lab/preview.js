@@ -17,6 +17,11 @@ const preview=(()=>{
   }
   FRender.forme(key,tri);
  }
+ const headParts=[];
+ function headPart(data,key,ids){
+  register(data,key,ids);
+  headParts.push({data,key,ids,vertices:new Float32Array(data.positions.length*6),values:new Float32Array(ids.length*6)});
+ }
  function prepare(){
   for(const [m,[finish,color]] of Object.entries(pal)){
    const key='world-lab-body-'+m,ids=[];
@@ -27,23 +32,26 @@ const preview=(()=>{
    register(body,key,ids);
    groups.push({mesh:shape(key,[0,0,0],[1,1,1],finish,color),ids,values:new Float32Array(ids.length*6)});
   }
+  headPart(head,'lab-clip-head',head.indices);
   register(head,'world-lab-head',head.indices);
   const ids=[];
   for(let i=0;i<head.indices.length;i+=3){
    const f=head.indices.slice(i,i+3),[y,z]=[1,2].map(axis=>f.reduce((s,j)=>s+head.positions[j][axis]/3,0));
    if(y>1.752||y>1.65&&z<-.065)ids.push(...f);
   }
-  register({positions:head.positions.map(([x,y,z])=>[x*1.04,1.68+(y-1.68)*1.045,z*1.04]),normals:head.normals},'world-lab-hair',ids);
+  const scalp={bones:head.bones,positions:head.positions.map(([x,y,z])=>[x*1.04,1.68+(y-1.68)*1.045,z*1.04]),normals:head.normals};
+  register(scalp,'world-lab-hair',ids);headPart(scalp,'lab-clip-hair',ids);
  }
  let face=[];
- function actor(seated){
+ function actor(seated,clip=false){
   face=[shape('world-lab-head',[0,0,0],[1,1,1],'faceSkin',skin),shape('world-lab-hair',[0,0,0],[1,1,1],null,hair)];
   for(const [x,y,z] of head.eyes){
    face.push(shape('sphere',[x,y,z+.004],[.029,.011,.014],null,[.74,.65,.56]),
     shape('sphere',[x,y,z+.011],[.011,.011,.006],null,hair),
     shape('sphere',[x,y+.016,z+.005],[.042,.006,.011],null,hair));
   }
-  for(const m of face)m.base=m.p[1];
+  if(clip){face[0].shape='lab-clip-head';face[1].shape='lab-clip-hair'}
+  for(const m of face){m.base=m.p[1];m.rest=m.p.slice()}
   // The soles of the shared seated pose are 446 mm above its model origin.
   // Place its pelvis on the same seat that is generated for the street scene.
   const chair=seated?FerroObjects.generate('object.bench',{size:[.99,.775,.56],origin:[0,0,.017]}).meshes:[];
@@ -61,6 +69,25 @@ const preview=(()=>{
   }
   for(const m of face)m.p[1]=m.base+pose.bodyY+(i===2?-.446:0);
  }
+ function capture(renderer,entry,phase){
+  const p=FerroMotions.pose(entry.key,phase);
+  FerroMotions.skin(body,p,buffer);
+  function update(name,ids,values,source){
+   let at=0;
+   for(const id of ids)for(let k=0;k<6;k++)values[at++]=source[id*6+k];
+   renderer.updateShape(name,values);
+  }
+  for(const g of groups)update(g.mesh.shape,g.ids,g.values,buffer);
+  for(const h of headParts){
+   FerroMotions.skin(h.data,p,h.vertices,true);
+   update(h.key,h.ids,h.values,h.vertices);
+  }
+  for(let i=2;i<face.length;i++){
+   const m=face[i],h=p.head;
+   for(let k=0;k<3;k++)m.p[k]=h.origin[k]+m.rest[0]*h.x[k]+(m.rest[1]-1.535)*h.y[k]+m.rest[2]*h.z[k];
+   m.r[0]=Math.atan2(h.y[2],h.y[1]);m.r[1]=Math.atan2(h.z[0],h.z[2]);
+  }
+ }
  function trace(kind,options){
   const pcm=FerroSound.sample(kind,options),n=112;
   let d='';
@@ -72,5 +99,5 @@ const preview=(()=>{
   }
   return {ms:Math.round(1000*pcm.length/44100),svg:'<svg viewBox="0 0 336 80" role="img" aria-label="Amplitude du contact"><path stroke="currentColor" stroke-width="2" d="'+d+'"/></svg>'};
  }
- return {stances,sounds,prepare,pose,actor,trace,body,head};
+ return {stances,sounds,prepare,pose,actor,capture,trace,body,head};
 })();

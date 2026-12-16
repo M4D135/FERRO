@@ -14,7 +14,7 @@ function renderer(name){
 const gl=renderer('renderer'),gpu=renderer('render-shared');
 
 test('Objets · même catalogue sur la page et en CommonJS',()=>{
-  assert.equal(objects.version,'0.3.0');
+  assert.equal(objects.version,require('../WORLD.lock.json').version);
   assert.equal(JSON.stringify(gl.FerroObjects.index),JSON.stringify(objects.index));
   assert.deepEqual(objects.index.map(a=>a.id),['object.crate','object.barrel','object.bench','object.pier']);
   assert.ok(Object.isFrozen(objects.index)&&objects.index.every(a=>Object.isFrozen(a)&&Object.isFrozen(a.size)));

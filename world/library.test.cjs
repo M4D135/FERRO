@@ -15,7 +15,7 @@ test('World est indépendant du moteur et de tout espace global hôte',()=>{
  }
  assert.equal(ctx.RADE,undefined);
  assert.deepEqual(ctx.BITUME.poste,{exists:true});
- for(const name of ['FerroWorld','FerroNature','FerroSurfaces','FerroHuman','FerroSound','FerroObjects'])assert.equal(ctx[name].version,lock.version);
+ for(const name of ['FerroWorld','FerroNature','FerroSurfaces','FerroHuman','FerroSound','FerroObjects','FerroAtlas','FerroBotany','FerroCamera','FerroMotions'])assert.equal(ctx[name].version,lock.version);
  assert.equal(Object.keys(ctx.FerroWorld.materials).length,16);
 });
 for(const file of ['renderer','render-shared'])test('Recettes et matière physique · '+file,()=>{
@@ -67,4 +67,22 @@ test('Les oiseaux posés et en vol ont des identifiants géométriques distincts
  const reserved=new Set(keys(perched));
  assert.ok(keys(flight).every(key=>!reserved.has(key)));
  assert.throws(()=>N.generate('nature.cocotier',{pose:'vol'}));
+});
+test('Le registre résout chaque contenu par une clé unique, sans jeu installé',()=>{
+ const ctx=vm.createContext({});
+ for(const m of lock.modules)vm.runInContext(read(m.path).toString(),ctx);
+ for(const file of ['geometry','renderer'])vm.runInContext(read('src/ferro/'+file+'.js').toString(),ctx);
+ const lib=ctx.FerroWorld.library();
+ assert.equal(lib.modules.length,lock.modules.length);
+ assert.equal(lib.index.length,140);
+ assert.equal(new Set(lib.index.map(i=>i.id)).size,lib.index.length);
+ for(const entry of lib.index){
+  assert.equal(lib.resolve(entry.id),entry);
+  assert.ok(lib.generate(entry.id),entry.id);
+ }
+ assert.throws(()=>lib.resolve('world.absent'),/asset absent/);
+ assert.throws(()=>ctx.FerroWorld.library({FerroMotions:ctx.FerroMotions}),/absent .*human/);
+ assert.throws(()=>ctx.FerroWorld.library({FerroObjects:ctx.FerroObjects,FerroWorld:ctx.FerroWorld}),/absent .*surfaces/);
+ assert.throws(()=>ctx.FerroWorld.library({FerroCamera:{version:'0.3.0'}}),/diverged/);
+ assert.throws(()=>ctx.FerroWorld.library({FerroCamera:{version:lock.version,rigs:{},index:[{id:'a'},{id:'a'}]}}),/Duplicate asset/);
 });

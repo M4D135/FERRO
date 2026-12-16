@@ -1,0 +1,128 @@
+{
+  "07_01": {
+    "canal": "walk",
+    "source": "skeleton/07_01-walk/07_01-walk_skeleton.glb",
+    "sha256": "4893dbc7ef5fc1efb7912e62b27d22dabd3dacbf4bdb11c0c209e3fdc65fd4fa",
+    "premiere": 63,
+    "derniere": 128
+  },
+  "02_03": {
+    "canal": "jog",
+    "source": "skeleton/02_03-run-jog/02_03-run-jog_skeleton.glb",
+    "sha256": "4f9151f92800bb38f3c2ed64f3aad82f49e9b0eb5ce86e3240c1722ad8b8d1cb",
+    "premiere": 3,
+    "derniere": 49
+  },
+  "09_01": {
+    "canal": "run",
+    "source": "skeleton/09_01-run/09_01-run_skeleton.glb",
+    "sha256": "86e14f09bce3daea5bcca9a6a1bace69c0e50d1a2938cbfd6f48407d93604146",
+    "premiere": 19,
+    "derniere": 63
+  },
+  "111_01": {
+    "canal": "back",
+    "source": "skeleton/111_01-walk-backwards/111_01-walk-backwards_skeleton.glb",
+    "sha256": "5af2ad411356768ad5758a0c74f6c476154179bb0f88c484b704addbb68ef429",
+    "premiere": 177,
+    "derniere": 265
+  },
+  "111_28": {
+    "canal": "idle",
+    "source": "skeleton/111_28-standing-still/111_28-standing-still_skeleton.glb",
+    "sha256": "a09074a298743293853c5cb8259a1584cb541b5cb7859efc9c08a1148dcac40e",
+    "premiere": 10,
+    "derniere": 178
+  },
+  "69_16": {
+    "canal": "pivot",
+    "source": "skeleton/69_16-turn-in-place/69_16-turn-in-place_skeleton.glb",
+    "sha256": "15884d8da395551614258272f997249b0ad9f6845eaf7319c1e6d081a82149e7",
+    "premiere": 91,
+    "derniere": 184
+  },
+  "02_06": {
+    "canal": "pickup",
+    "source": "skeleton/02_06-bend-over-scoop-up-rise-lift-arm/02_06-bend-over-scoop-up-rise-lift-arm_skeleton.glb",
+    "sha256": "c5f71dd20737f2b4886c1eb240a26f52f9616b13066f6d599ed49fbedced0bcd",
+    "premiere": 182,
+    "derniere": 289
+  },
+  "141_33": {
+    "canal": "side",
+    "source": "skeleton/141_33-walk-sideways-foot-to-foot/141_33-walk-sideways-foot-to-foot_skeleton.glb",
+    "sha256": "d12b8104b103008cdf8b7c1121577d67038c745635d1d16b91825cf8d5a99192",
+    "premiere": 94,
+    "derniere": 134
+  },
+  "13_39": {
+    "canal": "jump",
+    "source": "skeleton/13_39-jump/13_39-jump_skeleton.glb",
+    "sha256": "a8838842222cb010f8bf1a89e77ec29ef72b66170ecd2e3bf4644d070f3427d1",
+    "premiere": 51,
+    "derniere": 146
+  },
+  "105_39": {
+    "canal": "leap",
+    "source": "skeleton/105_39-jumpforward/105_39-jumpforward_skeleton.glb",
+    "sha256": "96a4e28753f223c90f4a79c72dca561732e277d05b628a06bb6df6de1aeb950f",
+    "premiere": 54,
+    "derniere": 149
+  },
+  "126_04": {
+    "canal": "breast",
+    "source": "skeleton/126_04-breast-stroke/126_04-breast-stroke_skeleton.glb",
+    "sha256": "bd57c81cde491f976f72c0e7b91593f4793d3357fa18e0a06d4d9e33db48f909",
+    "premiere": 462,
+    "derniere": 559
+  },
+  "126_11": {
+    "canal": "crawl",
+    "source": "skeleton/126_11-free-style/126_11-free-style_skeleton.glb",
+    "sha256": "38df82952297e20be6ec89b7f44f17231ed5e598b553575d5b4f91c404471250",
+    "premiere": 752,
+    "derniere": 887
+  },
+  "80_05": {
+    "canal": "spade",
+    "source": "skeleton/80_05-digging-a-hole/80_05-digging-a-hole_skeleton.glb",
+    "sha256": "6c620eb23ee6efb1180a197b47d848923c38d12c15f4831fe4c9f30b958b9cb4",
+    "premiere": 311,
+    "derniere": 413
+  },
+  "79_34": {
+    "canal": "net",
+    "source": "skeleton/79_34-fishing/79_34-fishing_skeleton.glb",
+    "sha256": "f117369d5b95b8df1ae438193639bde0e46b910958ce147424d2cd821f7ab0e2",
+    "premiere": 195,
+    "derniere": 289
+  },
+  "80_16": {
+    "canal": "sieve",
+    "source": "skeleton/80_16-mixing-batter/80_16-mixing-batter_skeleton.glb",
+    "sha256": "41e1529ed15e1022b813066f6d86092c60b3ee88039d62343f20aa5c7a0885b2",
+    "premiere": 650,
+    "derniere": 737
+  },
+  "62_07": {
+    "canal": "mallet",
+    "source": "skeleton/62_07-hammering-a-nail/62_07-hammering-a-nail_skeleton.glb",
+    "sha256": "7560567356c6d8d91be04319010b38fc3928f96e1b6287ef0af3be551a5f2a4c",
+    "premiere": 690,
+    "derniere": 759
+  },
+  "143_13": {
+    "canal": "basket",
+    "source": "skeleton/143_13-walk-and-pick-up-laundry-basket/143_13-walk-and-pick-up-laundry-basket_skeleton.glb",
+    "sha256": "2bd752750b5bb38ddeba3869c1886b5f6ecd9abdbae143464e72f175122a1fa5",
+    "premiere": 44,
+    "derniere": 97
+  },
+  "79_38": {
+    "canal": "jar",
+    "source": "skeleton/79_38-drinking-water/79_38-drinking-water_skeleton.glb",
+    "sha256": "a4ae4a5b2c7864cd8c20dabc7962d99ffae0b9760f6695ae06d3289f348d8b92",
+    "premiere": 142,
+    "derniere": 455
+  }
+}

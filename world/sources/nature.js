@@ -7,7 +7,7 @@ const generators=(function(globalThis){
 return globalThis.BITUME.poste;
 })({});
 const sources=/*__SOURCES__*/{};
-const version='0.3.0';
+const version='0.4.0';
 const index=[
   ['cocotier','Cocotier','cocotier','wood','stem',3],
   ['fougere-arbre','Fougère arborescente','fougere-arbre','wood','stem',2],

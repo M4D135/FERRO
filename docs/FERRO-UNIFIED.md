@@ -4,14 +4,14 @@ Décision de David, 16 novembre 2026 : moteur commun prioritaire, EMPRISE pilote
 
 La source de référence est `src/ferro` du dépôt [M4D135/FERRO](https://github.com/M4D135/FERRO). Elle a été extraite du pilote EMPRISE sans changer les 32 modules qualifiés. Les 35 modules sont distribués à EMPRISE, METAL, BITUME, DESERT et Point de rupture. Chaque hôte garde la version de son verrou jusqu’à sa prochaine qualification. Chaque jeu possède `FERRO.lock.json` ; son build vérifie les SHA256 et refuse une copie divergente. Les réglages, règles et styles propres au jeu restent dans des adaptateurs.
 
-## Livraison 0.3.96 · World 0.3.0
+## Livraison 0.3.97 · World 0.4.0
 
 Les branches locales `codex/ferro-unifie-20261215` associent le moteur et la bibliothèque de contenu aux cinq jeux. Elles gardent les variantes de rendu, le comportement et les règles de chaque projet. Le paquet installe tous les modules. Chaque page autonome embarque sa sélection.
 
 | Étape | Source canonique | Vérification |
 |---|---|---|
 | Moteur | `src/ferro/` | 35 empreintes dans `FERRO.lock.json` |
-| Contenu | `world/` | 6 empreintes dans `WORLD.lock.json` |
+| Contenu | `world/` | 10 empreintes dans `WORLD.lock.json` |
 | Jeu | Adaptateurs propres à chaque dépôt | `tools/verify-hosts.py` compare les copies à la référence et inspecte la page reconstruite. |
 
 La palette nommée comprend 60 recettes. Les 42 entrées WebGPU partagent 40 couches cuites, en plus des 6 couches de terrain. Les 18 recettes analytiques complètent la palette. Le profil de textures de BITUME traduit la clé enregistrée du granulat vers la commande 46. Elle agit sur la lecture de la couche 4 indépendamment de la litière 43, de l’argile 44 et du sable 45.
@@ -22,13 +22,25 @@ Tous les jeux chargent World et Surfaces. Le contrôle lit les octets des pages 
 
 | Jeu | Autres modules | Usage |
 |---|---|---|
-| DESERT | Nature, Human, Objects, Sound | Végétation, visage, interpolation du marin, caisse de l’établi, pas selon le sol et l’eau |
-| BITUME | Nature, Human, Objects | Végétation, pilote, pontons |
-| EMPRISE | Human, Objects, Sound | Personnages et marche, caisses, contacts au sol |
-| METAL | Sound | Pas via le mixeur du jeu |
-| Point de rupture | Objects | Bancs et caisses |
+| DESERT | Nature, Human, Objects, Sound, Botany, Camera, Motions | Escales, collection de roseaux, pilote de caméra, visage et 18 prises du marin, caisse de l’établi, pas selon le sol et l’eau |
+| BITUME | Nature, Human, Objects, Botany | Arbres de la route, pilote et pontons |
+| EMPRISE | Human, Objects, Sound, Atlas | Vieux-Port, personnages et marche, caisses, contacts au sol |
+| METAL | Sound, Camera, Objects | Pas, recul de caméra, renforts des caisses |
+| Point de rupture | Objects, Atlas | Vieux-Port, bancs et caisses |
 
-Le catalogue hors ligne présente les modèles sous plusieurs angles et niveaux de détail. Les contrôles Corps permettent de figer un appui. Pas offre une écoute à la demande du signal synthétisé, avec sélection de l’allure et de l’humidité. Les niveaux de détail et les courbes propres aux jeux restent sous le contrôle des adaptateurs.
+Le catalogue hors ligne propose l’inspection des modèles et des matières, les saisons et niveaux de détail des plantes, la lecture des 18 mouvements sur le mannequin, le plan du Vieux-Port et la synthèse des bruits de pas. La rubrique Architecture indique les modules effectivement trouvés dans chaque page.
+
+### Collection des cinq jeux
+
+Depuis le dépôt FERRO, réunir les cinq dépôts propres sous un répertoire commun et enregistrer les pages reconstruites dans leurs commits respectifs. Le chemin de Point de rupture est `point-de-rupture/Jeu`.
+
+```sh
+python3 tools/build-collection.py --root "$PROJETS" --output "$SORTIE/FERRO-0.3.97" --rebuild --shared
+```
+
+Le dossier contient les HTML autonomes. Dans le ZIP produit avec `--shared`, chaque module utilisé au moins deux fois est stocké une seule fois dans `commun/` sous son empreinte SHA-256. Le lanceur décompresse en mémoire les seuls fichiers requis et recompose la page d’origine avant son exécution. Cette opération conserve les scripts destinés aux workers. Le constructeur reconstitue et contrôle chaque page. Le navigateur vérifie aussi son empreinte si Web Crypto est disponible. La décompression nécessite DecompressionStream et ajoute du travail au démarrage.
+
+Dans l’archive extraite, `SHA256SUMS` couvre les lanceurs, la documentation et les blocs communs. Les empreintes de `verification.json` portent sur les HTML reconstitués. Le détail des fichiers partagés est dans `mutualisation.json`. La commande `node tests/collection.cjs DOSSIER_EXTRAIT` vérifie les démarrages hors ligne avec Playwright et Chrome. Sans `--shared`, l’archive contient les mêmes HTML autonomes que le dossier.
 
 ## Apports réunis
 
@@ -44,7 +56,7 @@ La géométrie, les surfaces, les sons et les instruments sont calculés. Les re
 
 ## Contenu partagé
 
-Charger `src/world/ferro-world.js` pour accéder aux 16 matières physiques et `src/world/ferro-surfaces.js` pour associer un support à une finition locale. Les jeux qui utilisent les modèles procéduraux chargent aussi `src/world/ferro-nature.js`. Le moteur accepte la palette fournie par le jeu. Les fichiers installés sont remplacés à la synchronisation, les adaptateurs de jeu restent séparés.
+Charger `src/world/ferro-world.js` pour accéder aux 16 matières physiques et `src/world/ferro-surfaces.js` pour associer un support à une finition locale. Charger ensuite les modules choisis selon le profil, en plaçant Human avant Motions. Après le chargement, `FERRO.library()` renvoie un index des ressources présentes. La documentation du contenu est dans `world/README.md` et les sources des captures sont recensées dans `docs/MOUVEMENTS.md`. Le moteur accepte la palette fournie par le jeu. Les fichiers installés sont remplacés à la synchronisation, les adaptateurs de jeu restent séparés.
 
 ## Distribution
 

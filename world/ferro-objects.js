@@ -2,7 +2,7 @@
    de l'emprise. Les jeux décident de la portée, de l'usure et des collisions. */
 (function(host){
 'use strict';
-const version='0.3.0', tau=2*Math.PI;
+const version='0.4.0', tau=2*Math.PI;
 const finishes={
   board:['plank','woodPlanks',[.48,.275,.128]],
   timber:['wood','woodPlanks',[.33,.16,.068]],

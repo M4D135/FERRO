@@ -81,7 +81,7 @@ function createPlayer(ac,destination=ac.destination){
  }
  return Object.freeze({play,buffer});
 }
-const api=Object.freeze({version:'0.3.0',kinds,sample,createPlayer});
+const api=Object.freeze({version:'0.4.0',kinds,sample,createPlayer});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else host.FerroSound=api;
 })(globalThis);

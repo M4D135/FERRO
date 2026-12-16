@@ -21,7 +21,7 @@ const sharp=require('sharp');
  assert.match(await page.locator('#info').textContent(),/^Web/);
  const click=s=>page.locator(s).click({timeout:3800});
  await click('[data-lod="2"]');await wait();assert.match(await page.locator('#details').textContent(),/148/);
- await page.selectOption('#seed','37');await click('#wet');await click('#in');await page.locator('canvas').focus();await page.keyboard.press('ArrowRight');await wait();
+ await page.selectOption('#seed','37');await click('#wet');await click('#in');await page.locator('#stage canvas:not(#atlas)').focus();await page.keyboard.press('ArrowRight');await wait();
  await click('#wet');await page.selectOption('#seed','1704');
  if(process.argv[2]==='test'){
   for(let i=0;i<8;i++){
@@ -33,7 +33,7 @@ const sharp=require('sharp');
  await page.fill('#search','sable');await click('[data-idx="8"]');await page.selectOption('#shape','box');await snap('sable');
  await click('[data-mode="2"]');await click('[data-idx="10"]');await snap('bois');
  const physics=await page.locator('#details dl').textContent();
- const sample=async()=>{await wait();return page.locator('#stage canvas').screenshot()};
+ const sample=async()=>{await wait();return page.locator('#stage canvas:not(#atlas)').screenshot()};
  const dry=await sample();
  await page.selectOption('#finish','greyDeckWood');
  const gray=await sample();
@@ -60,7 +60,46 @@ const sharp=require('sharp');
  await page.selectOption('#speed','4');await click('#audition');await wait();
  assert.match(await page.locator('#info').textContent(),/FerroSound/);
  await click('#wet');
+ await click('[data-mode="7"]');await snap('chene');
+ assert.equal(await page.locator('#list button').count(),21);
+ const summer=await sample();await page.selectOption('#season','winter');assert.ok(!summer.equals(await sample()));
+ await page.selectOption('#season','summer');
+ for(const id of [5,9,13,16,18,20]){
+  await click('[data-idx="'+id+'"]');await wait();
+  if(id===5||id===16)await snap('plante-'+id);
+  await click('[data-lod="2"]');await wait();assert.match(await page.locator('#info').textContent(),/LOD 2/);
+ }
+ await click('[data-mode="8"]');
+ assert.equal(await page.locator('#list button').count(),18);
+ await page.selectOption('#tempo','.5');
+ for(const id of [0,2,5,6,8,10,11,12,17]){
+   await click('[data-idx="'+id+'"]');
+   await page.locator('#phase').fill('470');await wait();
+   if([0,8,11,12].includes(id))await snap('capture-'+id);
+ }
+ await click('[data-idx="0"]');const previous=await sample();
+ await click('#pause');await wait();assert.ok(!previous.equals(await sample()));
+ await click('[data-mode="9"]');await snap('marseille');
+ assert.equal(await page.locator('#list button').count(),120);
+ const city=await page.locator('#atlas').screenshot();
+ await page.fill('#search','Panier');await page.locator('#list button').first().click();await wait();
+ assert.ok(!city.equals(await page.locator('#atlas').screenshot()));
+ await click('#labels');await click('#in');await page.locator('#atlas').focus();await page.keyboard.press('ArrowRight');
+ await snap('panier');
  await click('[data-mode="3"]');await snap('architecture');
+ assert.equal(await page.textContent('#entries'),'140');
+ await page.locator('#wall').fill('0.55');
+ await page.waitForFunction(()=>document.querySelector('#view-mode').textContent==='Vue subjective');
+ await page.selectOption('#rig','heavy');await page.locator('#wall').fill('5.8');
+ await page.waitForFunction(()=>document.querySelector('#distance').textContent==='3,20 m');
+ assert.equal(await page.textContent('#lateral'),'0,80 m');
+ if(await page.locator('#matrix tr').count()){
+  await click('[data-host="desert"][data-browse="camera"]');await wait();
+  assert.equal(await page.inputValue('#rig'),'desert');
+  await click('[data-host="desert"][data-browse="8"]');
+  assert.equal(await page.textContent('#name'),'Marche');
+  await click('[data-mode="3"]');
+ }
  const profiles=await page.locator('#matrix tr').count();
  assert.equal(profiles,await page.evaluate(()=>Object.keys(catalogue.hosts).length));
  assert.equal(await page.evaluate(()=>FerroSurfaces.compare(FRender).filter(k=>k.present&&k.sameParams).length),60);

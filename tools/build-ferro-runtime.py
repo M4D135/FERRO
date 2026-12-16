@@ -23,6 +23,12 @@ def build(output):
         target.parent.mkdir(exist_ok=True,parents=True)
         target.write_bytes(data)
         manifest['files'].append({'id':'world-'+module['id'],'packagePath':relative,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
+    for relative in ['world/README.md','docs/MOUVEMENTS.md','world/sources/captures-cmu.json']:
+        data=(ROOT/relative).read_bytes()
+        target=output/relative
+        target.parent.mkdir(exist_ok=True,parents=True)
+        target.write_bytes(data)
+        manifest['files'].append(dict(id='doc-'+target.name,packagePath=relative,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
     for name in ['check-ferro-lock.py','install-ferro.py','check-world-lock.py','verify-hosts.py']:
         relative='tools/'+name;data=(ROOT/relative).read_bytes();(output/'tools').mkdir(exist_ok=True);(output/relative).write_bytes(data)
         manifest['files'].append({'id':name,'path':relative,'packagePath':relative,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})

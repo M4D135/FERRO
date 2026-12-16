@@ -25,26 +25,65 @@ nav{gap:1.55vw;white-space:nowrap}#audition,#pause{background:var(--sea);color:w
 @media(max-width:1220px){header>.badge{display:none}}
 @media(max-width:990px){.logo em{display:none}}
 @media(max-width:910px){nav{gap:18px}}
+nav{gap:1.04vw}nav button{font-size:13px}#labels{accent-color:var(--sea)}
+#atlas{background:var(--paper)}#list button{line-height:1.35}
+#list{scrollbar-width:thin}#cliptime{font-variant-numeric:tabular-nums}
+#signal{position:relative;margin:15px 0 22px;background:#eff2ea;border-radius:4px;padding-block:4px;overflow:hidden}
+#signal svg{display:block;width:100%;height:72px;color:var(--sea)}
+#cursor{position:absolute;height:100%;top:0;width:2px;background:var(--rust)}
+@media(max-width:1470px){header>.badge{display:none}}
+@media(max-width:1210px){.logo em{display:none}nav small{display:none}}
+@media(max-width:1020px){nav{overflow-x:auto;gap:14px;scrollbar-width:thin}}
+@media(max-width:910px){.logo em{display:inline}nav button{font-size:14px}}
+@media(max-width:650px){#list button{white-space:nowrap}#phase{width:105px}h1{font-size:24px}}
+#probe{padding:21px;background:#e8ede6;border:1px solid var(--line);border-radius:8px}#probe svg{display:block;width:100%;margin:12px 0}
+#rig{margin-left:10px}#wall{width:100%;flex:1;accent-color:var(--sea)}
+.wallbar,.results{display:flex;align-items:center;gap:18px;font-size:14px;font-variant-numeric:tabular-nums}
+.results{border-top:1px solid #bec9c0;margin-top:12px;padding-top:12px;flex-wrap:wrap;justify-content:space-between}
+#matrix button{color:var(--sea);font-size:13px;padding:4px 0}#matrix button:hover,#matrix button:focus-visible{text-decoration:underline}
+#matrix a,.entry-links a{color:var(--sea);text-underline-offset:3px}
+#matrix td:first-child{min-width:145px}.summary{margin-top:18px}.entry-links{font-size:13px;line-height:1.75}
+@media(min-width:1211px) and (max-width:1375px){nav small{display:none}}
+@media(max-width:640px){#probe{padding:12px}.results{gap:6px;flex-direction:column;align-items:flex-start}}
 </style></head>
 <body>
 <header><div class="logo"><svg viewBox="0 0 42 42" fill="none" aria-hidden="true"><path d="M2 12 21 2l19 10-19 10z" fill="#154c48"/><path d="m2 20 19 10 19-10" stroke="#154c48" stroke-width="4"/><path d="m2 28 19 10 19-10" stroke="#b54829" stroke-width="4"/></svg><strong>FERRO</strong><em>World Library</em></div>
-<nav aria-label="Collections"><button data-mode="0">Nature <small>08</small></button><button data-mode="1">Surfaces <small>60</small></button><button data-mode="2">Matières <small>16</small></button><button data-mode="4">Objets <small></small></button><button data-mode="5">Corps <small></small></button><button data-mode="6">Pas <small></small></button><button data-mode="3">Architecture</button></nav>
+<nav aria-label="Collections"><button data-mode="0">Nature <small>08</small></button><button data-mode="7">Flore <small></small></button><button data-mode="1">Surfaces <small>60</small></button><button data-mode="2">Matières <small>16</small></button><button data-mode="4">Objets <small></small></button><button data-mode="5">Corps <small></small></button><button data-mode="8">Captures <small></small></button><button data-mode="6">Pas <small></small></button><button data-mode="9">Atlas</button><button id="title-arch" data-mode="3">Architecture</button></nav>
 <div class="tag badge" id="version">FERRO</div></header>
 <main><aside><div class="search"><input type="search" id="search" aria-label="Filtrer la collection" placeholder="Rechercher…"></div><div id="list"></div><div class="foot" id="count"></div></aside>
 <section><div class="title"><div><div class="tag" id="kicker"></div><h1 id="name"></h1></div><button id="reset" class="mini">Recadrer</button></div>
-<div id="stage"><canvas id="view" tabindex="0" aria-label="Aperçu 3D, flèches pour tourner, plus ou moins pour zoomer"></canvas><output id="info" aria-live="polite">Initialisation de FERRO…</output></div>
+<div id="stage"><canvas id="view" tabindex="0" aria-label="Aperçu 3D, flèches pour tourner, plus ou moins pour zoomer"></canvas><canvas id="atlas" hidden tabindex="0" aria-label="Plan de Marseille, flèches pour déplacer et plus ou moins pour zoomer"></canvas><output id="info" aria-live="polite">Initialisation de FERRO…</output></div>
 <div class="tools"><div class="row" id="seedbox"><label class="tag" for="seed">Graine</label><select id="seed"><option>1704</option><option>37</option><option>193</option></select></div><div class="row" id="lodbox"><span class="tag">Détail</span><div class="group" id="lod"></div></div><div class="row" id="surfacebox" hidden><label class="tag" for="shape">Support</label><select id="shape"><option value="sphere">Sphère</option><option value="box">Bloc</option></select></div>
-<div class="row" id="motion" hidden><button class="mini" id="pause">Pause</button><input id="phase" type="range" min="0" max="1000" aria-label="Phase du pas"></div>
+<div class="row" id="seasons" hidden><label class="tag" for="season">Saison</label><select id="season"><option value="spring">Printemps</option><option value="summer" selected>Été</option><option value="autumn">Automne</option><option value="winter">Hiver</option></select></div>
+<div class="row" id="optionsAtlas" hidden><label><input id="labels" type="checkbox" checked> Noms des lieux</label></div>
+<div class="row" id="motion"  hidden><button class="mini" id="pause">Pause</button><input id="phase" type="range" min="0" max="1000" aria-label="Phase du mouvement"><select id="tempo" hidden aria-label="Vitesse de lecture"><option value=".25">× 0,25</option><option value=".5">× 0,5</option><option value="1" selected>× 1</option></select></div>
 <div class="row" id="listen" hidden><button class="mini" id="audition">▶ Écouter</button><select id="speed" aria-label="Allure"><option value="1.5">Marche</option><option value="4">Course</option></select></div>
 <div class="row"><button id="wet" aria-pressed="false" class="mini">Mouillé</button><div class="group"><button id="out" aria-label="Éloigner">−</button><button id="in" aria-label="Rapprocher">+</button></div></div></div>
 <div class="hint">Glisser pour tourner · Molette pour zoomer · Flèches et touches + / − au clavier</div></section>
 <article id="details"></article></main>
 <div id="plan" class="plan" hidden><div class="tag">Plan directeur · pages 7, 16, 17 et 19</div><h1>Du moteur aux jeux</h1>
-<h2>01 &nbsp; FERRO</h2><p>Le moteur calcule la géométrie, le rendu et la physique. Une recette visuelle désigne une surface par son nom. Plusieurs recettes peuvent employer la même couche de texture avec des paramètres différents. Les numéros de couche restent internes au moteur.</p>
-<h2>02 &nbsp; FERRO World Library</h2><p>La bibliothèque associe chaque modèle à une graine, des dimensions en mètres, plusieurs niveaux de détail, des surfaces nommées et, si nécessaire, une collision et une matière physique. Nature regroupe cinq générateurs issus de BITUME. World fournit les matières physiques, les modules de chantier et les galeries. Les objets partagent une échelle en mètres. Le module humain génère le corps et interpole les mouvements. La bibliothèque sonore synthétise huit types de pas.</p>
-<h2>03 &nbsp; Adaptateurs de jeu</h2><p>Chaque jeu choisit ses modèles et ses variantes. Un cocotier peut border un circuit dans BITUME et fournir du bois dans DESERT. La récolte, les outils et la progression appartiennent au jeu. Les copies embarquées sont verrouillées par version et par empreinte.</p><p><b>Essai sur le bois.</b> Dans Matières, choisir Bois puis alterner entre Planches, Bois grisé et Peinture écaillée. Le bouton Mouillé pilote le rendu de la scène. La finition et la météo ne changent pas les propriétés de base du bois.</p>
-<div id="audit"><h2>Jeux vérifiés</h2><p>Le contrôle compare les fichiers installés au moteur de référence puis repère les modules inclus dans chaque page. Les rendus WebGPU et WebGL2 peuvent interpréter différemment une même finition.</p>
+<div id="audit"><h2>Jeux vérifiés</h2><p>Choisissez un module pour explorer la bibliothèque. Chaque ligne indique le contenu réellement embarqué par le jeu.</p>
 <div class="scroll"><table><thead><tr><th>Projet</th><th>FERRO</th><th>Modules installés</th><th>Surfaces</th><th>World en jeu</th></tr></thead><tbody id="matrix"></tbody></table></div></div>
+<div class="tag summary"><span id="entries"></span> ressources indexées dans World</div>
+<h2>Caméra et obstacles</h2>
+<p>Rapprochez le mur du personnage. La caméra rentre immédiatement au contact. Éloignez le mur pour observer le retour progressif. Le cercle vide indique la position de repos.</p>
+<div id="probe">
+<div><label for="rig" class="tag">Profil</label> <select id="rig"><option value="desert">DESERT · orbite</option><option value="heavy">METAL · épaule</option><option value="light">METAL · axe centré</option></select></div>
+<svg viewBox="0 0 760 150" role="img" aria-label="Vue de côté de la caméra en fonction de la distance au mur">
+<path d="M10 137H742" stroke="#859692"/>
+<path d="M55 56V98M35 88L55 70L70 88M40 134L55 98L69 134" stroke="#154c48" stroke-width="8" stroke-linecap="round" fill="none"/>
+<circle cx="55" cy="51" r="10" fill="#154c48"/>
+<g id="wall-line"><path d="M0 13V137H21V13Z" fill="#c6cabc"/><path d="M0 13V137" stroke="#556663" stroke-width="3"/></g>
+<circle id="target" r="12" stroke="#597071" stroke-width="1.5" stroke-dasharray="3 2" fill="none"/>
+<path id="ray" stroke="#ae4c31" stroke-width="2" fill="none" stroke-dasharray="6 4"/>
+<g id="eye" fill="#ae4c31"><path d="M-9 -3L-16 -8V8L-9 3Z"/><rect x="-7" y="-8" width="17" height="16" rx="3"/></g>
+</svg>
+<div class="wallbar"><label for="wall">Mur</label><input id="wall" type="range" min=".25" max="6.25" step=".05" value="4"><output id="wall-m" for="wall"></output></div>
+<div class="results"><b id="view-mode"></b><span>Recul <b id="distance"></b></span><span>Déport latéral <b id="lateral"></b></span></div>
+</div>
+<h2>01 &nbsp; FERRO</h2><p>Le moteur calcule la géométrie, le rendu et la physique. Une recette visuelle désigne une surface par son nom. Plusieurs recettes peuvent employer la même couche de texture avec des paramètres différents. Les numéros de couche restent internes au moteur.</p>
+<h2>02 &nbsp; FERRO World Library</h2><p>La bibliothèque associe chaque modèle à une graine, des dimensions en mètres, plusieurs niveaux de détail, des surfaces nommées et, si nécessaire, une collision et une matière physique. Nature regroupe cinq générateurs issus de BITUME. Flore propose les variations saisonnières de 21 espèces. Atlas présente le Vieux-Port en utilisant les données et le noyau communs à EMPRISE et Point de rupture. World fournit les matières physiques, les modules de chantier et les galeries. Les objets partagent une échelle en mètres. Les modules Human et Motions animent un corps paramétrique et lisent les 18 captures du marin. Le contrôleur de caméra partagé ajuste le recul à l’approche d’un obstacle. La bibliothèque sonore synthétise huit types de pas.</p>
+<h2>03 &nbsp; Adaptateurs de jeu</h2><p>Chaque jeu choisit ses modèles et ses variantes. Un cocotier peut border un circuit dans BITUME et fournir du bois dans DESERT. La récolte, les outils et la progression appartiennent au jeu. Les copies embarquées sont verrouillées par version et par empreinte.</p><p><b>Essai sur le bois.</b> Dans Matières, choisir Bois puis alterner entre Planches, Bois grisé et Peinture écaillée. Le bouton Mouillé pilote le rendu de la scène. La finition et la météo ne changent pas les propriétés de base du bois.</p>
 <h2>Exemples dans les jeux</h2><p>Le calcaire apparaît dans les calanques de BITUME. DESERT emploie les fougères et les palmiers de la bibliothèque. EMPRISE et Point de rupture partagent une recette de planches. METAL choisit une finition en inox brossé. Les pas de DESERT, EMPRISE et METAL changent selon le support. Les pontons de BITUME et les bancs de Point de rupture viennent du même catalogue d’objets.</p>
 <p>Les matières physiques sont des paramètres de simulation. Une teinte ou une finition différente laisse intactes les valeurs de base. Les collisions des modèles Nature utilisent des volumes simplifiés.</p></div>
 <!--FERRO-->

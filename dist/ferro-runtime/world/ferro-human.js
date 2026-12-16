@@ -93,7 +93,7 @@ function deform(body,pose,target){
  }
  return out;
 }
-const api=Object.freeze({version:'0.3.0',install,legGait,gaitParameters,motion,boneMatrix,transformPoint,readClip,deform});
+const api=Object.freeze({version:'0.4.0',install,legGait,gaitParameters,motion,boneMatrix,transformPoint,readClip,deform});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else host.FerroHuman=api;
 })(globalThis);

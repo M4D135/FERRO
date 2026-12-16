@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.96",
+  "version": "0.3.97",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -154,11 +154,11 @@
     "desert"
   ],
   "migrationStatus": {
-    "emprise": "0.3.96 + World 0.3.0 · local integration branch codex/ferro-unifie-20261215",
-    "metal": "0.3.96 + World 0.3.0 · local integration branch codex/ferro-unifie-20261215",
-    "bitume": "0.3.96 + World 0.3.0 · local integration branch codex/ferro-unifie-20261215",
-    "point-de-rupture": "0.3.96 + World 0.3.0 · local integration branch codex/ferro-unifie-20261215",
-    "desert": "0.3.96 + World 0.3.0 · local integration branch codex/ferro-unifie-20261215"
+    "emprise": "0.3.97 + World 0.4.0 · local integration branch codex/ferro-unifie-20261215",
+    "metal": "0.3.97 + World 0.4.0 · local integration branch codex/ferro-unifie-20261215",
+    "bitume": "0.3.97 + World 0.4.0 · local integration branch codex/ferro-unifie-20261215",
+    "point-de-rupture": "0.3.97 + World 0.4.0 · local integration branch codex/ferro-unifie-20261215",
+    "desert": "0.3.97 + World 0.4.0 · local integration branch codex/ferro-unifie-20261215"
   },
   "origins": {
     "emprise": "672bb463466584f997ea572e40d48b149009bffe",
@@ -188,7 +188,7 @@
     "desert"
   ],
   "world": {
-    "version": "0.3.0",
+    "version": "0.4.0",
     "lock": "WORLD.lock.json"
   },
   "files": [
@@ -434,74 +434,116 @@
       "id": "host",
       "path": "src/ferro/engine.js",
       "packagePath": "modules/engine.js",
-      "bytes": 2173,
-      "sha256": "015f47dd72826d0b6b682b8614a7bf105b4449b355bb83af284f8a98f4f56f61"
+      "bytes": 2353,
+      "sha256": "4e37cddb5cb57c6cd3295de50af208dfce0612fa7fc49febaf76ceb5a28bef6b"
     },
     {
       "id": "ferro-runtime.js",
       "packagePath": "ferro-runtime.js",
-      "bytes": 16898448,
-      "sha256": "f07654ee18024310e6ba34d8cf22fe8f03e9b161adf7efac1004bcbf42e2f4e3"
+      "bytes": 16898628,
+      "sha256": "b7ef52dc97c87febba8f2a33df0d64d35735887c44139ab5811e204172e31e91"
     },
     {
       "id": "ferro-music.js",
       "packagePath": "ferro-music.js",
       "bytes": 72066,
-      "sha256": "54d032131c4075050f70512495cf5f306a81ba7f844fa3a91d54cf379c5025d7"
+      "sha256": "73b4a1d49f3757b67fac104435bb7f1b62244aacdb971bdfb5228acb2f505c07"
     },
     {
       "id": "ferro-simulation.js",
       "packagePath": "ferro-simulation.js",
       "bytes": 65457,
-      "sha256": "33cc219627370c30bb96a52e820c46bb4849e6bdae79643e04ee8511cbbbeb1b"
+      "sha256": "2e6002a92566a6869b970b2c39ac2086255419905c722555e669c02b87dd4840"
     },
     {
       "id": "ferro-render-extras.js",
       "packagePath": "ferro-render-extras.js",
       "bytes": 40734,
-      "sha256": "6ed63331bdaa97dd630d2d1ce455af7795f19bece630fe0da09bd2676f159376"
+      "sha256": "64213e49a71a1daa9ba26abe14779646ef4f2e00278e7dc58641a28f518ccca2"
     },
     {
       "id": "world-world",
       "packagePath": "world/ferro-world.js",
-      "bytes": 6869,
-      "sha256": "e0574da2a8c5329b3ee211b3f29ee852d535415501651160087e0625955458be"
+      "bytes": 9414,
+      "sha256": "3437f5f696ead635a6f7d7facc847d6bd1fd258c5e7e77f24f4f1fa614763636"
     },
     {
       "id": "world-surfaces",
       "packagePath": "world/ferro-surfaces.js",
       "bytes": 6500,
-      "sha256": "ca1cca94cf76561758669f6078648d8756a6ebc5d669ed33979fa61979c4644e"
+      "sha256": "f3df63a3e8db9b5bb08436201de4afed87ecb428fab959838c6ce07aab77dce8"
     },
     {
       "id": "world-nature",
       "packagePath": "world/ferro-nature.js",
       "bytes": 73793,
-      "sha256": "b8b5d9b830d586c0db3c5b2bf7d73ca9ec2ffa4e40ff3556095f0db0a5b9f10a"
+      "sha256": "0038795f49a3bf0ecfaff68f2a55fd77ff5f622a17a85cc4d6bbbf24c109da55"
     },
     {
       "id": "world-human",
       "packagePath": "world/ferro-human.js",
       "bytes": 12159,
-      "sha256": "2ad8df73fe5178a6a9a1243a17682ef3bf09ebd3a0287909c5120c93c8c38a8b"
+      "sha256": "0beeafa54e357f6d073549d27b66b6f080b2c1d563ea6985523fc32a90a2b81f"
     },
     {
       "id": "world-sound",
       "packagePath": "world/ferro-sound.js",
       "bytes": 3921,
-      "sha256": "d15480036dd7cbad857db63eb372b8dd68420810e91eece9a4085085d33170fe"
+      "sha256": "090c716513a3390e42d86ce4559a553e10083b581d49fae78a856256a4a8522d"
     },
     {
       "id": "world-objects",
       "packagePath": "world/ferro-objects.js",
       "bytes": 8741,
-      "sha256": "71a17079b5f5d29134ebf4c7fb5ea49e44236aac8080b66223a060427f942565"
+      "sha256": "ad76192584f2f2bdaf88796329f98fecb4f754517d8d90b4e88063c37b7c1f3d"
+    },
+    {
+      "id": "world-atlas",
+      "packagePath": "world/ferro-atlas.js",
+      "bytes": 377470,
+      "sha256": "e766cfdfbf484dd0cc6ffaa2486bfb5620ca55f9984cc6e75fd757f26d777c47"
+    },
+    {
+      "id": "world-botany",
+      "packagePath": "world/ferro-botany.js",
+      "bytes": 52150,
+      "sha256": "a2f336aa567595341f428436adba64441b5963a0432d7d09a66ed33246e56603"
+    },
+    {
+      "id": "world-camera",
+      "packagePath": "world/ferro-camera.js",
+      "bytes": 5210,
+      "sha256": "2786ac4e1544184f2c907919f4891fd4ed43aeb67497bf768be365ae987d8ffb"
+    },
+    {
+      "id": "world-motions",
+      "packagePath": "world/ferro-motions.js",
+      "bytes": 135806,
+      "sha256": "f626f93011959ad9b3616b804dbe472e33e122e8b893983a9038487cc66bee76"
     },
     {
       "id": "world-manifest",
       "packagePath": "WORLD.lock.json",
-      "bytes": 1018,
-      "sha256": "7335a6a765499536ede68515b6cefbf73144358bb8486f215e0f1afed1a45162"
+      "bytes": 1646,
+      "sha256": "537f60f73c2208893c06064e32c865c6f165bb59451404a8d0a85a578d1e45d6"
+    },
+    {
+      "id": "doc-README.md",
+      "packagePath": "world/README.md",
+      "bytes": 7098,
+      "sha256": "f12b57890dd83ed80f00a823f106de105481e9e82a7cbd8a02a74d2a43a7d587"
+    },
+    {
+      "id": "doc-MOUVEMENTS.md",
+      "packagePath": "docs/MOUVEMENTS.md",
+      "bytes": 3904,
+      "sha256": "ecf9625087af617dac1fe842738849575461d615853bf0faec1cd8afeaf86e2c"
+    },
+    {
+      "id": "doc-captures-cmu.json",
+      "packagePath": "world/sources/captures-cmu.json",
+      "bytes": 4381,
+      "sha256": "be4f90d299de8ec46c5afbab4c4d3ca84d2ef54ec9b8f5753438f7fe90eaa91c"
     },
     {
       "id": "check-ferro-lock.py",
@@ -521,15 +563,15 @@
       "id": "check-world-lock.py",
       "path": "tools/check-world-lock.py",
       "packagePath": "tools/check-world-lock.py",
-      "bytes": 971,
-      "sha256": "c710aa5b4ce165f929685229ae550ca4540f8dbe6fcc13fd7e318bfc0fb08d88"
+      "bytes": 1027,
+      "sha256": "b6e532f38457884286c77c8c9c39eae55eaf386f78261a9869b029298f2afb45"
     },
     {
       "id": "verify-hosts.py",
       "path": "tools/verify-hosts.py",
       "packagePath": "tools/verify-hosts.py",
-      "bytes": 4830,
-      "sha256": "a611ce583590f399428165b2d5bfefd2a44236c0c6c2ad909ef97b401258e174"
+      "bytes": 5161,
+      "sha256": "a365a41f0e2609281647d2027f7896d5ed2433bffc35ab9a13d9aaa63e210bc6"
     },
     {
       "id": "physx-LICENSE",

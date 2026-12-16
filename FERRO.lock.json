@@ -1,6 +1,6 @@
 {
   "format": "ferro-lock",
-  "version": "0.3.96",
+  "version": "0.3.97",
   "reference": "M4D135/FERRO:src/ferro",
   "game": "emprise",
   "modules": [
@@ -177,7 +177,7 @@
     {
       "id": "host",
       "path": "src/ferro/engine.js",
-      "sha256": "015f47dd72826d0b6b682b8614a7bf105b4449b355bb83af284f8a98f4f56f61"
+      "sha256": "4e37cddb5cb57c6cd3295de50af208dfce0612fa7fc49febaf76ceb5a28bef6b"
     }
   ]
 }

@@ -4,7 +4,7 @@ import hashlib, json, sys
 from pathlib import Path
 root=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else Path(__file__).resolve().parents[1]
 lock=json.loads((root/'WORLD.lock.json').read_text())
-expected={'world','surfaces','nature','human','sound','objects'}
+expected={'world','surfaces','nature','human','sound','objects','atlas','botany','camera','motions'}
 modules=lock['modules']
 if lock.get('format')!='ferro-world-lock' or len(modules)!=len(expected) or {m['id'] for m in modules}!=expected:
     raise SystemExit('Invalid FERRO World lock')
@@ -15,4 +15,4 @@ for entry in modules:
     path=root/entry['path']
     if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=entry['sha256']:
         raise SystemExit('World diverged · '+name)
-print('FERRO World '+lock['version']+' · 6 modules verified')
+print('FERRO World '+lock['version']+' · '+str(len(modules))+' modules verified')

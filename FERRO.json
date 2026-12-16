@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.96",
+  "version": "0.3.97",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -154,11 +154,11 @@
     "desert"
   ],
   "migrationStatus": {
-    "emprise": "0.3.96 + World 0.3.0 · local integration branch codex/ferro-unifie-20261215",
-    "metal": "0.3.96 + World 0.3.0 · local integration branch codex/ferro-unifie-20261215",
-    "bitume": "0.3.96 + World 0.3.0 · local integration branch codex/ferro-unifie-20261215",
-    "point-de-rupture": "0.3.96 + World 0.3.0 · local integration branch codex/ferro-unifie-20261215",
-    "desert": "0.3.96 + World 0.3.0 · local integration branch codex/ferro-unifie-20261215"
+    "emprise": "0.3.97 + World 0.4.0 · local integration branch codex/ferro-unifie-20261215",
+    "metal": "0.3.97 + World 0.4.0 · local integration branch codex/ferro-unifie-20261215",
+    "bitume": "0.3.97 + World 0.4.0 · local integration branch codex/ferro-unifie-20261215",
+    "point-de-rupture": "0.3.97 + World 0.4.0 · local integration branch codex/ferro-unifie-20261215",
+    "desert": "0.3.97 + World 0.4.0 · local integration branch codex/ferro-unifie-20261215"
   },
   "origins": {
     "emprise": "672bb463466584f997ea572e40d48b149009bffe",
@@ -188,7 +188,7 @@
     "desert"
   ],
   "world": {
-    "version": "0.3.0",
+    "version": "0.4.0",
     "lock": "WORLD.lock.json"
   }
 }
