@@ -1,21 +1,36 @@
 {
   "format": "ferro-world-lock",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "modules": [
     {
       "id": "world",
       "path": "world/ferro-world.js",
-      "sha256": "9b4ec0cdb48be4dd7965dd68bd92f0a0ddb2c7701476ebb7b38a15ce36050f5d"
+      "sha256": "e0574da2a8c5329b3ee211b3f29ee852d535415501651160087e0625955458be"
     },
     {
       "id": "surfaces",
       "path": "world/ferro-surfaces.js",
-      "sha256": "7fd1e26ffb09bd3e1126ed9af38dedf4a19baec10229e416722c992884c2c6c0"
+      "sha256": "ca1cca94cf76561758669f6078648d8756a6ebc5d669ed33979fa61979c4644e"
     },
     {
       "id": "nature",
       "path": "world/ferro-nature.js",
-      "sha256": "b9f43b34fae54bdb6ee12475ec40614854e9ece18ea6faa70f41616ec56e4bd2"
+      "sha256": "b8b5d9b830d586c0db3c5b2bf7d73ca9ec2ffa4e40ff3556095f0db0a5b9f10a"
+    },
+    {
+      "id": "human",
+      "path": "world/ferro-human.js",
+      "sha256": "2ad8df73fe5178a6a9a1243a17682ef3bf09ebd3a0287909c5120c93c8c38a8b"
+    },
+    {
+      "id": "sound",
+      "path": "world/ferro-sound.js",
+      "sha256": "d15480036dd7cbad857db63eb372b8dd68420810e91eece9a4085085d33170fe"
+    },
+    {
+      "id": "objects",
+      "path": "world/ferro-objects.js",
+      "sha256": "71a17079b5f5d29134ebf4c7fb5ea49e44236aac8080b66223a060427f942565"
     }
   ]
 }

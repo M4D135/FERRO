@@ -13,8 +13,9 @@ test('World est indépendant du moteur et de tout espace global hôte',()=>{
    assert.equal(sha(code),entry.sha256);
    vm.runInContext(code.toString(),ctx);
  }
+ assert.equal(ctx.RADE,undefined);
  assert.deepEqual(ctx.BITUME.poste,{exists:true});
- for(const name of ['FerroWorld','FerroNature','FerroSurfaces'])assert.equal(ctx[name].version,lock.version);
+ for(const name of ['FerroWorld','FerroNature','FerroSurfaces','FerroHuman','FerroSound','FerroObjects'])assert.equal(ctx[name].version,lock.version);
  assert.equal(Object.keys(ctx.FerroWorld.materials).length,16);
 });
 for(const file of ['renderer','render-shared'])test('Recettes et matière physique · '+file,()=>{

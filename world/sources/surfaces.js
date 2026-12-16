@@ -22,6 +22,6 @@ function compare(render){
     return {name:s.name,present,sameParams:present&&sameParams,localId:present?render.materials[s.name]:null,localLayer:e?.layer??null};
   });
 }
-const api=Object.freeze({version:'0.2.0',recipes:Object.freeze(recipes),resolve,compare});
+const api=Object.freeze({version:'0.3.0',recipes:Object.freeze(recipes),resolve,compare});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else host.FerroSurfaces=api;
 })(globalThis);

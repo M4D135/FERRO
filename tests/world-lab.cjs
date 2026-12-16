@@ -6,7 +6,7 @@ require('node:fs').mkdirSync('references',{recursive:true});
 const {chromium}=require('playwright'),{pathToFileURL}=require('url'),path=require('path'),assert=require('node:assert/strict');
 const sharp=require('sharp');
 (async()=>{
- const browser=await chromium.launch({channel:'chrome',headless:true,args:[]});
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
  try{
  const ctx=await browser.newContext({offline:true,viewport:{width:1376,height:866}});
  const page=await ctx.newPage(),errors=[];
@@ -41,6 +41,24 @@ const sharp=require('sharp');
  await click('#wet');const after=await sample();
  assert.ok(!gray.equals(after),'l’humidité doit modifier le rendu');
  assert.equal(physics,await page.locator('#details dl').textContent());
+ await click('#wet');
+ await click('[data-mode="4"]');await snap('caisse');
+ for(const [id,n] of [30,50,30,51].entries()){
+  await click('[data-idx="'+id+'"]');await wait();
+  assert.match(await page.locator('#details dl').textContent(),new RegExp('Pièces'+n+'Collision'));
+  await click('[data-lod="1"]');await wait();
+  assert.match(await page.locator('#details dl').textContent(),/Pièces[345]Collision/);
+ }
+ await click('[data-mode="5"]');await wait();await snap('marche');
+ if(await page.locator('#pause').textContent()==='Pause')await click('#pause');
+ await page.locator('#phase').fill('240');const stepA=await sample();
+ await page.locator('#phase').fill('700');const stepB=await sample();
+ assert.ok(!stepA.equals(stepB));await click('[data-idx="2"]');await snap('assise');
+ await click('[data-mode="6"]');await snap('pas');
+ const wavePath=page.locator('#wave path'),trace=await wavePath.getAttribute('d');
+ await click('#wet');assert.notEqual(trace,await wavePath.getAttribute('d'));
+ await page.selectOption('#speed','4');await click('#audition');await wait();
+ assert.match(await page.locator('#info').textContent(),/FerroSound/);
  await click('#wet');
  await click('[data-mode="3"]');await snap('architecture');
  const profiles=await page.locator('#matrix tr').count();

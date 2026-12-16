@@ -153,5 +153,5 @@ function excavate(source,field,ground,material){
  if(indices.length)list.push({sommets:new Float32Array(vertices),indices:new Uint32Array(indices),centre:[(left+right)/2,(low+high)/2,(near+far)/2],rayon:hypot(right-left,high-low,far-near)/2+.5,vertexTint:'smooth'});
  return list
 }
-G.FerroWorld=Object.freeze({version:'0.2.0',materials,moduleAt,field,excavate,at})
+G.FerroWorld=Object.freeze({version:'0.3.0',materials,moduleAt,field,excavate,at})
 })(globalThis);

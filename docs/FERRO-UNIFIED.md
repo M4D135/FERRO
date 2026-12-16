@@ -2,19 +2,33 @@
 
 Décision de David, 16 novembre 2026 : moteur commun prioritaire, EMPRISE pilote, éditeur secondaire. Aucun plafond de taille des sources, du moteur ou des builds. La taille est mesurée ; elle ne décide pas des fonctionnalités.
 
-La source de référence est `src/ferro` du dépôt [M4D135/FERRO](https://github.com/M4D135/FERRO). Elle a été extraite du pilote EMPRISE sans changer les 32 modules qualifiés. Les 34 modules sont distribuables à EMPRISE, METAL, BITUME et Point de rupture avec les mêmes octets ; chaque hôte garde la version de son verrou jusqu'à sa prochaine qualification. Chaque jeu possède `FERRO.lock.json` ; son build vérifie les SHA256 et refuse une copie divergente. Les réglages, règles et styles propres au jeu restent dans des adaptateurs.
+La source de référence est `src/ferro` du dépôt [M4D135/FERRO](https://github.com/M4D135/FERRO). Elle a été extraite du pilote EMPRISE sans changer les 32 modules qualifiés. Les 35 modules sont distribués à EMPRISE, METAL, BITUME, DESERT et Point de rupture. Chaque hôte garde la version de son verrou jusqu’à sa prochaine qualification. Chaque jeu possède `FERRO.lock.json` ; son build vérifie les SHA256 et refuse une copie divergente. Les réglages, règles et styles propres au jeu restent dans des adaptateurs.
 
-## Livraison 0.3.95 · World 0.2.0
+## Livraison 0.3.96 · World 0.3.0
 
 Les branches locales `codex/ferro-unifie-20261215` associent le moteur et la bibliothèque de contenu aux cinq jeux. Elles gardent les variantes de rendu, le comportement et les règles de chaque projet. Le paquet installe tous les modules. Chaque page autonome embarque sa sélection.
 
 | Étape | Source canonique | Vérification |
 |---|---|---|
 | Moteur | `src/ferro/` | 35 empreintes dans `FERRO.lock.json` |
-| Contenu | `world/` | 3 empreintes dans `WORLD.lock.json` |
+| Contenu | `world/` | 6 empreintes dans `WORLD.lock.json` |
 | Jeu | Adaptateurs propres à chaque dépôt | `tools/verify-hosts.py` compare les copies à la référence et inspecte la page reconstruite. |
 
 La palette nommée comprend 60 recettes. Les 42 entrées WebGPU partagent 40 couches cuites, en plus des 6 couches de terrain. Les 18 recettes analytiques complètent la palette. Le profil de textures de BITUME traduit la clé enregistrée du granulat vers la commande 46. Elle agit sur la lecture de la couche 4 indépendamment de la litière 43, de l’argile 44 et du sable 45.
+
+### Modules de contenu embarqués
+
+Tous les jeux chargent World et Surfaces. Le contrôle lit les octets des pages autonomes après compilation.
+
+| Jeu | Autres modules | Usage |
+|---|---|---|
+| DESERT | Nature, Human, Objects, Sound | Végétation, visage, interpolation du marin, caisse de l’établi, pas selon le sol et l’eau |
+| BITUME | Nature, Human, Objects | Végétation, pilote, pontons |
+| EMPRISE | Human, Objects, Sound | Personnages et marche, caisses, contacts au sol |
+| METAL | Sound | Pas via le mixeur du jeu |
+| Point de rupture | Objects | Bancs et caisses |
+
+Le catalogue hors ligne présente les modèles sous plusieurs angles et niveaux de détail. Les contrôles Corps permettent de figer un appui. Pas offre une écoute à la demande du signal synthétisé, avec sélection de l’allure et de l’humidité. Les niveaux de détail et les courbes propres aux jeux restent sous le contrôle des adaptateurs.
 
 ## Apports réunis
 
@@ -298,3 +312,13 @@ Les réglages de création sont `tonemap` (`agx` par défaut, `aces` ou `ferro`,
 ## Cuisson d’amorçage en 0.3.40
 
 Sous WebGPU, une passe compute unique (`src/ferro/wgsl/boot_bake.wgsl`) cuit en VRAM, à la création du renderer, les seize motifs-mères 128 × 128 et leurs mips (`renderer.gpu.motifs`), la LUT de BRDF 64 × 64 (`renderer.gpu.brdfLut`) et les couches PBR `diff`, `nor_gl` et `rough` de la banque de `FMaterials`, mips compris. Ces couches ne passent plus par des canvas : la banque FERRO porte `procedural: 'ferro-pbr-1'`, `engine.createRenderer` ne la charge plus et `FRenderBackends` ne la charge que pour WebGL2. Une banque d’hôte garde ses images, et un périphérique sans compute retrouve le chemin de 0.3.39. `stats.bootBake` décrit la cuisson. Sur Chrome Metal-3 (Apple M5), elle prend 0,22 ms de GPU à chaud, là où l’ancien dessin coûtait 9 ms de CPU une fois chaud, et la création du renderer passe de 52 à 20 ms. Les couches cuites restent à un pas de 8 bits des canvas, et l’image à deux pas de celle de 0.3.39. Rien ne lit encore les motifs ni la LUT : les matériaux par réemploi et l’éclairage des lots suivants s’en serviront. WebGL2 ne change pas. Détails, contrôles et limites : `docs/cuisson-amorcage-0340/README.md`.
+
+## Reconstruire la collection hors ligne
+
+Les cinq dépôts de jeux sont placés sous un même dossier, dans `bitume`, `desert`, `emprise`, `metal` et `point-de-rupture` avec son sous-dossier `Jeu`. Chaque jeu dispose déjà des verrous de cette version. Depuis la révision FERRO choisie, sur des copies de travail propres, lancer la commande suivante.
+
+```sh
+python3 tools/build-collection.py --root "$PROJETS" --output "$LIVRAISON" --rebuild
+```
+
+La commande vérifie les sources avant la construction, exécute les cinq constructeurs locaux puis compare les pages autonomes aux révisions Git. Elle prépare un dossier et son archive ZIP à un nouvel emplacement. Sans `--rebuild`, elle qualifie directement les pages déjà construites. Les paramètres facultatifs `--notes` et `--webgpu` joignent le compte rendu et le rapport de compilation des programmes graphiques. Cette commande laisse les versions installées en place et fonctionne sans serveur.

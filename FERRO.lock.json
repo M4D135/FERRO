@@ -1,6 +1,6 @@
 {
   "format": "ferro-lock",
-  "version": "0.3.95",
+  "version": "0.3.96",
   "reference": "M4D135/FERRO:src/ferro",
   "game": "emprise",
   "modules": [
@@ -92,7 +92,7 @@
     {
       "id": "audio",
       "path": "src/ferro/audio.js",
-      "sha256": "af0a6173d3c1db12e16c9a570d8aad86788f1dfde06508077cbee402d046f2a0"
+      "sha256": "f7b3a1117e5299e16a9ad3429a38d3e04cfc9e73e882fc61e4cccc906ce7105d"
     },
     {
       "id": "recipes",
@@ -177,7 +177,7 @@
     {
       "id": "host",
       "path": "src/ferro/engine.js",
-      "sha256": "bd0b8277f28343fa22c3199c0c2afa406a7a5162969c1230571a714a4c75fdc2"
+      "sha256": "015f47dd72826d0b6b682b8614a7bf105b4449b355bb83af284f8a98f4f56f61"
     }
   ]
 }

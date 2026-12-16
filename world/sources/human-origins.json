@@ -1,0 +1,24 @@
+{
+  "head": {
+    "host": "emprise",
+    "revision": "88343cacf325dcc7087703acd23045c51a0fa1ba",
+    "source": "src/human-data.js",
+    "sha256": "4477d881c01414c6b89c3d838210172f5b643bca200e869c31e301f4a6a9720e"
+  },
+  "body": {
+    "host": "emprise",
+    "revision": "88343cacf325dcc7087703acd23045c51a0fa1ba",
+    "source": "src/body-data.js",
+    "sha256": "7eeccbe7ed7746b51921696045808dfe20f4025c7117fdec8f10951a4615d1ad"
+  },
+  "gait": {
+    "host": "emprise",
+    "revision": "88343cacf325dcc7087703acd23045c51a0fa1ba",
+    "source": "src/human.js",
+    "sha256": "85c4ec98f79b316b7e10ab54b66770459d809924f2dd564fcb4ddd33226a2c3a",
+    "lines": [
+      25,
+      33
+    ]
+  }
+}

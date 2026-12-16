@@ -246,6 +246,7 @@
       function chainValue(key, fallback) { return chainComp && Number.isFinite(chainComp[key]) ? chainComp[key] : fallback; }
       var ctx = null, master, limiter, guard, chainMakeup, effects, ambience, musicBus, airFilter, airVolume, echoSend, noiseBuffer, steamLevel, steamPan, steamFilter, hiss, air;
       var muted = false, disposed = false, failed = false, threat = 0, pressure = 0, stage = 0, musicCue = '';
+      var worldSteps=null,worldSeed=0;
       var lastStep = -1, stepSide = 1, lastAlert = -1, lastTouch = -1, touchRun = 0;
       var environment = {}, outside = 0, machinery = 0, machineSide = 0, machineKind = 'lift', machineOccluded = 0, steam = 0, steamSide = 0, steamOccluded = 0, music = null, playing = false, titlePlaying = false;
       var bank = Object.create(null), motors = [], ambientDuckUntil = 0, variation = 0, warming = null, warmTimer = null, warmResolve = null;
@@ -487,12 +488,12 @@
         track(s, [s, f, g, p], level);
         s.start(t, random() * .7); s.stop(t + duration + .02);
       }
-      function pcm(name,level,pan,event,rate,bus,cutoff) {
+      function pcm(name,level,pan,event,rate,bus,cutoff,clip) {
         if(!reserve(level,bus))return;
-        var choices=bank[name];if(!choices)return;
+        var choices=bank[name];if(!choices&&!clip)return;
         duckMusic();event=event||{};
         var seed=Number.isFinite(event.seed)?event.seed>>>0:(variation++*2654435761)>>>0;
-        var buffer=choices[seed%choices.length],pitch=Math.max(.65,Math.min(1.4,(rate||1)*(1+((seed>>>5)%13-6)*.0025)));
+        var buffer=clip||choices[seed%choices.length],pitch=Math.max(.65,Math.min(1.4,(rate||1)*(1+((seed>>>5)%13-6)*.0025)));
         var source=ctx.createBufferSource(),gain=ctx.createGain(),panorama=panNode(pan),nodes=[source,gain,panorama],t=ctx.currentTime;
         source.buffer=buffer;source.playbackRate.value=pitch;
         var occluded=Math.max(0,Math.min(1,Number(event.occluded)||0)),distance=Math.max(0,Math.min(1,Number.isFinite(event.level)?event.level:1));
@@ -732,7 +733,7 @@
         } catch (_) {
           failed = true;
           if (ctx && !injected) { try { ctx.close().catch(function () {}); } catch (_) {} }
-          ctx = null;
+          worldSteps = null; ctx = null;
         }
       }
       // MIX-V4 : au repos, le contexte audio ne doit plus rien couter. Apres 1,5 s
@@ -1130,6 +1131,14 @@
           if (ctx.currentTime - lastStep < .1) return;
           lastStep = ctx.currentTime; stepSide *= -1;
           var weight=Math.max(.4,Math.min(1.15,speed/4.5)),kind=surface&&materials[surface.material]?surface.material:surface&&surface.outdoor?'dirt':'metal';
+          var library=globalThis.FerroSound;
+          if(surface&&library&&library.kinds.includes(surface.kind)){
+            if(!worldSteps)worldSteps=library.createPlayer(ctx,effects);
+            var stepBuffer=worldSteps.buffer(surface.kind,{seed:Number.isFinite(surface.seed)?surface.seed:worldSeed++,wet:surface.wet,speed:speed});
+            var side=Number.isFinite(surface.pan)?Math.max(-1,Math.min(1,surface.pan)):stepSide*.16;
+            pcm(null,.13*weight,side,surface,1+(weight-1)*.035,effects,null,stepBuffer);
+            return;
+          }
           pcm('step:'+kind,.13*weight,stepSide*.16,surface,1+(weight-1)*.035);
         },
         dispose: function () {
@@ -1150,7 +1159,7 @@
           });
           persistent.length = 0;
           if (ctx && !injected) { try { ctx.close().catch(function () {}); } catch (_) {} }
-          ctx = null; noiseBuffer = null;bank=Object.create(null);motors.length=0;
+          worldSteps = null; ctx = null; noiseBuffer = null;bank=Object.create(null);motors.length=0;
         }
       };
       // Priority belongs to a cue, not its waveform. A rocket's click, body

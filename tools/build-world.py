@@ -26,6 +26,13 @@ for key,entry in origins.items():
     bodies.append(source.read_text())
 nature=(world/'sources/nature.js').read_text().replace('/*__GENS__*/','\n;\n'.join(bodies)).replace('/*__SOURCES__*/{}',compact(origins))
 emit(world/'ferro-nature.js',nature)
+human=(world/'sources/human.js').read_text()
+for part,origin in json.loads((world/'sources/human-origins.json').read_text()).items():
+    source=world/'generators/human'/(part+'.js')
+    if digest(source)!=origin['sha256']:
+        raise SystemExit('Human generator provenance changed · '+part)
+    human=human.replace('/*__'+part.upper()+'__*/',source.read_text().rstrip())
+emit(world/'ferro-human.js',human)
 registry=subprocess.check_output(['node','-e',"""
 require('./src/ferro/renderer.js');
 const list=Object.entries(FRender.materials).map(([name,id])=>{
@@ -37,12 +44,12 @@ process.stdout.write(JSON.stringify(list));
 emit(world/'ferro-surfaces.js',(world/'sources/surfaces.js').read_text().replace('/*__RECIPES__*/[]',registry))
 version=subprocess.check_output(['node','-e',"""
 require('./world/ferro-world.js');
-const versions=[FerroWorld.version,require('./world/ferro-surfaces.js').version,require('./world/ferro-nature.js').version];
+const versions=[FerroWorld.version,require('./world/ferro-surfaces.js').version,...['nature','human','sound','objects'].map(id=>require('./world/ferro-'+id+'.js').version)];
 if(new Set(versions).size!==1)throw Error('World versions diverged');
 process.stdout.write(versions[0]);
 """],cwd=root,text=True)
 lock=dict(format='ferro-world-lock',version=version,modules=[])
-for key in ('world','surfaces','nature'):
+for key in ('world','surfaces','nature','human','sound','objects'):
     path=world/('ferro-'+key+'.js')
     lock['modules'].append(dict(id=key,path=path.relative_to(root).as_posix(),sha256=digest(path)))
 emit(root/'WORLD.lock.json',json.dumps(lock,indent=2)+'\n')

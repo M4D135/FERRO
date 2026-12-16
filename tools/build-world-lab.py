@@ -39,7 +39,7 @@ for item in data['surfaces']+data['physical']:
 selected=['math','geometry','materials','demo','render','webgpu-shaders','webgpu','backends','host']
 paths={row['id']:row['path'] for row in json.loads((root/'FERRO.lock.json').read_text())['modules']}
 bodies=[(root/paths[key]).read_text() for key in selected]+[(root/m['path']).read_text() for m in world['modules']]
-bodies+=['const catalogue='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';',(lab/'vue.js').read_text()]
+bodies+=['const catalogue='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';',(lab/'preview.js').read_text(),(lab/'vue.js').read_text()]
 def inline(body):return '<script>'+re.sub('</script',r'<\\/script',body,flags=re.I)+'</script>'
 out=args.output
 out.parent.mkdir(parents=True,exist_ok=True)

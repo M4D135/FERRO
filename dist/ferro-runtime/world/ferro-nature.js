@@ -1306,7 +1306,7 @@ const generators=(function(globalThis){
 return globalThis.BITUME.poste;
 })({});
 const sources={"cocotier":{"chemin":"src/patrimoine/cocotier.js","origine":"bitume","commit":"1fd7a4c43fc9133c0a6ee3d240f4793cfb9a61b9","source":"src/poste/cocotier.js","sha256":"8264b79aa67cbaf4357a5f0e6ef3112f15722025257459c12c214817b090645f"},"fougere-arbre":{"chemin":"src/patrimoine/fougere-arbre.js","origine":"bitume","commit":"96edb7e925e8f941ed0c4d56aa4fb41b892d0567","source":"src/poste/fougere-arbre.js","sha256":"a2ae7db39a89b0069c57f52103d9fadcef3ed06f1c993811995add35cdfdaa4d"},"fougeres":{"chemin":"src/patrimoine/fougeres.js","origine":"bitume","commit":"63c58efc5d66b2be0df3d51d6f102d9c7dfdfbc6","source":"src/poste/fougeres.js","sha256":"89d7aeb8436e9e7b214b93ff2f092904ba795091ad881c2037cd7822277a765d"},"oiseaux-poses":{"chemin":"src/patrimoine/oiseaux-poses.js","origine":"bitume","commit":"a6c5a8324f0fff12a5b4ebe6e01a6c47da70e71a","source":"src/poste/oiseaux-poses.js","sha256":"53ae3816e7f1c908a0bb02b321501d14ae9fc69d95f9c27b0cd1a9e7b1419c36"},"rocher-calcaire":{"chemin":"src/patrimoine/rocher-calcaire.js","origine":"bitume","commit":"2ce00893277de9bcb54be06a4aac533cb4a76469","source":"src/poste/rocher-calcaire.js","sha256":"2c2abd42094366a5e90cc429a98e2d5d5a62db327e24530926ef49e22006e71b"}};
-const version='0.2.0';
+const version='0.3.0';
 const index=[
   ['cocotier','Cocotier','cocotier','wood','stem',3],
   ['fougere-arbre','Fougère arborescente','fougere-arbre','wood','stem',2],

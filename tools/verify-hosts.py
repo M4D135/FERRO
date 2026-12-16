@@ -33,7 +33,7 @@ def reference():
     world=read(ROOT/'WORLD.lock.json')
     require(engine['version']==spec['version'] and world['version']==spec['world']['version'],'Inconsistent engine and World versions')
     require({x['id'] for x in engine['modules']}=={x['id'] for x in spec['modules']+spec['optionalModules']}|{'host'},'Incomplete canonical engine')
-    require({x['id'] for x in world['modules']}=={'nature','surfaces','world'},'Incomplete canonical World')
+    require({x['id'] for x in world['modules']}=={'nature','surfaces','world','human','sound','objects'},'Incomplete canonical World')
     for lock in (engine,world):
         for m in lock['modules']:
             require(digest(module_file(ROOT,m['path']))==m['sha256'],'Changed reference · '+m['id'])
@@ -59,8 +59,11 @@ def verify(game,root,refs,sources_only):
             require(digest(raw)==m['sha256']==item['sha256'],tag+'diverged · '+key)
             if page is not None and raw in page: loaded.append(key)
         if page is not None:
-            required={'render','host'} if prefix=='FERRO' else {'world','surfaces'}
-            if prefix=='WORLD' and game in ('desert','bitume'):required.add('nature')
+            extra={'desert':{'nature','objects','human','sound'},
+                   'bitume':{'nature','objects','human'},
+                   'emprise':{'objects','human','sound'},
+                   'point-de-rupture':{'objects'},'metal':{'sound'}}
+            required={'render','host'} if prefix=='FERRO' else {'world','surfaces'}|extra[game]
             require(required.issubset(loaded),tag+'missing in page · '+','.join(sorted(required-set(loaded))))
         result[prefix]={'version':expected['version'],'installed':len(declared),'embedded':loaded}
     if page is not None:result['page']={'file':PAGES[game],'bytes':len(page),'sha256':digest(page)}
