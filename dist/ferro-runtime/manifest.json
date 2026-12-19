@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.54-procedural-finishes",
+  "version": "0.3.55-navette-r01",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -147,6 +147,14 @@
     {
       "id": "finishes",
       "path": "src/ferro/finishes.js"
+    },
+    {
+      "id": "navette-r01-source",
+      "path": "src/ferro/assets/NavetteR01.hpp"
+    },
+    {
+      "id": "navette-r01",
+      "path": "src/ferro/assets/FerroNavetteR01.hpp"
     }
   ],
   "hostAPI": "src/ferro/engine.js",
@@ -430,35 +438,49 @@
       "sha256": "0509688b1800237e92c101ba44a81fa93a11f8222eaba2aa2d04cfa7ddd65622"
     },
     {
+      "id": "navette-r01-source",
+      "path": "src/ferro/assets/NavetteR01.hpp",
+      "packagePath": "modules/NavetteR01.hpp",
+      "bytes": 13159,
+      "sha256": "e54ed93e036824e2155711f00623ebb8adaedd59cd61881e4bb3cc6fe7c93f10"
+    },
+    {
+      "id": "navette-r01",
+      "path": "src/ferro/assets/FerroNavetteR01.hpp",
+      "packagePath": "modules/FerroNavetteR01.hpp",
+      "bytes": 1171,
+      "sha256": "5e2dfdd2873c8caacd20cc63d0d064c1adf9bfdc7739d8ce3376ce28591bd49e"
+    },
+    {
       "id": "host",
       "path": "src/ferro/engine.js",
       "packagePath": "modules/engine.js",
-      "bytes": 2186,
-      "sha256": "047f94dbeb8780b6b638378de261f477fafe22cb8f0f4ac8f48ac624ad65bc5f"
+      "bytes": 2185,
+      "sha256": "72b0e78e8bf893e6651c0d45d17a1530cf7bbbda463d20bee3cd8d95a6ffe249"
     },
     {
       "id": "ferro-runtime.js",
       "packagePath": "ferro-runtime.js",
-      "bytes": 14371570,
-      "sha256": "4cdd94bbc98025cca8f14fb2ad34d8c7f645272d4aee82b9eb151349f8cf212c"
+      "bytes": 14371561,
+      "sha256": "d98c682038f37efecfcc884dd7f0788bf12aab87849d2453aa914b69f99bebd8"
     },
     {
       "id": "ferro-music.js",
       "packagePath": "ferro-music.js",
-      "bytes": 72086,
-      "sha256": "ae0d48045fceb2ed3483b698ee52cb86c88e9bcaefb421b5385860f8a5e85cd7"
+      "bytes": 72078,
+      "sha256": "beb695c0b42129fe90274e6733e121279c834b853e736d42e03a7a4564a578dd"
     },
     {
       "id": "ferro-simulation.js",
       "packagePath": "ferro-simulation.js",
-      "bytes": 65477,
-      "sha256": "f3c25254306725ace28fcad8ac823bb4f9fabbb0562c4882e5916cc2f5927fc2"
+      "bytes": 65469,
+      "sha256": "c144194a2c69ae20ed113ea7a6b15593145cd7e1d7af34fe4bd5b885eb6ec79e"
     },
     {
       "id": "ferro-render-extras.js",
       "packagePath": "ferro-render-extras.js",
-      "bytes": 45277,
-      "sha256": "f7eea806fc06efe1e6e55057364db169ffdddc5e91e69ce0c7f49f90862086ea"
+      "bytes": 45269,
+      "sha256": "a15f19e5790bed17b64c6ef25f06537a8cd4c3da8b596e325a40c4498855e8b4"
     },
     {
       "id": "check-ferro-lock.py",
@@ -491,6 +513,13 @@
       "packagePath": "third_party/physx/vendor-lock.json",
       "bytes": 1173,
       "sha256": "91dcdbaed594569878ef034a5c8f6626fac0356e49b325b15849122b5e8d171a"
+    },
+    {
+      "id": "doc-navette-r01",
+      "path": "docs/ASSET-NAVETTE-R01.md",
+      "packagePath": "ASSET-NAVETTE-R01.md",
+      "bytes": 2617,
+      "sha256": "7009e262311d7cdf8aefd30ad87902c78bcf4b92a5ec0be5ef9b496af9d84b4a"
     }
   ]
 }

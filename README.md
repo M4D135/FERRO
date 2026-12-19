@@ -1,5 +1,7 @@
 # FERRO
 
+La navette native optionnelle R‑01 est fournie dans le paquet FERRO 0.3.55 ; le [contrat des sept lots et du vitrage](docs/ASSET-NAVETTE-R01.md) décrit son chargement volontaire. Aucun jeu ne la charge automatiquement.
+
 Moteur procédural de référence pour **EMPRISE, METAL, BITUME et Point de rupture**. Dépôt canonique : [M4D135/FERRO](https://github.com/M4D135/FERRO). La version actuelle est la **0.3.52**.
 
 Géométrie, matériaux et audio calculés par le code. Aucun asset visuel ou sonore importé, aucune dépendance réseau au runtime, aucun plafond de taille du moteur ou des builds. Le moteur est prioritaire ; l'atelier de création reste un outil secondaire.

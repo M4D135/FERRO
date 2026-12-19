@@ -28,6 +28,21 @@ jobs:
         run: python3 tools/build.py
       - name: Verifier les contrats canoniques
         run: node --test tests/ferro/*.test.mjs tests/recipes.test.cjs
+      - name: Qualifier la navette native seule et dans le paquet
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$(mktemp -d)"
+          for header in FerroNavetteR01.hpp NavetteR01.hpp; do
+            cmp "src/ferro/assets/$header" "dist/ferro-runtime/modules/$header"
+          done
+          for prefix in source paquet; do
+            include=src/ferro/assets
+            if [[ "$prefix" == paquet ]]; then include=dist/ferro-runtime/modules; fi
+            c++ -std=c++20 -Wall -Wextra -Werror -O2 -I"$include" tests/ferro/navette-r01.cpp -o "$out/$prefix"
+            "$out/$prefix" "$out/$prefix.txt"
+          done
+          cmp "$out/source.txt" "$out/paquet.txt"
       - name: Verifier les modules et les distributions suivies
         run: git diff --exit-code -- src/ferro FERRO.lock.json dist
       - name: Verifier la reproductibilite de l'archive
