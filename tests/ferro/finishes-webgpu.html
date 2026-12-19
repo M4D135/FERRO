@@ -1,0 +1,117 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>FERRO — matériau procédural optionnel</title>
+<style>html,body{margin:0}canvas{width:640px;height:400px;display:block}</style>
+<canvas id="scene"></canvas>
+<script src="../../dist/ferro-runtime/ferro-runtime.js"></script>
+<script>
+globalThis.noyauSansFinitions=!globalThis.FFinishes;
+</script>
+<script src="../../dist/ferro-runtime/ferro-render-extras.js"></script>
+<script>
+'use strict';
+const errors=[];
+addEventListener('error',e=>errors.push(e.message));
+addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+const canvas=document.getElementById('scene');
+function couches(time,amount){
+    const SIZE=256;
+    const srgb=x=>Math.round(255*Math.min(1,x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055));
+    const images=['diff','nor_gl','rough'].map(key=>{
+        const c=document.createElement('canvas');c.width=c.height=SIZE;
+        const ctx=c.getContext('2d'),image=ctx.createImageData(SIZE,SIZE);
+        return {key,c,ctx,image};
+    });
+    let count=0;
+    for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
+        const s=FFinishes.inscription(3*(x+.5)/SIZE,3*(y+.5)/SIZE,{time,amount,footprint:.035});
+        const p=FFinishes.finiInscrit({base:[.08,.105,.13],roughness:.63},s);
+        const pixel=(y*SIZE+x)*4;
+        // Adaptateur de la mire seulement : le canal émissif du CPU est
+        // prévisualisé dans l'albédo. Pas de nouvelle couche ni shader.
+        const rough=Math.round(p.roughness*255);
+        images[0].image.data.set(p.base.map((c,i)=>srgb(c+p.emission[i]*.80)).concat(255),pixel);
+        images[1].image.data.set([128,128,255,255],pixel);
+        images[2].image.data.set([rough,rough,rough,255],pixel);
+        if(s.coverage>.1)count++;
+    }
+    const atlas={};
+    for(const {key,c,ctx,image} of images){ctx.putImageData(image,0,0);atlas[key]=c;}
+    return {atlas,count};
+}
+function env(atelier){
+    const img=FFinishes.atelier({width:128,height:64});
+    // Adaptation de banc : mesurer la source dans les trois quadrants
+    // hauts et fournir un éclairage diffus. Ne prétend pas faire du IBL.
+    const rayon=[0,0,0];let maximum=0,n=0;
+    for(let y=16;y<32;y++)for(let x=0;x<img.width;x++){
+        const i=(y*img.width+x)*4;
+        for(let c=0;c<3;c++){rayon[c]+=img.pixels[i+c];maximum=Math.max(maximum,img.pixels[i+c]);}
+        n++;
+    }
+    return {maximum,config:{sunDirection:[-.38,.82,.43],sunColor:[.72,.69,.66],
+        ambient:atelier?rayon.map(x=>Math.min(.68,x/n)):[.26,.26,.26],
+        skyTop:[.22,.37,.52],skyBottom:[.66,.73,.75],fog:[.5,.58,.6],fogDensity:.0001,wind:0,
+        outdoorZones:[{x:0,z:0,w:10000,d:10000}]}};
+}
+async function capture(time,amount,studio){
+    const {atlas,count}=couches(time,amount),source=env(studio);
+    const r=await FRenderWebGPU.create(canvas,{materials:{layers:[atlas]},msaa:1,reflections:false,sea:false,
+        onError:e=>errors.push(String(e)),onDeviceLost:e=>errors.push('Device lost '+e.reason)});
+    try {
+        r.resize('high');
+        const {device,context,canvasFormat}=r.gpu;
+        const adapter=await navigator.gpu.requestAdapter(),info=adapter?.info;
+        context.configure({device,format:canvasFormat,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
+        r.setWorld([{shape:'box',p:[0,1.3,-4.5],s:[6.5,2.7,.35],mat:14,color:[.54,.56,.58],outdoor:true},
+                    {shape:'box',p:[0,-.17,-5.5],s:[12,.25,12],mat:23,color:[.42,.4,.36],outdoor:true},
+                    {shape:'box',p:[.55,.65,-2.8],s:[.55,1.3,.55],mat:21,color:[.49,.47,.42],outdoor:true}],[],source.config);
+        const camera={pos:[1.75,1.9,1],yaw:.25,pitch:-.08,fov:62,far:75};
+        r.draw(camera,[],{time:0,bloom:false,dither:false,shadows:false,torch:false,sunOnly:true,adaptive:false,weather:[0,0,0,0]});
+        const w=canvas.width,h=canvas.height,row=Math.ceil(w*4/256)*256;
+        const buf=device.createBuffer({size:row*h,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+        const cmd=device.createCommandEncoder();
+        cmd.copyTextureToBuffer({texture:context.getCurrentTexture()},{buffer:buf,bytesPerRow:row},[w,h]);
+        device.queue.submit([cmd.finish()]);
+        await buf.mapAsync(GPUMapMode.READ);
+        const s=new Uint8Array(buf.getMappedRange()),snap=document.createElement('canvas');
+        snap.width=w;snap.height=h;
+        const ctx=snap.getContext('2d'),out=ctx.createImageData(w,h),bgr=canvasFormat.startsWith('bgra');
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+            const i=y*row+x*4,o=(y*w+x)*4;
+            out.data[o]=s[i+(bgr?2:0)];out.data[o+1]=s[i+1];out.data[o+2]=s[i+(bgr?0:2)];out.data[o+3]=255;
+        }
+        buf.unmap();buf.destroy();ctx.putImageData(out,0,0);
+        const stats={triangles:r.stats.triangles,drawCalls:r.stats.drawCalls,pipelines:r.stats.pipelineCount,
+                     layers:r.stats.pbrLayers,pbr:r.stats.bootBake.pbr,errors:[...r.stats.errorEvents]};
+        const rgb=out.data;
+        return {count,stats,adapter:{description:info?.description,vendor:info?.vendor,fallback:info?.isFallbackAdapter},
+            errors:[...errors],maximum:source.maximum,w,h,rgb,png:snap.toDataURL('image/png')};
+    }finally{r.dispose();}
+}
+async function run(){
+    if(!noyauSansFinitions)throw Error('Le module non demandé a été auto-activé');
+    const ns=['sec','sec-phase','gravure','gravure-phase','studio'];
+    const args=[[2.1,0,false],[2.55,0,false],[2.1,1,false],[2.55,1,false],[2.1,0,true]];
+    const cas=[];
+    for(const a of args)cas.push(await capture(...a));
+    const comparer=(i,j)=>{
+        const a=cas[i],b=cas[j];let pixels=0,significatifs=0,occulteur=0;
+        const x0=88,x1=130,y0=254,y1=290;
+        for(let p=0;p<a.rgb.length;p+=4){
+            const d=Math.max(Math.abs(a.rgb[p]-b.rgb[p]),Math.abs(a.rgb[p+1]-b.rgb[p+1]),Math.abs(a.rgb[p+2]-b.rgb[p+2]));
+            if(d){
+                pixels++;
+                const x=(p>>2)%a.w,y=Math.floor((p>>2)/a.w);
+                // Face du pilier au premier plan, sans bord/AA.
+                if(x>=x0&&x<x1&&y>=y0&&y<y1)occulteur++;
+            }
+            if(d>=12) significatifs++;
+        }
+        return {a:ns[i],b:ns[j],pixels,significatifs,occulteur};
+    };
+    return {cas:cas.map(({rgb,...x},i)=>({...x,nom:ns[i]})),
+        differences:[comparer(0,1),comparer(0,2),comparer(2,3),comparer(0,4)]};
+}
+globalThis.finishesQA={run,errors};
+</script>
