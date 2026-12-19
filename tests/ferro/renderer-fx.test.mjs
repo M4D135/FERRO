@@ -77,3 +77,17 @@ test('effectsPacker : brouillard et éclairage par instance, drapeaux inchangés
   const ring = pack([{...base, shape: 'ring', innerRatio: .4}], null, eye).values[3];
   assert.ok(Math.abs(ring - 20.4) < 1e-6, `ring code ${ring}`);
 });
+
+test('condensation : une vraie vitre opt-in seulement, sans modification de l’instance', () => {
+  const {shared} = shaders(), eye=[0,0,0];
+  const base={shape:'box',p:[0,0,-4],s:[4,3,.08],alpha:.32,fx:true,window:true};
+  for (const pack of [shared.packEffects,shared.effectsPacker()]) {
+    const data=source=>Array.from(pack([source],null,eye).values);
+    const dry=data(base), wet=data({...base,condensation:true});
+    assert.equal(dry[3],18);
+    assert.deepEqual(data({...base,condensation:false}),dry);
+    assert.deepEqual(data({...base,condensation:'true'}),dry);
+    assert.deepEqual(wet,dry.map((v,i)=>i===3?18.25:v));
+    assert.deepEqual(data({...base,window:false}),data({...base,window:false,condensation:true}));
+  }
+});

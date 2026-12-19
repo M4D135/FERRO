@@ -41,6 +41,13 @@ Pour corriger le moteur : modifier la référence, qualifier le pilote, changer 
 
 La version 0.3.1 ajoute l’option `preferWebGL2OnSafari`, opt-in pour le choix automatique. Les scènes `revisionedMeshes` évitent les copies de contrôle réservées aux mutations implicites. `setWorld([])` libère les références à l’ancien monde sans supprimer les programmes compilés.
 
+## Condensation des vitres (candidat 0.3.53-condensation)
+
+Dans la passe transparente, une instance `fx: true, window: true, condensation: true`
+calcule deux populations de gouttes stables sur son plan XY local (épaisseur en Z).
+Le nouvel attribut est facultatif. Verre sec, autres effets, moteur physique conservent leurs contrats. Adaptation de Ricochey FERRO
+`b4732ff`, sans textures ni ressources du jeu.
+
 ## Éclairage transitoire stable
 
 Depuis 0.3.2, une source transitoire peut définir `selectionPower` comme puissance nominale de sélection. Sa puissance instantanée `power` reste celle du rendu, y compris zéro : un gyrophare ne remplace plus périodiquement un lampadaire voisin. Le budget de lampes et les shaders restent identiques. Sans cette propriété, la sélection historique est inchangée. Le helper est partagé par WebGL2 et WebGPU ; `tests/ferro/renderer-lights.test.mjs` couvre les phases, limites et compatibilité.

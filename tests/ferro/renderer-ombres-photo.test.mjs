@@ -392,7 +392,20 @@ test('without ombresPhoto, 0.3.27 shader sources are stable and every host prese
     const compiles=sans.f.shaders.map(h=>h.code);
     assert.equal(compiles.filter(code=>code.includes(gardienGrain)).length,1,nom+' : seul le matériau WebGL2 écarte le grain filtré');
     assert.equal(compiles.filter(code=>code.includes(vent0352)).length,2,nom+' : seuls les programmes de sommets monde et ombre portent le vent 0.3.52');
-    const sources=compiles.map(code=>code.replace(gardienGrain,'').replace(vent0352,vent0351));
+    // Condensation : retirer uniquement les ajouts opt-in de FX, pas les
+    // programmes entiers. Le reste reste lié aux empreintes historiques.
+    assert.equal(compiles.filter(code=>code.includes('vec3 dewPane(')).length,1,nom+' : une seule passe de condensation');
+    function sansCondensation(code){
+      if(code.includes('vec3 dewPane('))return code
+        .replace('  precision highp int;\n','')
+        .replace('  flat in vec3 vDewU;flat in vec3 vDewV;\n','')
+        .replace(/^  \/\/ Ricochey FERRO b4732ff[\s\S]*?(?=^  void main\(\)\{)/m,'')
+        .replace('    vec2 dewUV=vLocal.xy*vDimensions.xy;\n    float dewPixel=max(length(dFdx(dewUV)),length(dFdy(dewUV)));\n','')
+        .replace(/^    if\(vMaterial==18\.25[\s\S]*?^    }\n/m,'');
+      return code.replace('flat out vec3 vDewU;flat out vec3 vDewV;','')
+        .replace('vDewU=rotation[0];vDewV=rotation[1];','');
+    }
+    const sources=compiles.map(sansCondensation).map(code=>code.replace(gardienGrain,'').replace(vent0352,vent0351));
     assert.equal(sources.filter(s=>blocHorizons0349.test(s)).length,1,nom+' : seul le ciel porte les nouveaux seuils');
     assert.equal(sha(sources.map(s=>s.replace(blocHorizons0349,HORIZONS_0348)).join('\n/* --- */\n')),SHADERS_FX_0337[nom],nom+' : tous les autres octets des programmes historiques');
     assert.equal(sha(sources.join('\n/* --- */\n')),SHADERS_CIEL_0349[nom],nom+' : empreinte des programmes compilés avec le ciel 0.3.49');

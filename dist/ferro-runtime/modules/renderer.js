@@ -1323,10 +1323,13 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     // (colonnes de fumée, nuages de gaz vus de 300 à 900 m), il ne tombe plus sous le pixel en semis de points.
     ['vSurface=vObject>.5?localPosition:vWorld;','vSurface=(vObject>.5?localPosition:vWorld)*min(1.,2.6/max(max(abs(iScale.x),abs(iScale.y)),max(abs(iScale.z),.001)));\n    vFogWeight=1.-mod(floor(iRotation.w/128.),256.)/255.;'],
     // Poids de brouillard par instance (mesh.fog, 1 par défaut) : bits 7 à 14 des drapeaux des effets.
-    ['flat out vec4 vColor;','flat out vec4 vColor;\n  flat out float vFogWeight;']
+    ['flat out vec4 vColor;','flat out vec4 vColor;\n  flat out float vFogWeight;flat out vec3 vDewU;flat out vec3 vDewV;'],
+    ['vLocal=aPosition;vFaceNormal=aNormal;vDimensions=abs(iScale.xyz);',
+      'vLocal=aPosition;vFaceNormal=aNormal;vDimensions=abs(iScale.xyz);vDewU=rotation[0];vDewV=rotation[1];'],
   ].reduce((source,[target,replacement])=>exactReplace(source,target,replacement),VERT);
   const FX_FRAG=`#version 300 es
   precision highp float;
+  precision highp int;
   in vec3 vWorld;
   in vec3 vNormal;
   in vec3 vSurface;
@@ -1337,6 +1340,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
   flat in float vOutdoor;
   flat in vec4 vColor;
   flat in float vFogWeight;
+  flat in vec3 vDewU;flat in vec3 vDewV;
   uniform vec3 uEye;
   uniform vec3 uAmbient;uniform vec3 uSkyTop;uniform vec3 uSkyBottom;
   uniform vec3 uFogColor;
@@ -1345,6 +1349,33 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
   out vec4 fragColor;
   float noise(vec3 p){
     return .5+.18*sin(p.x*3.7+p.y*2.1+uTime*.65)+.16*sin(p.y*4.9-p.z*3.1-uTime*.41)+.12*sin(p.z*7.1+p.x*4.3);
+  }
+  // Ricochey FERRO b4732ff : calottes deterministes en espace tangent,
+  // dimensions en metres. Un seed vise la vitre, pas l'image ou le temps.
+  vec3 dewCell(ivec2 cell,uint seed){
+    uint h=(uint(cell.x)*0x9e3779b9u)^(uint(cell.y)*0x85ebca6bu)^seed;
+    h=(h^(h>>16u))*0x7feb352du;h=(h^(h>>15u))*0x846ca68bu;h^=h>>16u;
+    return vec3(h&1023u,(h>>10u)&1023u,(h>>20u)&1023u)/1023.;
+  }
+  vec4 dew(vec2 uv,float pixel,float tile,float fill,uint seed){
+    vec2 cell=uv/tile;vec3 rand=dewCell(ivec2(floor(cell)),seed);
+    float radius=mix(.046,.138,rand.z),span=pixel/tile;
+    vec2 q=(fract(cell)-mix(vec2(.28),vec2(.72),rand.xy))/
+      (radius*vec2(mix(.76,1.03,rand.x),mix(1.05,1.67,rand.y)));
+    float aa=clamp(span/radius*.5,.045,.6);
+    float mask=(1.-smoothstep(1.-aa,1.+aa,length(q)))*
+      (1.-smoothstep(radius*.63,radius*1.52,span))*step(rand.z,fill);
+    return vec4(q,sqrt(max(0.,1.-dot(q,q))),mask);
+  }
+  vec3 dewPane(vec2 uv,float pixel,vec3 n,vec3 t,vec3 b,vec3 view){
+    vec4 coarse=dew(uv,pixel,.37,.79,0x8bcfc463u),fine=dew(uv+vec2(.077,.15),pixel,.16,.71,0x15f8bddau);
+    fine.w*=.67;vec4 d=coarse.w>=fine.w?coarse:fine;
+    vec3 bulge=normalize(n*(.52+.48*d.z)+.73*(d.x*t+d.y*b));
+    vec3 r=reflect(-view,bulge);
+    float lobe=smoothstep(.72,.977,dot(r,normalize(vec3(-.43,.81,.39))));
+    float rim=(1.-smoothstep(.068,.23,abs(d.x+.42+.18*d.y)))*
+      smoothstep(-.78,-.43,d.y)*(1.-smoothstep(.02,.39,d.y));
+    return vec3(d.w,lobe,rim);
   }
   void main(){
     vec3 toEye=uEye-vWorld;
@@ -1363,9 +1394,17 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
     }
     if(spark)alpha*=.30+.70*smoothstep(-.5,.18,vLocal.y);
     bool glass=vMaterial>17.5&&vMaterial<18.5;if(glass)alpha=mix(vColor.a,.70,pow(1.-abs(dot(normalize(vNormal),toEye/distanceToEye)),3.));
+    vec2 dewUV=vLocal.xy*vDimensions.xy;
+    float dewPixel=max(length(dFdx(dewUV)),length(dFdy(dewUV)));
     if(alpha<.004)discard;
     vec3 color=vColor.rgb*(uAmbient*.65+vec3(.34)+max(vEmission,0.)*1.25);
     if(glass){vec3 r=reflect(-toEye/distanceToEye,normalize(vNormal));color=mix(color,mix(uSkyBottom,uSkyTop,smoothstep(0.,1.,r.y)),.68);}
+    if(vMaterial==18.25&&abs(vFaceNormal.z)>.99){
+      vec3 d=dewPane(dewUV,dewPixel,normalize(vNormal),vDewU,vDewV,toEye/distanceToEye);
+      vec3 light=vec3(.79,.93,.96)*(d.y*.57+d.z*.74);
+      color=mix(color,color*.65+light,d.x*.78);
+      alpha=min(.92,alpha+d.x*(.10+.16*max(d.y,d.z)));
+    }
     if(fire){
       vec3 temperature=mix(vec3(.72,.025,.002),vec3(1.8,.23,.008),smoothstep(.10,.65,heat));
       temperature=mix(temperature,vec3(2.7,1.45,.23),smoothstep(.60,1.,heat));
@@ -2185,7 +2224,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       const name=mesh.shape||'sphere',last=groups[groups.length-1];
       if(last&&last.name===name)last.count++;else groups.push({name,offset:offset*4,count:1});
       const p=mesh.p,s=mesh.s||[1,1,1],r=mesh.r||[0,0,0],c=mesh.color||[.5,.5,.5];
-      const material=mesh.window?18:mesh.shape==='ring'&&Number.isFinite(mesh.innerRatio)?20+Math.min(.999,Math.max(0,mesh.innerRatio)):mesh.fxPriority==='hazard'?16:mesh.fxFire?14:mesh.fxSmoke?15:mesh.fxSpark?17:7;
+      const material=mesh.window?(mesh.condensation===true?18.25:18):mesh.shape==='ring'&&Number.isFinite(mesh.innerRatio)?20+Math.min(.999,Math.max(0,mesh.innerRatio)):mesh.fxPriority==='hazard'?16:mesh.fxFire?14:mesh.fxSmoke?15:mesh.fxSpark?17:7;
       values[offset]=p[0];values[offset+1]=p[1];values[offset+2]=p[2];values[offset+3]=material;values[offset+4]=s[0];values[offset+5]=s[1];values[offset+6]=s[2];values[offset+7]=mesh.emissive||0;values[offset+8]=r[0];values[offset+9]=r[1];values[offset+10]=r[2];values[offset+11]=effectFlags(mesh,environment);values[offset+12]=c[0];values[offset+13]=c[1];values[offset+14]=c[2];values[offset+15]=Math.min(1,Math.max(0,mesh.alpha));offset+=16;
     }
     return {values,groups};
@@ -2206,7 +2245,7 @@ ${VEHICLE_PAINT_GLSL}    // BITUME : boost « photoréaliste » en qualité Fine
       batch.storage=storage;batch.length=required;groups.length=0;let offset=0;const out=storage;
       for(const record of order){const mesh=record.mesh,name=mesh.shape||'sphere',last=groups[groups.length-1];
         if(last&&last.name===name)last.count++;else{const group=groupRecords[groups.length]||(groupRecords[groups.length]={name:'',offset:0,count:0});group.name=name;group.offset=offset*4;group.count=1;groups.push(group);}
-        const p=mesh.p,s=mesh.s||one,r=mesh.r||zero,c=mesh.color||gray,material=mesh.window?18:mesh.shape==='ring'&&Number.isFinite(mesh.innerRatio)?20+Math.min(.999,Math.max(0,mesh.innerRatio)):mesh.fxPriority==='hazard'?16:mesh.fxFire?14:mesh.fxSmoke?15:mesh.fxSpark?17:7;
+        const p=mesh.p,s=mesh.s||one,r=mesh.r||zero,c=mesh.color||gray,material=mesh.window?(mesh.condensation===true?18.25:18):mesh.shape==='ring'&&Number.isFinite(mesh.innerRatio)?20+Math.min(.999,Math.max(0,mesh.innerRatio)):mesh.fxPriority==='hazard'?16:mesh.fxFire?14:mesh.fxSmoke?15:mesh.fxSpark?17:7;
         out[offset]=p[0]-origin[0];out[offset+1]=p[1]-origin[1];out[offset+2]=p[2]-origin[2];out[offset+3]=material;out[offset+4]=s[0];out[offset+5]=s[1];out[offset+6]=s[2];out[offset+7]=mesh.emissive||0;out[offset+8]=r[0];out[offset+9]=r[1];out[offset+10]=r[2];out[offset+11]=effectFlags(mesh,environment);out[offset+12]=c[0];out[offset+13]=c[1];out[offset+14]=c[2];out[offset+15]=Math.min(1,Math.max(0,mesh.alpha));offset+=16;
       }return batch;
     };

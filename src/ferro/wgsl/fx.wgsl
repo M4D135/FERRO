@@ -3,7 +3,7 @@
 // src/ferro/webgpu-shaders.js ; aucun compilateur n'est nécessaire au runtime.
 //
 // Instance (64 octets, packEffects) : iPosition = centre dans l'espace de dessin + code de matière
-// (7 effet, 14 flamme, 15 fumée, 16 alerte, 17 étincelle, 18 vitre, 20 + rapport intérieur pour un anneau) ;
+// (7 effet, 14 flamme, 15 fumée, 16 alerte, 17 étincelle, 18 vitre, 18.25 condensation, 20 + rapport intérieur pour un anneau) ;
 // iScale = échelle + émission ; iRotation = angles + drapeaux ; iColor = teinte + opacité.
 // Drapeaux (entier exact dans un f32) : bits 0-6 surfaceFlags ; bits 7-14 réduction de brouillard q (poids
 // 1 - q/255, 0 par défaut) ; bit 15 éclairé (`lit`). Les bits 7 à 15 ne sont jamais posés hors des effets.
@@ -46,6 +46,10 @@ struct Varyings {
   @location(9) @interpolate(flat) lit : f32,
   @location(10) @interpolate(flat) center : vec3f,
   @location(11) @interpolate(flat) radius : f32,
+  @location(12) dewUV : vec2f,
+  @location(13) @interpolate(flat) dewU : vec3f,
+  @location(14) @interpolate(flat) dewV : vec3f,
+  @location(15) dewFace : f32,
 };
 
 // Même rotation que le nuanceur du monde : rz * ry * rx, colonnes identiques au GLSL d'origine.
@@ -94,6 +98,9 @@ fn instanceRotation(angles : vec3f) -> mat3x3f {
   out.lit = f32((packed >> 15u) & 1u);
   out.center = input.iPosition.xyz + u.drawOrigin.xyz;
   out.radius = max(.5 * max(max(abs(scale.x), abs(scale.y)), abs(scale.z)), .001);
+  out.dewUV = input.position.xy * abs(scale.xy);
+  out.dewU = rotation[0]; out.dewV = rotation[1];
+  out.dewFace = abs(input.normal.z);
   return out;
 }
 
@@ -106,6 +113,37 @@ fn fxNoise(p : vec3f) -> f32 {
 // Sortie de la scène : depuis 0.3.39, radiance linéaire, mélangée à la scène HDR avant le tonemap unique de post.wgsl.
 fn sceneOutput(c : vec3f) -> vec3f {
   return max(c, vec3f(0.));
+}
+
+// Adaptation de Ricochey FERRO b4732ff (calottes et extinction sous-pixel).
+fn dewCell(cell:vec2i, seed:u32) -> vec3f {
+  var h=(bitcast<u32>(cell.x)*0x9e3779b9u)^(bitcast<u32>(cell.y)*0x85ebca6bu)^seed;
+  h=(h^(h>>16u))*0x7feb352du; h=(h^(h>>15u))*0x846ca68bu; h=h^(h>>16u);
+  return vec3f(f32(h&1023u),f32((h>>10u)&1023u),f32((h>>20u)&1023u))/1023.;
+}
+fn dew(uv:vec2f,pixel:f32,tile:f32,fill:f32,seed:u32)->vec4f {
+  let cell=uv/tile;
+  let rand=dewCell(vec2i(floor(cell)),seed);
+  let radius=mix(.046,.138,rand.z);
+  let span=pixel/tile;
+  let q=(fract(cell)-mix(vec2f(.28),vec2f(.72),rand.xy))/
+    (radius*vec2f(mix(.76,1.03,rand.x),mix(1.05,1.67,rand.y)));
+  let aa=clamp(span/radius*.5,.045,.6);
+  let mask=(1.-smoothstep(1.-aa,1.+aa,length(q)))*
+    (1.-smoothstep(radius*.63,radius*1.52,span))*step(rand.z,fill);
+  return vec4f(q,sqrt(max(0.,1.-dot(q,q))),mask);
+}
+fn dewPane(uv:vec2f,pixel:f32,n:vec3f,t:vec3f,b:vec3f,view:vec3f)->vec3f {
+  let coarse=dew(uv,pixel,.37,.79,0x8bcfc463u);
+  let other=dew(uv+vec2f(.077,.15),pixel,.16,.71,0x15f8bddau);
+  let fine=vec4f(other.xyz,other.w*.67);
+  let d=select(fine,coarse,coarse.w>=fine.w);
+  let bulge=normalize(n*(.52+.48*d.z)+.73*(d.x*t+d.y*b));
+  let r=reflect(-view,bulge);
+  let lobe=smoothstep(.72,.977,dot(r,normalize(vec3f(-.43,.81,.39))));
+  let rim=(1.-smoothstep(.068,.23,abs(d.x+.42+.18*d.y)))*
+    smoothstep(-.78,-.43,d.y)*(1.-smoothstep(.02,.39,d.y));
+  return vec3f(d.w,lobe,rim);
 }
 
 @fragment fn fs(v : Varyings) -> @location(0) vec4f {
@@ -138,6 +176,7 @@ fn sceneOutput(c : vec3f) -> vec3f {
   if (glass) {
     alpha = mix(v.color.a, .70, pow(1. - abs(dot(n, view)), 3.));
   }
+  let dewPixel=max(length(dpdx(v.dewUV)),length(dpdy(v.dewUV)));
   if (alpha < .004) {
     discard;
   }
@@ -158,6 +197,12 @@ fn sceneOutput(c : vec3f) -> vec3f {
   if (glass) {
     let r = reflect(-view, n);
     color = mix(color, mix(u.skyBottom.xyz, u.skyTop.xyz, smoothstep(0., 1., r.y)), .68);
+  }
+  if (m == 18.25 && v.dewFace > .99) {
+    let d=dewPane(v.dewUV,dewPixel,n,v.dewU,v.dewV,view);
+    let light=vec3f(.79,.93,.96)*(d.y*.57+d.z*.74);
+    color=mix(color,color*.65+light,d.x*.78);
+    alpha=min(.92,alpha+d.x*(.10+.16*max(d.y,d.z)));
   }
   if (fire) {
     var temperature = mix(vec3f(.72, .025, .002), vec3f(1.8, .23, .008), smoothstep(.10, .65, heat));

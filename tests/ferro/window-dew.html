@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>FERRO : condensation opt-in</title>
+<style>html,body{margin:0}canvas{display:block;width:640px;height:400px}</style>
+<canvas id="scene"></canvas>
+<script src="../../src/ferro/renderer.js"></script>
+<script src="../../src/ferro/webgpu-shaders.js"></script>
+<script src="../../src/ferro/webgpu-renderer.js"></script>
+<script>
+globalThis.errors=[];
+globalThis.ready=false;
+(async()=>{
+  const canvas=document.querySelector('canvas'),webgpu=location.search==='?webgpu';
+  const options={msaa:0,reflections:false,sea:false,onError:e=>errors.push(String(e))};
+  const renderer=webgpu?await FRenderWebGPU.create(canvas,options):FRender.create(canvas,options);
+  const env={sunDirection:[-.4,.8,.42],sunColor:[1,.95,.85],ambient:[.2,.22,.24],skyTop:[.22,.37,.52],skyBottom:[.66,.73,.75],
+    fog:[.4,.51,.61],fogDensity:.0001,wind:0,outdoorZones:[{x:0,z:0,w:1e5,d:1e5}]};
+  const scene=[{shape:'box',p:[0,0,-100],s:[130,80,.2],mat:0,color:[.18,.27,.39]}];
+  renderer.setWorld(scene,[],env);
+  renderer.resize('high');
+  async function render(active,yaw,time,dist,glass=true){
+    await new Promise(requestAnimationFrame);
+    const camera={pos:[0,0,0],yaw:0,pitch:0,fov:55,near:.1,far:300};
+    const window={shape:'box',p:[0,0,-dist],s:[4,2.4,.06],r:[0,yaw,0],fx:true,
+      window:glass,alpha:.26,color:[.42,.51,.59],fog:0,...(active===null?{}:{condensation:active})};
+    renderer.draw(camera,[window],{time,bloom:false,shadows:false,reflections:false,torch:false,adaptive:false,sunOnly:true});
+    const w=canvas.width,h=canvas.height,gl=renderer.gl;
+    let data;
+    if(webgpu){
+      const {device,context,canvasFormat}=renderer.gpu,bytesPerRow=Math.ceil(w*4/256)*256;
+      const buffer=device.createBuffer({size:bytesPerRow*h,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+      const encoder=device.createCommandEncoder();
+      encoder.copyTextureToBuffer({texture:context.getCurrentTexture()},{buffer,bytesPerRow},[w,h]);
+      device.queue.submit([encoder.finish()]);await buffer.mapAsync(GPUMapMode.READ);
+      const raw=new Uint8Array(buffer.getMappedRange()),bgra=canvasFormat.startsWith('bgra');
+      data=new Uint8Array(w*h*4);
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const a=y*bytesPerRow+4*x,b=(y*w+x)*4;
+        data.set([raw[a+(bgra?2:0)],raw[a+1],raw[a+(bgra?0:2)],255],b);
+      }
+      buffer.unmap();buffer.destroy();
+    }else{
+      data=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,data);
+      if(gl.getError())throw Error('Erreur GL');
+    }
+    return {data,w,h};
+  }
+  function hash(data){
+    let h=2166136261;
+    for(let i=0;i<data.length;i+=4)for(let k=0;k<3;k++)h=Math.imul(h^data[i+k],16777619)>>>0;
+    return h.toString(16);
+  }
+  function comparer(a,b){
+    let count=0,max=0,outside=0,mask=2166136261;
+    for(let i=0;i<a.data.length;i+=4){
+      const d=Math.max(...[0,1,2].map(k=>Math.abs(a.data[i+k]-b.data[i+k])));
+      if(d<3)continue;
+      count++;max=Math.max(max,d);mask=Math.imul(mask^i,16777619)>>>0;
+      const p=i/4,x=p%a.w,y=Math.floor(p/a.w);
+      if(x<.19*a.w||x>.81*a.w||y<.18*a.h||y>.82*a.h)outside++;
+    }
+    return {count,max,outside,mask:mask.toString(16),dry:hash(a.data),wet:hash(b.data)};
+  }
+  globalThis.test=async()=>{
+    const dry=await render(null,0,0,5),off=await render(false,0,0,5);
+    const wet=await render(true,0,0,5),repeat=await render(true,0,0,5),
+      steady=await render(true,0,12,5),steadyDry=await render(null,0,12,5);
+    const slope=await render(true,.38,0,5),plain=await render(null,.38,0,5);
+    const small=await render(true,0,0,76),farDry=await render(null,0,0,76);
+    const farInvisible=await render(null,0,0,76,false);
+    const ordinary=await render(null,0,0,5,false),other=await render(true,0,0,5,false);
+    return {backend:renderer.stats.backend,near:comparer(dry,wet),rotation:comparer(plain,slope),
+      far:comparer(farDry,small),farPlain:comparer(farDry,farInvisible),disabled:hash(off.data),
+      repeat:hash(repeat.data),steady:comparer(steadyDry,steady),
+      ordinary:hash(ordinary.data),other:hash(other.data),errors:[...errors,...(renderer.stats.errorEvents||[])]};
+  };
+  globalThis.finish=()=>renderer.dispose();globalThis.ready=true;
+})().catch(e=>errors.push(e.stack||String(e)));
+</script>
