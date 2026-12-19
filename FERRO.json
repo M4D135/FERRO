@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.54-procedural-finishes",
+  "version": "0.3.55-navette-r01",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -147,6 +147,14 @@
     {
       "id": "finishes",
       "path": "src/ferro/finishes.js"
+    },
+    {
+      "id": "navette-r01-source",
+      "path": "src/ferro/assets/NavetteR01.hpp"
+    },
+    {
+      "id": "navette-r01",
+      "path": "src/ferro/assets/FerroNavetteR01.hpp"
     }
   ],
   "hostAPI": "src/ferro/engine.js",

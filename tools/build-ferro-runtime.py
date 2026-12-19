@@ -20,6 +20,10 @@ def build(output):
     for name in ['LICENSE','NOTICE.md','vendor-lock.json']:
         relative='third_party/physx/'+name;data=(ROOT/relative).read_bytes();target=output/relative;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
         manifest['files'].append({'id':'physx-'+name,'packagePath':relative,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
+    for name in ['ASSET-NAVETTE-R01.md']:
+        relative='docs/'+name;data=(ROOT/relative).read_bytes();target=output/name
+        target.write_bytes(data)
+        manifest['files'].append({'id':'doc-navette-r01','path':relative,'packagePath':name,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
     (output/'manifest.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+'\n')
     shutil.copy2(ROOT/'docs/FERRO-UNIFIED.md',output/'README.md')
     archive=output.parent/('FERRO-'+spec['version']+'.zip')

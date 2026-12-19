@@ -2,6 +2,8 @@
 
 Finitions optionnelles exportées depuis Ricochey : [gravure animée et éclairage HDR procédural](FINITIONS-PROCEDURALES.md).
 
+Modèle natif optionnel : [navette R‑01 procédurale](ASSET-NAVETTE-R01.md).
+
 Décision de David, 16 novembre 2026 : moteur commun prioritaire, EMPRISE pilote, éditeur secondaire. Aucun plafond de taille des sources, du moteur ou des builds. La taille est mesurée ; elle ne décide pas des fonctionnalités.
 
 La source de référence est `src/ferro` du dépôt [M4D135/FERRO](https://github.com/M4D135/FERRO). Elle a été extraite du pilote EMPRISE sans changer les 32 modules qualifiés. Les 34 modules sont distribuables à EMPRISE, METAL, BITUME et Point de rupture avec les mêmes octets ; chaque hôte garde la version de son verrou jusqu'à sa prochaine qualification. Chaque jeu possède `FERRO.lock.json` ; son build vérifie les SHA256 et refuse une copie divergente. Les réglages, règles et styles propres au jeu restent dans des adaptateurs.
