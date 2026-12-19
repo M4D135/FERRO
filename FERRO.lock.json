@@ -1,6 +1,6 @@
 {
   "format": "ferro-lock",
-  "version": "0.3.53-condensation",
+  "version": "0.3.54-procedural-finishes",
   "reference": "M4D135/FERRO:src/ferro",
   "game": "emprise",
   "modules": [
@@ -178,6 +178,11 @@
       "id": "host",
       "path": "src/ferro/engine.js",
       "sha256": "047f94dbeb8780b6b638378de261f477fafe22cb8f0f4ac8f48ac624ad65bc5f"
+    },
+    {
+      "id": "finishes",
+      "path": "src/ferro/finishes.js",
+      "sha256": "0509688b1800237e92c101ba44a81fa93a11f8222eaba2aa2d04cfa7ddd65622"
     }
   ]
 }

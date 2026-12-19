@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.53-condensation",
+  "version": "0.3.54-procedural-finishes",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -143,6 +143,10 @@
     {
       "id": "demo",
       "path": "src/ferro/demo.js"
+    },
+    {
+      "id": "finishes",
+      "path": "src/ferro/finishes.js"
     }
   ],
   "hostAPI": "src/ferro/engine.js",

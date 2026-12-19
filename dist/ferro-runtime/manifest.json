@@ -1,6 +1,6 @@
 {
   "format": "ferro-engine",
-  "version": "0.3.53-condensation",
+  "version": "0.3.54-procedural-finishes",
   "apiVersion": 1,
   "pilot": "emprise",
   "status": "reference",
@@ -143,6 +143,10 @@
     {
       "id": "demo",
       "path": "src/ferro/demo.js"
+    },
+    {
+      "id": "finishes",
+      "path": "src/ferro/finishes.js"
     }
   ],
   "hostAPI": "src/ferro/engine.js",
@@ -419,6 +423,13 @@
       "sha256": "1169679cfa96463222f6343a6f4f3feeadfc7b90cd65d8f1b7ece6e9e0600575"
     },
     {
+      "id": "finishes",
+      "path": "src/ferro/finishes.js",
+      "packagePath": "modules/finishes.js",
+      "bytes": 4522,
+      "sha256": "0509688b1800237e92c101ba44a81fa93a11f8222eaba2aa2d04cfa7ddd65622"
+    },
+    {
       "id": "host",
       "path": "src/ferro/engine.js",
       "packagePath": "modules/engine.js",
@@ -428,26 +439,26 @@
     {
       "id": "ferro-runtime.js",
       "packagePath": "ferro-runtime.js",
-      "bytes": 14371563,
-      "sha256": "3ff23cf49dec26f04f67b3b19f0b5b51422ff46c40d84dce44f7629efd194a81"
+      "bytes": 14371570,
+      "sha256": "4cdd94bbc98025cca8f14fb2ad34d8c7f645272d4aee82b9eb151349f8cf212c"
     },
     {
       "id": "ferro-music.js",
       "packagePath": "ferro-music.js",
-      "bytes": 72079,
-      "sha256": "8ba809e7e78ae347ccb05cc65c815176f40a383b9694ff35eb3c96907797efe5"
+      "bytes": 72086,
+      "sha256": "ae0d48045fceb2ed3483b698ee52cb86c88e9bcaefb421b5385860f8a5e85cd7"
     },
     {
       "id": "ferro-simulation.js",
       "packagePath": "ferro-simulation.js",
-      "bytes": 65470,
-      "sha256": "7978062ad0af0bfaa7aec92b84a594df136b464352592983a51485ceec3d6916"
+      "bytes": 65477,
+      "sha256": "f3c25254306725ace28fcad8ac823bb4f9fabbb0562c4882e5916cc2f5927fc2"
     },
     {
       "id": "ferro-render-extras.js",
       "packagePath": "ferro-render-extras.js",
-      "bytes": 40747,
-      "sha256": "968a49ccdb152bdf1ac6d94e125b26bdda64c266954c90939b0805459ded4967"
+      "bytes": 45277,
+      "sha256": "f7eea806fc06efe1e6e55057364db169ffdddc5e91e69ce0c7f49f90862086ea"
     },
     {
       "id": "check-ferro-lock.py",

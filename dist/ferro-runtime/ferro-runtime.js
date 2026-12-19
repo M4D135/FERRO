@@ -1,4 +1,4 @@
-/* FERRO 0.3.53-condensation — procedural engine. */
+/* FERRO 0.3.54-procedural-finishes — procedural engine. */
 /* FERRO — FMath: sin, cos, atan, atan2 and hypot identical on every platform.
  *
  * A plain-JavaScript port of fdlibm 5.3 as adapted by V8 (src/base/ieee754.cc):
